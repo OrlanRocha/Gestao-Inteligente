@@ -1,101 +1,104 @@
-<?php  
+<?php
 namespace Sistema\Controle;
 
-class Rotas{
+use Exception;
 
-	protected $rotas;
+class Rotas
+{
+    protected $rotas;
 
-    public function jsonRotas(){
+    public function jsonRotas()
+    {
+        $json = json_decode(file_get_contents(__DIR__ . '/../Json/rotas.json'), true);
 
-    	$json_ = json_decode(file_get_contents(__DIR__."/../Json/rotas.json"));
+        if (!is_array($json)) {
+            return [];
+        }
 
-    	$rotas = array();
-    	
-    	foreach ($json_ as $rota_ => $v_) {
-    	  $rotas[$rota_] = $v_;
-    	}
-
-    	$this->rotas = $rotas; 
+        $this->rotas = $json;
         return $this->rotas;
     }
 
-    protected function subRotas($path){
+    protected function subRotas(array $path)
+    {
         try {
-
-            if (empty($path[0]) || count($path) == 0) {
-                throw new Exception("Erro ao carregar informação. Cod. 25");
-                exit;
+            if (empty($path)) {
+                throw new Exception('Erro ao carregar informação. Cod. 25');
             }
 
-            $param = false;
+            $resource = $path[0] ?? null;
+            $param = $path[1] ?? null;
 
-            if (count($path) > 1) {
-                $param = $path[1];
+            if ($resource === null) {
+                throw new Exception('Erro ao carregar informação. Cod. 25');
             }
 
-            $json = json_decode(file_get_contents(__DIR__."/../Json/rota.json"), true);
-            
-            $method = $_SERVER['REQUEST_METHOD'];
+            $json = json_decode(file_get_contents(__DIR__ . '/../Json/rota.json'), true);
+
+            if (!is_array($json)) {
+                throw new Exception('Erro ao carregar informação. Cod. 27');
+            }
+
+            $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
             header('Content-Type: application/json');
-            
+
             $body = file_get_contents('php://input');
 
-            function bscJson($vetor, $param){
-
-                $encontrado = -1;
-                        
-                foreach ($vetor as $key => $obj) {
-                    if ($obj['url'] == $param) {
-                        $encontrado = $key;
-                        break;
-                    }
-                }
-                return $encontrado;
-            }
-
             if ($method === 'GET') {
-                if ($json[$path[0]]) {
-                    if ($param == false) {
-                        echo json_encode($json[$path[0]]);
-                    }else{
-
-                        $encontrado = bscJson($json[$path[0]],$param);
-
-                        if ($encontrado >= 0) {
-                            echo json_encode($json[$path[0]][$encontrado]);
-                        }else{
-                            throw new Exception("Erro ao carregar informação. Cod. 28");
-                            exit;
-                        }
-                    }
-                    
-                }else{
-                    throw new Exception("Erro ao carregar informação. Cod. 27");
+                if (!array_key_exists($resource, $json)) {
+                    throw new Exception('Erro ao carregar informação. Cod. 27');
                 }
+
+                if ($param === null) {
+                    echo json_encode($json[$resource]);
+                    return;
+                }
+
+                $encontrado = $this->buscarEntradaPorUrl($json[$resource], $param);
+
+                if ($encontrado >= 0) {
+                    echo json_encode($json[$resource][$encontrado]);
+                    return;
+                }
+
+                throw new Exception('Erro ao carregar informação. Cod. 28');
             }
 
-            if ($method === "POST"){
-                
-                $jsonBody = json_encode($body, true);
+            if ($method === 'POST') {
+                $jsonBody = json_decode($body, true);
+
+                if (!is_array($jsonBody)) {
+                    throw new Exception('Erro ao carregar informação. Cod. 29');
+                }
 
                 $jsonBody['id'] = time();
-                
-                if (!$json[$path[0]]) {
-                    $json[$path[0]] = [];
+
+                if (!isset($json[$resource]) || !is_array($json[$resource])) {
+                    $json[$resource] = [];
                 }
 
-                $json[$path[0]][] = $jsonBody;
+                $json[$resource][] = $jsonBody;
                 echo json_encode($jsonBody);
 
-                file_put_contents(__DIR__.'/Json/rota.json', json_encode($json));
-
+                file_put_contents(__DIR__ . '/../Json/rota.json', json_encode($json));
+                return;
             }
+
+            throw new Exception('REQUEST_METHOD UNKNOWN | NOT FOUND');
         } catch (Exception $e) {
-             echo $e->getMessage();
+            echo $e->getMessage();
         }
     }
 
-}
+    private function buscarEntradaPorUrl(array $vetor, $param)
+    {
+        foreach ($vetor as $key => $obj) {
+            if (isset($obj['url']) && $obj['url'] == $param) {
+                return $key;
+            }
+        }
 
-?>
+        return -1;
+    }
+}

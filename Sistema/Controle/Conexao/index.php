@@ -1,34 +1,48 @@
-<?php  
+<?php
 namespace Sistema\Controle;
-	class Conexao{
-		private static $instancia;
-		private static $config = array();
 
-		public static function conectar(){
+use PDO;
 
-			self::lerConfig();
+class Conexao
+{
+    private static $instancia;
+    private static $config = [];
 
-			if (!isset(self::$instancia)) {
-				self::$instancia = new \PDO("mysql:
-					host=".self::$config['host'].";
-					dbname=".self::$config['banco'].";
-					charset=".self::$config['charset'],
-					self::$config['usuario'],
-					self::$config['senha']);
-			}
+    public static function conectar()
+    {
+        self::lerConfig();
 
-			return self::$instancia;
-		}
+        if (!isset(self::$instancia)) {
+            $dsn = sprintf(
+                'mysql:host=%s;dbname=%s;charset=%s',
+                self::$config['host'] ?? '',
+                self::$config['banco'] ?? '',
+                self::$config['charset'] ?? 'utf8'
+            );
 
-		public static function lerConfig(){
+            self::$instancia = new PDO(
+                $dsn,
+                self::$config['usuario'] ?? '',
+                self::$config['senha'] ?? ''
+            );
+        }
 
-	    	$json_ = json_decode(file_get_contents(__DIR__."/../Json/configConexao.json"));
+        return self::$instancia;
+    }
 
-	    	foreach ($json_ as $cx => $vcx) {
+    public static function lerConfig()
+    {
+        $configPath = __DIR__ . '/../Json/configConexao.json';
+        $configData = json_decode(file_get_contents($configPath), true);
 
-	    		self::$config[$cx] = $vcx;
-	    	}
-	    	return self::$config;
-		}
-	}
-?>
+        if (!is_array($configData)) {
+            throw new \RuntimeException('Falha ao ler configuração de conexão.');
+        }
+
+        foreach ($configData as $chave => $valor) {
+            self::$config[$chave] = $valor;
+        }
+
+        return self::$config;
+    }
+}

@@ -15,15 +15,22 @@ class UserController extends Controller
         $this->users = new UserModel();
     }
 
-    public function index(): void
+    public function index(array $params = []): void
     {
+        $users = $this->users->all();
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $users]);
+            return;
+        }
+
         $this->render('users/list', [
             'title' => 'Usuários',
-            'users' => $this->users->all(),
-        ]);
+            'users' => $users,
+        ], 'layouts/main');
     }
 
-    public function show(array $params): void
+    public function show(array $params = []): void
     {
         $id = (int) ($params['id'] ?? 0);
         $user = $this->users->find($id);
@@ -36,7 +43,7 @@ class UserController extends Controller
         $this->json(['data' => $user]);
     }
 
-    public function store(): void
+    public function store(array $params = []): void
     {
         $nome = trim($_POST['nome'] ?? '');
         $email = trim($_POST['email'] ?? '');

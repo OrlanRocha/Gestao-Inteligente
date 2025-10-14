@@ -12,12 +12,23 @@ class EstoqueController extends Controller
     {
     }
 
-    public function index(): void
+    public function index(array $params = []): void
     {
-        $this->json(['data' => $this->estoque->all()]);
+        $itens = $this->estoque->all();
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $itens]);
+            return;
+        }
+
+        $this->render('estoque/index', [
+            'title' => 'Estoque',
+            'itens' => $itens,
+            'movimentacoes' => $this->estoque->movimentacoesRecentes(),
+        ], 'layouts/main');
     }
 
-    public function store(): void
+    public function store(array $params = []): void
     {
         $payload = $this->validate();
         $id = $this->estoque->create($payload);

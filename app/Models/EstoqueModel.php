@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Core\Model;
 use PDO;
+use PDOException;
 
 class EstoqueModel extends Model
 {
@@ -45,6 +46,20 @@ class EstoqueModel extends Model
         $statement->bindValue(':custo_medio', $data['custo_medio']);
         $statement->bindValue(':id', $id, PDO::PARAM_INT);
         $statement->execute();
+    }
+
+    public function movimentacoesRecentes(int $limit = 10): array
+    {
+        try {
+            $sql = 'SELECT id, produto_id, tipo, quantidade, valor_unitario, observacao, created_at
+                    FROM estoque_movimentacoes ORDER BY created_at DESC LIMIT :limit';
+            $statement = $this->db->prepare($sql);
+            $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $statement->execute();
+            return $statement->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (PDOException) {
+            return [];
+        }
     }
 
     public function registrarMovimentacao(int $produtoId, string $tipo, int $quantidade, float $valor, string $observacao): void

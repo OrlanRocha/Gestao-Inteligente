@@ -33,6 +33,22 @@ class Controller
         echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
+    protected function wantsJson(): bool
+    {
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        if ($accept !== '' && str_contains($accept, 'application/json')) {
+            return true;
+        }
+
+        $requestedWith = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+        if ($requestedWith === 'xmlhttprequest') {
+            return true;
+        }
+
+        $format = strtolower($_GET['format'] ?? '');
+        return $format === 'json';
+    }
+
     private function capture(string $file, array $data = []): string
     {
         extract($data, EXTR_SKIP);

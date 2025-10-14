@@ -7,6 +7,13 @@ return static function (Router $router): void {
     $router->add('GET', '/users', 'UserController@index');
     $router->add('POST', '/users', 'UserController@store');
     $router->add('GET', '/users/{id}', 'UserController@show');
+    $router->add('GET', '/dashboard', 'DashboardController@index');
+    $router->add('GET', '/planos', 'PlanoController@index');
+    $router->add('GET', '/pdv', 'PdvController@index');
+    $router->add('GET', '/esqueci-senha', 'AuthController@forgot');
+    $router->add('POST', '/esqueci-senha', 'AuthController@sendResetLink');
+    $router->add('GET', '/cadastro', 'AuthController@showRegister');
+    $router->add('POST', '/cadastro', 'AuthController@register');
     $router->add('POST', '/estoque', 'EstoqueController@store');
     $router->add('PUT', '/estoque/{id}', 'EstoqueController@update');
     $router->add('GET', '/estoque', 'EstoqueController@index');

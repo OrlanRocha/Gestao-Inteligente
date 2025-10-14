@@ -12,12 +12,23 @@ class PontoController extends Controller
     {
     }
 
-    public function index(): void
+    public function index(array $params = []): void
     {
-        $this->json(['data' => $this->ponto->todos()]);
+        $registros = $this->ponto->todos();
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $registros]);
+            return;
+        }
+
+        $this->render('ponto/index', [
+            'title' => 'Marcação de ponto',
+            'registros' => $registros,
+            'abertos' => $this->ponto->abertos(),
+        ], 'layouts/main');
     }
 
-    public function abrir(): void
+    public function abrir(array $params = []): void
     {
         $colaborador = (int) ($_POST['colaborador_id'] ?? 0);
         $inicio = $_POST['inicio'] ?? date('Y-m-d H:i:s');
@@ -37,7 +48,7 @@ class PontoController extends Controller
         ], 201);
     }
 
-    public function encerrar(array $params): void
+    public function encerrar(array $params = []): void
     {
         $id = (int) ($params['id'] ?? 0);
         if ($id <= 0) {

@@ -12,12 +12,22 @@ class ClienteController extends Controller
     {
     }
 
-    public function index(): void
+    public function index(array $params = []): void
     {
-        $this->json(['data' => $this->clientes->all()]);
+        $clientes = $this->clientes->all();
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $clientes]);
+            return;
+        }
+
+        $this->render('clientes/index', [
+            'title' => 'Clientes',
+            'clientes' => $clientes,
+        ], 'layouts/main');
     }
 
-    public function store(): void
+    public function store(array $params = []): void
     {
         $dados = $this->validar();
         $id = $this->clientes->create($dados);

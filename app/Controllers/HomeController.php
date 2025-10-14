@@ -3,14 +3,21 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\DashboardModel;
 
 class HomeController extends Controller
 {
-    public function index(): void
+    public function __construct(private readonly DashboardModel $dashboard = new DashboardModel())
     {
-        $this->render('users/list', [
+    }
+
+    public function index(array $params = []): void
+    {
+        $this->render('home/index', [
             'title' => 'Gestão Inteligente',
-            'users' => [],
-        ]);
+            'metrics' => $this->dashboard->overview(),
+            'latestUsers' => $this->dashboard->latestUsers(),
+            'latestClients' => $this->dashboard->latestClients(),
+        ], 'layouts/main');
     }
 }

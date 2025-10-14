@@ -12,12 +12,12 @@ class AssinaturaController extends Controller
     {
     }
 
-    public function index(): void
+    public function index(array $params = []): void
     {
         $this->json(['data' => $this->assinaturas->all()]);
     }
 
-    public function store(): void
+    public function store(array $params = []): void
     {
         $dados = $this->validar();
         $id = $this->assinaturas->create($dados);

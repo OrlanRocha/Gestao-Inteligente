@@ -1,12 +1,12 @@
-<section class="card">
-    <h2><?= htmlspecialchars($title ?? 'Gestão de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="muted">Vincule planos recorrentes aos clientes e controle a vigência e o status de cada contrato.</p>
+﻿<section class="gein-card">
+    <h2><?= htmlspecialchars($title ?? 'GestÃ£o de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
+    <p class="gein-muted">Vincule planos recorrentes aos clientes e controle a vigÃªncia e o status de cada contrato.</p>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Nova Assinatura</h3>
-    <form method="post" action="/assinaturas" class="stack">
-        <div class="field-group four">
+    <form method="post" action="/assinaturas" class="gein-form">
+        <div class="gein-fields four">
             <div>
                 <label for="cliente_id">Cliente</label>
                 <select name="cliente_id" id="cliente_id" required>
@@ -24,39 +24,39 @@
                     <option value="">Selecione...</option>
                     <?php foreach (($planos ?? []) as $plano): ?>
                         <option value="<?= (int) ($plano['id'] ?? 0); ?>">
-                            <?= htmlspecialchars($plano['nome'], ENT_QUOTES, 'UTF-8'); ?> — R$ <?= number_format((float) $plano['valor_mensal'], 2, ',', '.'); ?>/mês
+                            <?= htmlspecialchars($plano['nome'], ENT_QUOTES, 'UTF-8'); ?> â€” R$ <?= number_format((float) $plano['valor_mensal'], 2, ',', '.'); ?>/mÃªs
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
-                <label for="inicio_vigencia">Início da vigência</label>
+                <label for="inicio_vigencia">InÃ­cio da vigÃªncia</label>
                 <input type="date" id="inicio_vigencia" name="inicio_vigencia" value="<?= date('Y-m-d'); ?>" required>
             </div>
             <div>
-                <label for="fim_vigencia">Fim da vigência (opcional)</label>
+                <label for="fim_vigencia">Fim da vigÃªncia (opcional)</label>
                 <input type="date" id="fim_vigencia" name="fim_vigencia" value="<?= date('Y-m-d', strtotime('+1 year')); ?>">
             </div>
         </div>
         <div>
-            <button type="submit" class="success">Criar Assinatura</button>
+            <button type="submit" class="gein-btn">Criar Assinatura</button>
         </div>
     </form>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Assinaturas Cadastradas (<?= count($assinaturas ?? []); ?>)</h3>
     <?php if (empty($assinaturas)): ?>
-        <p class="muted">Nenhuma assinatura cadastrada ainda.</p>
+        <p class="gein-muted">Nenhuma assinatura cadastrada ainda.</p>
     <?php else: ?>
-        <div class="table-wrap">
-            <table>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
                 <thead>
                     <tr>
                         <th>Cliente</th>
                         <th>Plano</th>
                         <th>Valor Mensal</th>
-                        <th>Vigência</th>
+                        <th>VigÃªncia</th>
                         <th>Status</th>
                         <th>Gerenciar</th>
                     </tr>
@@ -79,20 +79,20 @@
                             &rarr;
                             <?= htmlspecialchars($assinatura['fim_vigencia'] ?? 'Indeterminado', ENT_QUOTES, 'UTF-8'); ?>
                         </td>
-                        <td><span class="badge <?= $badge; ?>"><?= htmlspecialchars($assinatura['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><span class="gein-badge <?= $badge; ?>"><?= htmlspecialchars($assinatura['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
-                            <div class="actions">
-                                <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>/status" class="inline-form">
+                            <div class="gein-inline">
+                                <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>/status" class="gein-inline">
                                     <select name="status">
                                         <option value="ativa" <?= $assinatura['status'] === 'ativa' ? 'selected' : ''; ?>>Ativa</option>
                                         <option value="suspensa" <?= $assinatura['status'] === 'suspensa' ? 'selected' : ''; ?>>Suspensa</option>
                                         <option value="cancelada" <?= $assinatura['status'] === 'cancelada' ? 'selected' : ''; ?>>Cancelada</option>
                                     </select>
-                                    <button type="submit" class="sm">Atualizar</button>
+                                    <button type="submit" class="gein-btn sm">Atualizar</button>
                                 </form>
                                 <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>" onsubmit="return confirm('Remover esta assinatura?');">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="sm danger">Excluir</button>
+                                    <button type="submit" class="gein-btn sm danger">Excluir</button>
                                 </form>
                             </div>
                         </td>
@@ -103,3 +103,4 @@
         </div>
     <?php endif; ?>
 </section>
+

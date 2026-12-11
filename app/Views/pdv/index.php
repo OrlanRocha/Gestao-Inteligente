@@ -1,29 +1,29 @@
-<section class="grid metrics">
-    <div class="metric">
+﻿<section class="gein-metrics">
+    <div class="gein-metric">
         <h3>Vendas Hoje</h3>
         <strong><?= (int) ($totais['quantidade'] ?? 0); ?></strong>
-        <span class="badge info"><?= (int) ($totais['balcao'] ?? 0); ?> balcão &middot; <?= (int) ($totais['delivery'] ?? 0); ?> delivery</span>
+        <span class="gein-badge info"><?= (int) ($totais['balcao'] ?? 0); ?> balcÃ£o &middot; <?= (int) ($totais['delivery'] ?? 0); ?> delivery</span>
     </div>
-    <div class="metric">
+    <div class="gein-metric">
         <h3>Faturamento Hoje</h3>
         <strong>R$ <?= number_format((float) ($totais['faturamento'] ?? 0), 2, ',', '.'); ?></strong>
-        <span class="badge success">Pedidos válidos</span>
+        <span class="gein-badge success">Pedidos vÃ¡lidos</span>
     </div>
-    <div class="metric">
+    <div class="gein-metric">
         <h3>Pedidos Abertos</h3>
         <strong><?= count($abertas ?? []); ?></strong>
-        <span class="badge warning">Aguardando conclusão</span>
+        <span class="gein-badge warning">Aguardando conclusÃ£o</span>
     </div>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Registrar Nova Venda (PDV / Delivery)</h3>
-    <form method="post" action="/pdv" id="pdv-form" class="stack">
-        <div class="field-group three">
+    <form method="post" action="/pdv" id="pdv-form" class="gein-form">
+        <div class="gein-fields three">
             <div>
                 <label for="tipo">Modalidade</label>
                 <select name="tipo" id="tipo">
-                    <option value="balcao">Balcão</option>
+                    <option value="balcao">BalcÃ£o</option>
                     <option value="delivery">Delivery</option>
                 </select>
             </div>
@@ -40,14 +40,14 @@
             </div>
             <div>
                 <label for="cliente_nome">Nome do cliente (se avulso)</label>
-                <input type="text" name="cliente_nome" id="cliente_nome" placeholder="Ex.: João da Silva">
+                <input type="text" name="cliente_nome" id="cliente_nome" placeholder="Ex.: JoÃ£o da Silva">
             </div>
         </div>
 
-        <div class="field-group three" id="delivery-fields" style="display:none;">
+        <div class="gein-fields three" id="delivery-fields" style="display:none;">
             <div style="grid-column: span 2;">
-                <label for="endereco_entrega">Endereço de entrega</label>
-                <input type="text" name="endereco_entrega" id="endereco_entrega" placeholder="Rua, número, bairro, complemento">
+                <label for="endereco_entrega">EndereÃ§o de entrega</label>
+                <input type="text" name="endereco_entrega" id="endereco_entrega" placeholder="Rua, nÃºmero, bairro, complemento">
             </div>
             <div>
                 <label for="taxa_entrega">Taxa de entrega (R$)</label>
@@ -55,14 +55,14 @@
             </div>
         </div>
 
-        <div class="field-group three">
+        <div class="gein-fields three">
             <div>
                 <label for="forma_pagamento">Forma de pagamento</label>
                 <select name="forma_pagamento" id="forma_pagamento">
                     <option value="pix">PIX</option>
                     <option value="dinheiro">Dinheiro</option>
-                    <option value="cartao_debito">Cartão de Débito</option>
-                    <option value="cartao_credito">Cartão de Crédito</option>
+                    <option value="cartao_debito">CartÃ£o de DÃ©bito</option>
+                    <option value="cartao_credito">CartÃ£o de CrÃ©dito</option>
                 </select>
             </div>
             <div>
@@ -70,21 +70,21 @@
                 <input type="number" name="desconto" id="desconto" step="0.01" min="0" value="0.00">
             </div>
             <div>
-                <label for="observacao">Observação</label>
+                <label for="observacao">ObservaÃ§Ã£o</label>
                 <input type="text" name="observacao" id="observacao" placeholder="Ex.: Sem cebola, troco para R$ 50">
             </div>
         </div>
 
         <div>
             <label>Itens do Pedido</label>
-            <div id="itens-container" class="stack" style="gap:0.5rem;">
-                <div class="field-group three item-row">
+            <div id="itens-container" class="gein-form" style="gap:0.5rem;">
+                <div class="gein-fields three item-row">
                     <div style="grid-column: span 2;">
                         <select name="produto_id[]" required>
                             <option value="">Selecione um produto...</option>
                             <?php foreach (($produtos ?? []) as $produto): ?>
                                 <option value="<?= (int) $produto['id']; ?>">
-                                    <?= htmlspecialchars($produto['sku'] . ' — ' . $produto['descricao'], ENT_QUOTES, 'UTF-8'); ?>
+                                    <?= htmlspecialchars($produto['sku'] . ' â€” ' . $produto['descricao'], ENT_QUOTES, 'UTF-8'); ?>
                                     (R$ <?= number_format((float) $produto['preco_venda'], 2, ',', '.'); ?> | Estoque: <?= (int) $produto['quantidade']; ?>)
                                 </option>
                             <?php endforeach; ?>
@@ -92,36 +92,36 @@
                     </div>
                     <div style="display:flex; gap:0.5rem;">
                         <input type="number" name="quantidade[]" min="1" value="1" required>
-                        <button type="button" class="secondary sm" onclick="removerItem(this)">Remover</button>
+                        <button type="button" class="gein-btn secondary sm" onclick="removerItem(this)">Remover</button>
                     </div>
                 </div>
             </div>
             <div style="margin-top:0.65rem;">
-                <button type="button" class="secondary sm" onclick="adicionarItem()">+ Adicionar outro item</button>
+                <button type="button" class="gein-btn secondary sm" onclick="adicionarItem()">+ Adicionar outro item</button>
             </div>
         </div>
 
-        <div class="actions">
+        <div class="gein-inline">
             <label style="display:inline-flex; align-items:center; gap:0.4rem; margin:0; font-weight:500;">
                 <input type="checkbox" name="finalizar_imediato" value="1" style="width:auto;">
-                Finalizar imediatamente (somente balcão)
+                Finalizar imediatamente (somente balcÃ£o)
             </label>
-            <button type="submit" class="success">Registrar Pedido</button>
+            <button type="submit" class="gein-btn">Registrar Pedido</button>
         </div>
     </form>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Pedidos em Andamento</h3>
     <?php if (empty($abertas)): ?>
-        <p class="muted">Nenhuma venda em aberto no momento.</p>
+        <p class="gein-muted">Nenhuma venda em aberto no momento.</p>
     <?php else: ?>
-        <div class="table-wrap">
-            <table>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
                 <thead>
                     <tr>
                         <th>Pedido</th>
-                        <th>Cliente / Endereço</th>
+                        <th>Cliente / EndereÃ§o</th>
                         <th>Itens</th>
                         <th>Pagamento</th>
                         <th>Total</th>
@@ -134,12 +134,12 @@
                     <tr>
                         <td>
                             <strong><?= htmlspecialchars($venda['numero_pedido'], ENT_QUOTES, 'UTF-8'); ?></strong><br>
-                            <span class="badge info"><?= htmlspecialchars($venda['tipo'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="gein-badge info"><?= htmlspecialchars($venda['tipo'], ENT_QUOTES, 'UTF-8'); ?></span>
                         </td>
                         <td>
                             <?= htmlspecialchars($venda['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?>
                             <?php if (!empty($venda['endereco_entrega'])): ?>
-                                <br><small class="muted"><?= htmlspecialchars($venda['endereco_entrega'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                <br><small class="gein-muted"><?= htmlspecialchars($venda['endereco_entrega'], ENT_QUOTES, 'UTF-8'); ?></small>
                             <?php endif; ?>
                         </td>
                         <td>
@@ -149,16 +149,16 @@
                         </td>
                         <td><?= htmlspecialchars(str_replace('_', ' ', (string) $venda['forma_pagamento']), ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><strong>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></strong></td>
-                        <td><span class="badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><span class="gein-badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
-                            <form method="post" action="/pdv/<?= (int) $venda['id']; ?>/status" class="inline-form">
+                            <form method="post" action="/pdv/<?= (int) $venda['id']; ?>/status" class="gein-inline">
                                 <select name="status">
                                     <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
                                     <option value="saiu_entrega" <?= $venda['status'] === 'saiu_entrega' ? 'selected' : ''; ?>>Saiu p/ entrega</option>
-                                    <option value="concluido">Concluído</option>
+                                    <option value="concluido">ConcluÃ­do</option>
                                     <option value="cancelado">Cancelar (estornar)</option>
                                 </select>
-                                <button type="submit" class="sm">Salvar</button>
+                                <button type="submit" class="gein-btn sm">Salvar</button>
                             </form>
                         </td>
                     </tr>
@@ -169,13 +169,13 @@
     <?php endif; ?>
 </section>
 
-<section class="card">
-    <h3>Histórico de Pedidos Concluídos e Cancelados</h3>
+<section class="gein-card">
+    <h3>HistÃ³rico de Pedidos ConcluÃ­dos e Cancelados</h3>
     <?php if (empty($historico)): ?>
-        <p class="muted">Nenhum pedido finalizado ainda.</p>
+        <p class="gein-muted">Nenhum pedido finalizado ainda.</p>
     <?php else: ?>
-        <div class="table-wrap">
-            <table>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
                 <thead>
                     <tr>
                         <th>Pedido</th>
@@ -194,7 +194,7 @@
                         <td><?= htmlspecialchars($venda['tipo'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></td>
                         <td>
-                            <span class="badge <?= $venda['status'] === 'concluido' ? 'success' : 'danger'; ?>">
+                            <span class="gein-badge <?= $venda['status'] === 'concluido' ? 'success' : 'danger'; ?>">
                                 <?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?>
                             </span>
                         </td>
@@ -244,3 +244,4 @@
         }
     }
 </script>
+

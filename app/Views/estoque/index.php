@@ -1,27 +1,27 @@
-<section class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+﻿<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
         <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Controle de Estoque', ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saídas.</p>
+        <p class="gein-muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saÃ­das.</p>
     </div>
-    <form method="get" action="/estoque" class="inline-form">
+    <form method="get" action="/estoque" class="gein-inline">
         <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por SKU, nome ou categoria">
-        <button type="submit" class="secondary sm">Buscar</button>
+        <button type="submit" class="gein-btn secondary sm">Buscar</button>
         <?php if (!empty($search)): ?>
-            <a class="button sm secondary" href="/estoque">Limpar</a>
+            <a class="gein-btn sm secondary" href="/estoque">Limpar</a>
         <?php endif; ?>
     </form>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Cadastrar Novo Produto</h3>
-    <form method="post" action="/estoque" class="stack">
-        <div class="field-group four">
+    <form method="post" action="/estoque" class="gein-form">
+        <div class="gein-fields four">
             <div>
                 <label for="sku">SKU</label>
                 <input type="text" id="sku" name="sku" placeholder="Ex.: BEB-002" required>
             </div>
             <div>
-                <label for="descricao">Descrição</label>
+                <label for="descricao">DescriÃ§Ã£o</label>
                 <input type="text" id="descricao" name="descricao" placeholder="Nome do produto" required>
             </div>
             <div>
@@ -33,33 +33,33 @@
                 <input type="number" id="quantidade" name="quantidade" min="0" value="0" required>
             </div>
         </div>
-        <div class="field-group three">
+        <div class="gein-fields three">
             <div>
-                <label for="estoque_minimo">Estoque mínimo</label>
+                <label for="estoque_minimo">Estoque mÃ­nimo</label>
                 <input type="number" id="estoque_minimo" name="estoque_minimo" min="0" value="5" required>
             </div>
             <div>
-                <label for="custo_medio">Custo médio (R$)</label>
+                <label for="custo_medio">Custo mÃ©dio (R$)</label>
                 <input type="number" id="custo_medio" name="custo_medio" step="0.01" min="0" value="0.00" required>
             </div>
             <div>
-                <label for="preco_venda">Preço de venda (R$)</label>
+                <label for="preco_venda">PreÃ§o de venda (R$)</label>
                 <input type="number" id="preco_venda" name="preco_venda" step="0.01" min="0" value="0.00" required>
             </div>
         </div>
         <div>
-            <button type="submit">Cadastrar Produto</button>
+            <button type="submit" class="gein-btn">Cadastrar Produto</button>
         </div>
     </form>
 </section>
 
-<section class="card">
+<section class="gein-card">
     <h3>Produtos Cadastrados (<?= count($itens ?? []); ?>)</h3>
     <?php if (empty($itens)): ?>
-        <p class="muted">Nenhum produto encontrado.</p>
+        <p class="gein-muted">Nenhum produto encontrado.</p>
     <?php else: ?>
-        <div class="table-wrap">
-            <table>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
                 <thead>
                     <tr>
                         <th>SKU</th>
@@ -68,7 +68,7 @@
                         <th>Custo</th>
                         <th>Venda</th>
                         <th>Movimentar</th>
-                        <th>Ações</th>
+                        <th>AÃ§Ãµes</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,34 +78,34 @@
                         <td><code><?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?></code></td>
                         <td>
                             <strong><?= htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8'); ?></strong><br>
-                            <small class="muted"><?= htmlspecialchars($item['categoria'] ?? 'Geral', ENT_QUOTES, 'UTF-8'); ?></small>
+                            <small class="gein-muted"><?= htmlspecialchars($item['categoria'] ?? 'Geral', ENT_QUOTES, 'UTF-8'); ?></small>
                         </td>
                         <td>
-                            <span class="badge <?= $baixo ? 'danger' : 'success'; ?>">
+                            <span class="gein-badge <?= $baixo ? 'danger' : 'success'; ?>">
                                 <?= (int) $item['quantidade']; ?>
                             </span>
-                            <small class="muted">(mín. <?= (int) $item['estoque_minimo']; ?>)</small>
+                            <small class="gein-muted">(mÃ­n. <?= (int) $item['estoque_minimo']; ?>)</small>
                         </td>
                         <td>R$ <?= number_format((float) $item['custo_medio'], 2, ',', '.'); ?></td>
                         <td><strong>R$ <?= number_format((float) $item['preco_venda'], 2, ',', '.'); ?></strong></td>
                         <td>
-                            <form method="post" action="/estoque/<?= (int) $item['id']; ?>/movimentar" class="inline-form">
+                            <form method="post" action="/estoque/<?= (int) $item['id']; ?>/movimentar" class="gein-inline">
                                 <select name="tipo">
                                     <option value="entrada">Entrada</option>
-                                    <option value="saida">Saída</option>
+                                    <option value="saida">SaÃ­da</option>
                                     <option value="ajuste">Ajuste</option>
                                 </select>
                                 <input type="number" name="quantidade" min="1" value="1" style="width:65px;" required>
                                 <input type="hidden" name="valor_unitario" value="<?= htmlspecialchars((string) $item['custo_medio'], ENT_QUOTES, 'UTF-8'); ?>">
                                 <input type="text" name="observacao" placeholder="Motivo" style="width:110px;">
-                                <button type="submit" class="sm success">Aplicar</button>
+                                <button type="submit" class="gein-btn sm success">Aplicar</button>
                             </form>
                         </td>
                         <td>
-                            <div class="actions">
+                            <div class="gein-inline">
                                 <details>
                                     <summary>Editar</summary>
-                                    <form method="post" action="/estoque/<?= (int) $item['id']; ?>" class="stack" style="margin-top:0.5rem; min-width:220px;">
+                                    <form method="post" action="/estoque/<?= (int) $item['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
                                         <input type="hidden" name="_method" value="PUT">
                                         <input type="text" name="sku" value="<?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?>" required>
                                         <input type="text" name="descricao" value="<?= htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8'); ?>" required>
@@ -114,12 +114,12 @@
                                         <input type="number" name="estoque_minimo" value="<?= (int) $item['estoque_minimo']; ?>" min="0" required>
                                         <input type="number" name="custo_medio" step="0.01" value="<?= htmlspecialchars((string) $item['custo_medio'], ENT_QUOTES, 'UTF-8'); ?>" required>
                                         <input type="number" name="preco_venda" step="0.01" value="<?= htmlspecialchars((string) $item['preco_venda'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <button type="submit" class="sm">Salvar</button>
+                                        <button type="submit" class="gein-btn sm">Salvar</button>
                                     </form>
                                 </details>
                                 <form method="post" action="/estoque/<?= (int) $item['id']; ?>" onsubmit="return confirm('Remover este produto?');">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="sm danger">Excluir</button>
+                                    <button type="submit" class="gein-btn sm danger">Excluir</button>
                                 </form>
                             </div>
                         </td>
@@ -131,20 +131,20 @@
     <?php endif; ?>
 </section>
 
-<section class="card">
-    <h3>Movimentações Recentes</h3>
+<section class="gein-card">
+    <h3>MovimentaÃ§Ãµes Recentes</h3>
     <?php if (empty($movimentacoes)): ?>
-        <p class="muted">Nenhuma movimentação registrada.</p>
+        <p class="gein-muted">Nenhuma movimentaÃ§Ã£o registrada.</p>
     <?php else: ?>
-        <div class="table-wrap">
-            <table>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
                 <thead>
                     <tr>
                         <th>Produto</th>
                         <th>Tipo</th>
                         <th>Quantidade</th>
                         <th>Valor Unit.</th>
-                        <th>Observação</th>
+                        <th>ObservaÃ§Ã£o</th>
                         <th>Data</th>
                     </tr>
                 </thead>
@@ -156,7 +156,7 @@
                             <?= htmlspecialchars($mov['produto_descricao'] ?? '', ENT_QUOTES, 'UTF-8'); ?>
                         </td>
                         <td>
-                            <span class="badge <?= $mov['tipo'] === 'entrada' ? 'success' : ($mov['tipo'] === 'saida' ? 'danger' : 'info'); ?>">
+                            <span class="gein-badge <?= $mov['tipo'] === 'entrada' ? 'success' : ($mov['tipo'] === 'saida' ? 'danger' : 'info'); ?>">
                                 <?= htmlspecialchars($mov['tipo'], ENT_QUOTES, 'UTF-8'); ?>
                             </span>
                         </td>
@@ -171,3 +171,4 @@
         </div>
     <?php endif; ?>
 </section>
+

@@ -19,9 +19,9 @@ class HomeController extends Controller
     public function index(): void
     {
         $this->render('home/index', [
-            'title' => 'Gestão Inteligente — PDV, Delivery e Gestão',
+            'title' => 'Gestão Inteligente — Cuidando do seu negócio',
             'metrics' => $this->dashboard->overview(),
             'planos' => $this->planos->all(),
-        ]);
+        ], 'layouts/site');
     }
 }

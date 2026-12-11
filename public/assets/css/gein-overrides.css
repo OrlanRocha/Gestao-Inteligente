@@ -1,0 +1,201 @@
+/* Complemento leve para tabelas, formularios e alertas dos modulos MVC mantendo a paleta original do GEIN (#3DBFA7) */
+
+.gein-flash {
+    padding: 0.9rem 1.1rem;
+    border-radius: 6px;
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+}
+.gein-flash.success { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+.gein-flash.error { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+.gein-flash.warning { background: #fef3c7; color: #b45309; border: 1px solid #fcd34d; }
+
+.gein-panel-content {
+    padding: 0.5rem 0.5rem 1.5rem 0.5rem;
+}
+
+.gein-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.25rem;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    margin-bottom: 1.25rem;
+}
+
+.gein-card h2,
+.gein-card h3 {
+    color: #3c4858;
+    margin-top: 0;
+    margin-bottom: 0.75rem;
+}
+
+.gein-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.gein-metric {
+    background: #fff;
+    border-radius: 8px;
+    padding: 1.1rem;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    border-left: 4px solid #3DBFA7;
+}
+
+.gein-metric h4 {
+    margin: 0 0 0.35rem;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    color: #6b7280;
+    letter-spacing: 0.04em;
+}
+
+.gein-metric strong {
+    display: block;
+    font-size: 1.55rem;
+    color: #2d3748;
+    margin-bottom: 0.25rem;
+}
+
+.gein-grid-two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 1.25rem;
+}
+
+.gein-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.gein-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.gein-table th,
+.gein-table td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.gein-table th {
+    background: #f8fafc;
+    color: #3c4858;
+    font-weight: 600;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+}
+
+.gein-badge {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.gein-badge.success { background: #dcfce7; color: #15803d; }
+.gein-badge.warning { background: #fef3c7; color: #b45309; }
+.gein-badge.danger { background: #fee2e2; color: #b91c1c; }
+.gein-badge.info { background: #e0f7f3; color: #0f766e; }
+
+.gein-form {
+    display: grid;
+    gap: 0.85rem;
+}
+
+.gein-form label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #3c4858;
+    margin-bottom: 0.25rem;
+}
+
+.gein-form input,
+.gein-form select,
+.gein-form textarea {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    font-size: 0.92rem;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.gein-form input:focus,
+.gein-form select:focus,
+.gein-form textarea:focus {
+    outline: none;
+    border-color: #3DBFA7;
+    box-shadow: 0 0 0 2px rgba(61, 191, 167, 0.2);
+}
+
+.gein-fields {
+    display: grid;
+    gap: 0.8rem;
+}
+
+@media (min-width: 768px) {
+    .gein-fields.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gein-fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gein-fields.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.gein-btn {
+    background: #3DBFA7;
+    color: #fff !important;
+    border: none;
+    padding: 0.55rem 1.05rem;
+    border-radius: 5px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.gein-btn:hover { background: #2fa68f; }
+.gein-btn.secondary { background: #4b5563; }
+.gein-btn.secondary:hover { background: #374151; }
+.gein-btn.danger { background: #dc2626; }
+.gein-btn.danger:hover { background: #b91c1c; }
+.gein-btn.sm { padding: 0.35rem 0.65rem; font-size: 0.8rem; }
+
+.gein-inline {
+    display: inline-flex;
+    gap: 0.35rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.gein-inline input,
+.gein-inline select {
+    width: auto;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.82rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+}
+
+.gein-hint {
+    background: #e6f8f4;
+    border: 1px solid #a7e8db;
+    color: #115e59;
+    padding: 0.75rem 1rem;
+    border-radius: 6px;
+    font-size: 0.86rem;
+}
+
+.gein-muted {
+    color: #6b7280;
+    font-size: 0.9rem;
+}

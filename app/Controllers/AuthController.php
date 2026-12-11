@@ -26,8 +26,8 @@ class AuthController extends Controller
         }
 
         $this->render('auth/login', [
-            'title' => 'Entrar no sistema',
-        ]);
+            'title' => 'Entrar — Gestão Inteligente',
+        ], 'layouts/auth');
     }
 
     public function login(): void
@@ -78,9 +78,9 @@ class AuthController extends Controller
     public function forgot(): void
     {
         $this->render('auth/forgot', [
-            'title' => 'Recuperar acesso',
+            'title' => 'Recuperar acesso — Gestão Inteligente',
             'resetLink' => null,
-        ]);
+        ], 'layouts/auth');
     }
 
     public function sendResetLink(): void
@@ -107,19 +107,19 @@ class AuthController extends Controller
         }
 
         $this->render('auth/forgot', [
-            'title' => 'Recuperar acesso',
+            'title' => 'Recuperar acesso — Gestão Inteligente',
             'message' => $payload['message'],
             'resetLink' => $resetLink,
-        ]);
+        ], 'layouts/auth');
     }
 
     public function showReset(): void
     {
         $token = trim((string) ($_GET['token'] ?? ''));
         $this->render('auth/reset', [
-            'title' => 'Redefinir senha',
+            'title' => 'Redefinir senha — Gestão Inteligente',
             'token' => $token,
-        ]);
+        ], 'layouts/auth');
     }
 
     public function resetPassword(): void
@@ -148,8 +148,8 @@ class AuthController extends Controller
     public function showRegister(): void
     {
         $this->render('auth/register', [
-            'title' => 'Criar conta',
-        ]);
+            'title' => 'Criar conta — Gestão Inteligente',
+        ], 'layouts/auth');
     }
 
     public function register(): void

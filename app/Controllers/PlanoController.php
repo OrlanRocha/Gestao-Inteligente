@@ -23,8 +23,8 @@ class PlanoController extends Controller
         }
 
         $this->render('planos/index', [
-            'title' => 'Planos Disponíveis',
+            'title' => 'Planos — Gestão Inteligente',
             'planos' => $planos,
-        ]);
+        ], 'layouts/auth');
     }
 }

@@ -1,4 +1,4 @@
-html {
+﻿html {
     -webkit-box-sizing: border-box;
     box-sizing: border-box;
 }
@@ -1321,7 +1321,7 @@ ol li {
 
 .banner-box {
     height: 320px;
-    background: linear-gradient(rgba(30, 190, 128, 0.5), rgba(61, 191, 167, 0.9)), url('../imagens/bg.jpg') fixed center center;
+    background: linear-gradient(rgba(30, 190, 128, 0.5), rgba(61, 191, 167, 0.9)), url('../images/bg.jpg') fixed center center;
     background-size: auto, auto;
     background-size: cover;
     display: flex !important;
@@ -1494,7 +1494,7 @@ ol li {
     padding-right: 2rem;
 }
 .bg-login-left{
-    background: url('../imagens/gein-varejo.jpg') center center;
+    background: url('../images/gein-varejo.jpg') center center;
     background-repeat: no-repeat;
     overflow: hidden;
     border-radius: 1rem 0 0 1rem;
@@ -1571,7 +1571,7 @@ ol li {
     padding-bottom: 1;
 }
 .bg-empresa-right{
-    background: url('../imagens/empresa.jpg') center center;
+    background: url('../images/empresa.jpg') center center;
     background-repeat: no-repeat;
     overflow: hidden;
     border-radius: 0 1rem 1rem 0;
@@ -1627,7 +1627,7 @@ ol li {
     
 }
 .bg-cadastro-left{
-    background: url('../imagens/gein-atendimento.jpg') center center;
+    background: url('../images/gein-atendimento.jpg') center center;
     background-repeat: no-repeat;
     overflow: hidden;
     border-radius: 1rem 0 0 1rem;
@@ -1635,7 +1635,7 @@ ol li {
 }
 
 .bg-cadastro-right{
-    background: url('../imagens/gein-atendimento.jpg') center center;
+    background: url('../images/gein-atendimento.jpg') center center;
     background-repeat: no-repeat;
     overflow: hidden;
     border-radius: 0 1rem 1rem 0;

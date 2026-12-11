@@ -27,7 +27,7 @@
         <ul class="nav">
             <a href="/"><li class="btn-nav">Início</li></a>
             <a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a>
-            <a href="/pdv"><li class="btn-nav <?= $path === '/pdv' ? 'ativo' : ''; ?>">PDV / Delivery</li></a>
+            <a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a>
             <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
             <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
             <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
@@ -105,10 +105,10 @@
                                 <p class="txt-menu">Dashboard</p>
                             </div>
                         </a>
-                        <a href="/pdv" title="PDV / Delivery">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/pdv' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">PDV / Delivery</span></span>
-                                <p class="txt-menu">PDV / Delivery</p>
+                        <a href="/pos" title="POS — Ponto de Venda">
+                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">
+                                <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">POS</span></span>
+                                <p class="txt-menu">POS</p>
                             </div>
                         </a>
                         <a href="/estoque" title="Estoque">

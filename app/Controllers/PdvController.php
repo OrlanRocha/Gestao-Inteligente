@@ -38,7 +38,7 @@ class PdvController extends Controller
         }
 
         $this->render('pdv/index', [
-            'title' => 'PDV e Delivery',
+            'title' => 'POS — Ponto de Venda',
             'abertas' => $abertas,
             'historico' => $historico,
             'totais' => $totais,
@@ -85,7 +85,7 @@ class PdvController extends Controller
             return;
         }
 
-        $this->redirect('/pdv', 'success', 'Pedido registrado e estoque atualizado com sucesso!');
+        $this->redirect('/pos', 'success', 'Pedido registrado e estoque atualizado com sucesso!');
     }
 
     public function updateStatus(array $params = []): void
@@ -108,6 +108,6 @@ class PdvController extends Controller
             return;
         }
 
-        $this->redirect('/pdv', 'success', 'Status do pedido atualizado com sucesso!');
+        $this->redirect('/pos', 'success', 'Status do pedido atualizado com sucesso!');
     }
 }

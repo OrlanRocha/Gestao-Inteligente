@@ -47,7 +47,7 @@
                             <span class="btn-nav p-3 m-l-2 r-circle ativo"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
                             <span class="drop_user d_hide txt-left">
                                 <a href="/dashboard" class="btn-nav ativo">Dashboard <?= Icon::svg('chart-line'); ?></a>
-                                <a href="/pdv" class="btn-nav ativo">PDV <?= Icon::svg('cash-register'); ?></a>
+                                <a href="/pos" class="btn-nav ativo">POS <?= Icon::svg('cash-register'); ?></a>
                                 <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
                             </span>
                         </span>

@@ -29,7 +29,12 @@ return static function (Router $router): void {
     $router->add('GET', '/dashboard', 'DashboardController@index', auth: true);
     $router->add('GET', '/painel', 'DashboardController@index', auth: true);
 
-    // PDV e Delivery (protegido)
+    // POS (Ponto de Venda) e Delivery (protegido — /pos principal + /pdv alias)
+    $router->add('GET', '/pos', 'PdvController@index', auth: true);
+    $router->add('POST', '/pos', 'PdvController@store', auth: true);
+    $router->add('PUT', '/pos/{id}/status', 'PdvController@updateStatus', auth: true);
+    $router->add('POST', '/pos/{id}/status', 'PdvController@updateStatus', auth: true);
+
     $router->add('GET', '/pdv', 'PdvController@index', auth: true);
     $router->add('POST', '/pdv', 'PdvController@store', auth: true);
     $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);

@@ -1,28 +1,36 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 use Closure;
+use ReflectionFunction;
+use ReflectionMethod;
 use RuntimeException;
 
 class Router
 {
+    /** @var array<int, array{method: string, pattern: string, handler: string|Closure, auth: bool}> */
     private array $routes = [];
 
-    public function add(string $method, string $path, string|Closure $handler): void
+    public function add(string $method, string $path, string|Closure $handler, bool $auth = false): void
     {
-        $pattern = '#^' . preg_replace('#\{([a-zA-Z_][a-zA-Z0-9_-]*)\}#', '(?P<$1>[^/]+)', $path) . '$#';
+        $normalizedPath = $this->normalizePath($path);
+        $pattern = '#^' . preg_replace('#\{([a-zA-Z_][a-zA-Z0-9_-]*)\}#', '(?P<$1>[^/]+)', $normalizedPath) . '$#';
+
         $this->routes[] = [
             'method' => strtoupper($method),
             'pattern' => $pattern,
             'handler' => $handler,
+            'auth' => $auth,
         ];
     }
 
     public function dispatch(string $method, string $uri): void
     {
-        $method = strtoupper($method);
-        $path = parse_url($uri, PHP_URL_PATH) ?: '/';
+        $method = $this->resolveMethod($method);
+        $path = $this->normalizePath(parse_url($uri, PHP_URL_PATH) ?: '/');
 
         foreach ($this->routes as $route) {
             if ($route['method'] !== $method) {
@@ -30,16 +38,26 @@ class Router
             }
 
             if (preg_match($route['pattern'], $path, $matches)) {
+                if ($route['auth'] && !Auth::check()) {
+                    $this->handleUnauthorized();
+                    return;
+                }
+
                 $params = array_filter(
                     $matches,
-                    static fn($key) => !is_int($key),
+                    static fn(int|string $key): bool => !is_int($key),
                     ARRAY_FILTER_USE_KEY
                 );
 
                 $handler = $route['handler'];
 
                 if ($handler instanceof Closure) {
-                    $handler($params);
+                    $reflection = new ReflectionFunction($handler);
+                    if ($reflection->getNumberOfParameters() > 0) {
+                        $handler($params);
+                    } else {
+                        $handler();
+                    }
                     return;
                 }
 
@@ -56,7 +74,12 @@ class Router
                         throw new RuntimeException("Método {$action} não encontrado em {$controllerClass}");
                     }
 
-                    $controller->{$action}($params);
+                    $reflection = new ReflectionMethod($controller, $action);
+                    if ($reflection->getNumberOfParameters() > 0) {
+                        $controller->{$action}($params);
+                    } else {
+                        $controller->{$action}();
+                    }
                     return;
                 }
 
@@ -64,7 +87,68 @@ class Router
             }
         }
 
+        $this->handleNotFound($path);
+    }
+
+    private function normalizePath(string $path): string
+    {
+        $trimmed = rtrim($path, '/');
+        return $trimmed === '' ? '/' : $trimmed;
+    }
+
+    private function resolveMethod(string $method): string
+    {
+        $upper = strtoupper($method);
+        if ($upper === 'POST') {
+            $override = strtoupper((string) ($_POST['_method'] ?? $_SERVER['HTTP_X_HTTP_METHOD_OVERRIDE'] ?? ''));
+            if (in_array($override, ['PUT', 'PATCH', 'DELETE'], true)) {
+                return $override;
+            }
+        }
+        return $upper;
+    }
+
+    private function handleUnauthorized(): void
+    {
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        $requestedWith = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+        if (str_contains($accept, 'application/json') || $requestedWith === 'xmlhttprequest') {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['erro' => 'Autenticação necessária.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        Session::flash('warning', 'Faça login para acessar esta área.');
+        header('Location: /login', true, 302);
+    }
+
+    private function handleNotFound(string $path): void
+    {
         http_response_code(404);
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        $requestedWith = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+        if (str_contains($accept, 'application/json') || $requestedWith === 'xmlhttprequest') {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode([
+                'erro' => 'Recurso não encontrado.',
+                'path' => $path,
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+            return;
+        }
+
+        $notFoundView = __DIR__ . '/../Views/errors/404.php';
+        $layoutFile = __DIR__ . '/../Views/layouts/main.php';
+        if (is_file($notFoundView) && is_file($layoutFile)) {
+            $title = 'Página não encontrada';
+            $requestedPath = $path;
+            ob_start();
+            require $notFoundView;
+            $content = (string) ob_get_clean();
+            require $layoutFile;
+            return;
+        }
+
         echo 'Página não encontrada';
     }
 }

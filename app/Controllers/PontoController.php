@@ -1,87 +1,88 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\PontoModel;
+use App\Models\UserModel;
 use InvalidArgumentException;
 
 class PontoController extends Controller
 {
-    public function __construct(private readonly PontoModel $ponto = new PontoModel())
-    {
+    public function __construct(
+        private readonly PontoModel $ponto = new PontoModel(),
+        private readonly UserModel $users = new UserModel()
+    ) {
     }
 
-    public function index(array $params = []): void
+    public function index(): void
     {
         $registros = $this->ponto->todos();
+        $abertos = $this->ponto->abertos();
 
         if ($this->wantsJson()) {
-            $this->json(['data' => $registros]);
+            $this->json([
+                'data' => $registros,
+                'abertos' => $abertos,
+            ]);
             return;
         }
 
         $this->render('ponto/index', [
-            'title' => 'Marcação de ponto',
+            'title' => 'Marcação de Ponto',
             'registros' => $registros,
-            'abertos' => $this->ponto->abertos(),
-        ], 'layouts/main');
+            'abertos' => $abertos,
+            'colaboradores' => $this->users->ativos(),
+        ]);
     }
 
-    public function abrir(array $params = []): void
+    public function abrir(): void
     {
-        $colaborador = (int) ($_POST['colaborador_id'] ?? 0);
-        $inicio = $_POST['inicio'] ?? date('Y-m-d H:i:s');
+        $input = $this->input();
+        $colaborador = (int) ($input['colaborador_id'] ?? Auth::id() ?? 0);
+        $inicio = trim((string) ($input['inicio'] ?? '')) ?: date('Y-m-d H:i:s');
+        $observacao = trim((string) ($input['observacao'] ?? ''));
 
         if ($colaborador <= 0) {
-            throw new InvalidArgumentException('Colaborador inválido');
+            throw new InvalidArgumentException('Selecione um colaborador válido.');
         }
 
         $id = $this->ponto->abrir([
             'colaborador_id' => $colaborador,
-            'inicio' => $inicio,
+            'inicio' => str_replace('T', ' ', $inicio),
+            'observacao' => $observacao,
         ]);
 
-        $this->json([
-            'message' => 'Ponto aberto com sucesso',
-            'id' => $id,
-        ], 201);
+        if ($this->wantsJson()) {
+            $this->json([
+                'message' => 'Ponto aberto com sucesso.',
+                'id' => $id,
+            ], 201);
+            return;
+        }
+
+        $this->redirect('/ponto', 'success', 'Turno iniciado com sucesso!');
     }
 
     public function encerrar(array $params = []): void
     {
         $id = (int) ($params['id'] ?? 0);
         if ($id <= 0) {
-            throw new InvalidArgumentException('Registro inválido');
+            throw new InvalidArgumentException('Registro de ponto inválido.');
         }
 
-        $fim = $_POST['fim'] ?? null;
-        if ($fim === null) {
-            $raw = file_get_contents('php://input') ?: '';
-            if ($raw !== '') {
-                $parsed = [];
-                $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-                if (str_contains($contentType, 'application/json')) {
-                    try {
-                        $parsed = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
-                    } catch (\JsonException $exception) {
-                        throw new InvalidArgumentException('JSON inválido: ' . $exception->getMessage(), 0, $exception);
-                    }
+        $input = $this->input();
+        $fim = trim((string) ($input['fim'] ?? '')) ?: date('Y-m-d H:i:s');
+        $this->ponto->encerrar($id, str_replace('T', ' ', $fim));
 
-                    if (!is_array($parsed)) {
-                        throw new InvalidArgumentException('Estrutura JSON inválida.');
-                    }
-                } else {
-                    parse_str($raw, $parsed);
-                }
-
-                $fim = $parsed['fim'] ?? null;
-            }
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Ponto encerrado com sucesso.']);
+            return;
         }
 
-        $fim = $fim ?: date('Y-m-d H:i:s');
-        $this->ponto->encerrar($id, $fim);
-
-        $this->json(['message' => 'Ponto encerrado']);
+        $this->redirect('/ponto', 'success', 'Turno encerrado com sucesso!');
     }
 }

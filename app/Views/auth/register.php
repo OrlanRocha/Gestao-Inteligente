@@ -1,43 +1,40 @@
-<section class="card">
+<section class="card" style="max-width: 680px; margin: 0 auto;">
     <h2><?= htmlspecialchars($title ?? 'Criar conta', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p>Selecione o tipo de cadastro e preencha os campos solicitados para iniciar o uso da plataforma.</p>
+    <p class="muted">Selecione o tipo de cadastro e preencha os campos solicitados para iniciar o uso da plataforma.</p>
 
-    <?php if (!empty($message)): ?>
-        <p class="badge success" style="display:inline-block; margin-bottom:1rem;"><?= htmlspecialchars($message, ENT_QUOTES, 'UTF-8'); ?></p>
-    <?php endif; ?>
+    <form method="post" action="/cadastro" id="register-form" class="stack">
+        <div>
+            <label for="tipo_pessoa">Tipo de cadastro</label>
+            <select name="tipo_pessoa" id="tipo_pessoa" required>
+                <option value="pf" selected>Pessoa Física (Acesso de Usuário)</option>
+                <option value="pj">Pessoa Jurídica (Cadastro de Empresa/Cliente)</option>
+            </select>
+        </div>
 
-    <form method="post" action="/cadastro" id="register-form">
-        <label for="tipo_pessoa">Tipo de cadastro</label>
-        <select name="tipo_pessoa" id="tipo_pessoa" required>
-            <option value="">Selecione</option>
-            <option value="pf">Pessoa Física</option>
-            <option value="pj">Pessoa Jurídica</option>
-        </select>
-
-        <div id="cadastro-pf" class="cadastro-tipo" style="display:none;">
+        <div id="cadastro-pf" class="cadastro-tipo stack">
             <div class="field-group two">
                 <div>
                     <label for="nome">Nome completo</label>
-                    <input type="text" name="nome" id="nome" autocomplete="name">
+                    <input type="text" name="nome" id="nome" autocomplete="name" required>
                 </div>
                 <div>
                     <label for="cpf">CPF</label>
-                    <input type="text" name="cpf" id="cpf" placeholder="000.000.000-00">
+                    <input type="text" name="cpf" id="cpf" placeholder="000.000.000-00" required>
                 </div>
             </div>
             <div class="field-group two">
                 <div>
                     <label for="email_pf">E-mail</label>
-                    <input type="email" name="email" id="email_pf" placeholder="seuemail@empresa.com">
+                    <input type="email" name="email" id="email_pf" placeholder="seuemail@empresa.com" required>
                 </div>
                 <div>
-                    <label for="senha">Senha</label>
-                    <input type="password" name="senha" id="senha" minlength="6">
+                    <label for="senha">Senha (mín. 6 caracteres)</label>
+                    <input type="password" name="senha" id="senha" minlength="6" required>
                 </div>
             </div>
         </div>
 
-        <div id="cadastro-pj" class="cadastro-tipo" style="display:none;">
+        <div id="cadastro-pj" class="cadastro-tipo stack" style="display:none;">
             <div class="field-group two">
                 <div>
                     <label for="razao_social">Razão social</label>
@@ -55,12 +52,19 @@
                 </div>
                 <div>
                     <label for="telefone">Telefone</label>
-                    <input type="tel" name="telefone" id="telefone" placeholder="(00) 0000-0000">
+                    <input type="tel" name="telefone" id="telefone" placeholder="(11) 99999-9999">
                 </div>
+            </div>
+            <div>
+                <label for="endereco_pj">Endereço</label>
+                <input type="text" name="endereco" id="endereco_pj" placeholder="Rua, número, cidade/UF">
             </div>
         </div>
 
-        <button type="submit">Concluir cadastro</button>
+        <div style="display:flex; gap:1rem; align-items:center; justify-content:space-between;">
+            <button type="submit">Concluir cadastro</button>
+            <a href="/login">Já tenho conta</a>
+        </div>
     </form>
 </section>
 
@@ -71,7 +75,7 @@
     function atualizarBlocos() {
         blocos.forEach(bloco => {
             const ativo = bloco.id === `cadastro-${tipoPessoaSelect.value}`;
-            bloco.style.display = ativo ? 'block' : 'none';
+            bloco.style.display = ativo ? 'grid' : 'none';
             bloco.querySelectorAll('input, select').forEach(campo => {
                 campo.disabled = !ativo;
             });
@@ -80,29 +84,4 @@
 
     tipoPessoaSelect?.addEventListener('change', atualizarBlocos);
     atualizarBlocos();
-
-    document.getElementById('register-form')?.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        const form = event.currentTarget;
-        const formData = new FormData(form);
-        const response = await fetch(form.action, {
-            method: 'POST',
-            body: formData,
-            headers: { 'Accept': 'application/json' }
-        });
-        if (!response.ok) {
-            alert('Não foi possível concluir o cadastro.');
-            return;
-        }
-
-        const result = await response.json();
-        alert(result.message ?? 'Cadastro realizado.');
-        form.reset();
-        tipoPessoaSelect.value = '';
-        atualizarBlocos();
-        blocos.forEach(bloco => {
-            bloco.style.display = 'none';
-            bloco.querySelectorAll('input, select').forEach(campo => campo.disabled = true);
-        });
-    });
 </script>

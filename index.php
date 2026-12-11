@@ -2,24 +2,18 @@
 
 declare(strict_types=1);
 
-error_reporting(E_ALL);
-ini_set('display_errors', '1');
-
-try {
-    $bootstrap = __DIR__ . '/app/bootstrap.php';
-
-    if (!is_file($bootstrap)) {
-        throw new RuntimeException('Bootstrap da aplicação não encontrado.');
+// Permite servir arquivos estáticos diretamente ao usar o servidor embutido do PHP (php -S)
+if (PHP_SAPI === 'cli-server') {
+    $urlPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    if ($urlPath && $urlPath !== '/') {
+        $file = __DIR__ . $urlPath;
+        if (is_file($file) && !str_ends_with(strtolower($file), '.php')) {
+            return false;
+        }
     }
-
-    require_once $bootstrap;
-} catch (Throwable $exception) {
-    http_response_code(500);
-    header('Content-Type: application/json; charset=utf-8');
-    echo json_encode([
-        'erro' => 'Falha ao inicializar a aplicação',
-        'detalhes' => $exception->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
 
-return 0;
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+
+require_once __DIR__ . '/app/bootstrap.php';

@@ -1,29 +1,113 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use App\Core\Model;
+use DomainException;
 use PDO;
+use PDOException;
 
 class ClienteModel extends Model
 {
-    public function all(): array
+    public function all(?string $search = null): array
     {
-        $sql = 'SELECT id, razao_social, documento, email, telefone FROM clientes ORDER BY razao_social';
+        if ($search !== null && trim($search) !== '') {
+            $term = '%' . trim($search) . '%';
+            $stmt = $this->db->prepare(
+                'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
+                 FROM clientes
+                 WHERE razao_social LIKE :t1 OR documento LIKE :t2 OR email LIKE :t3
+                 ORDER BY razao_social ASC'
+            );
+            $stmt->bindValue(':t1', $term);
+            $stmt->bindValue(':t2', $term);
+            $stmt->bindValue(':t3', $term);
+            $stmt->execute();
+            return $stmt->fetchAll();
+        }
+
+        $sql = 'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
+                FROM clientes
+                ORDER BY razao_social ASC';
         return $this->db->query($sql)->fetchAll();
+    }
+
+    public function find(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
+             FROM clientes
+             WHERE id = :id
+             LIMIT 1'
+        );
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ?: null;
     }
 
     public function create(array $dados): int
     {
-        $sql = 'INSERT INTO clientes (razao_social, documento, email, telefone, created_at)
-                VALUES (:razao_social, :documento, :email, :telefone, NOW())';
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':razao_social', $dados['razao_social']);
-        $stmt->bindValue(':documento', $dados['documento']);
-        $stmt->bindValue(':email', $dados['email']);
-        $stmt->bindValue(':telefone', $dados['telefone']);
-        $stmt->execute();
+        $sql = 'INSERT INTO clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
+                VALUES (:razao_social, :documento, :email, :telefone, :endereco, 1, NOW(), NOW())';
+
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->bindValue(':razao_social', trim((string) $dados['razao_social']));
+            $stmt->bindValue(':documento', preg_replace('/\D+/', '', (string) $dados['documento']));
+            $stmt->bindValue(':email', trim((string) ($dados['email'] ?? '')) ?: null);
+            $stmt->bindValue(':telefone', trim((string) ($dados['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':endereco', trim((string) ($dados['endereco'] ?? '')) ?: null);
+            $stmt->execute();
+        } catch (PDOException $exception) {
+            if ((int) $exception->getCode() === 23000) {
+                throw new DomainException('Já existe um cliente cadastrado com este CPF/CNPJ.', 422, $exception);
+            }
+            throw $exception;
+        }
 
         return (int) $this->db->lastInsertId();
+    }
+
+    public function update(int $id, array $dados): void
+    {
+        $existing = $this->find($id);
+        if ($existing === null) {
+            throw new DomainException('Cliente não encontrado.');
+        }
+
+        $sql = 'UPDATE clientes
+                SET razao_social = :razao_social,
+                    documento = :documento,
+                    email = :email,
+                    telefone = :telefone,
+                    endereco = :endereco,
+                    updated_at = NOW()
+                WHERE id = :id';
+
+        try {
+            $stmt = $this->db->prepare($sql);
+            $stmt->bindValue(':razao_social', trim((string) ($dados['razao_social'] ?? $existing['razao_social'])));
+            $stmt->bindValue(':documento', preg_replace('/\D+/', '', (string) ($dados['documento'] ?? $existing['documento'])));
+            $stmt->bindValue(':email', trim((string) ($dados['email'] ?? $existing['email'])) ?: null);
+            $stmt->bindValue(':telefone', trim((string) ($dados['telefone'] ?? $existing['telefone'])) ?: null);
+            $stmt->bindValue(':endereco', trim((string) ($dados['endereco'] ?? $existing['endereco'])) ?: null);
+            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->execute();
+        } catch (PDOException $exception) {
+            if ((int) $exception->getCode() === 23000) {
+                throw new DomainException('CPF/CNPJ já cadastrado para outro cliente.', 422, $exception);
+            }
+            throw $exception;
+        }
+    }
+
+    public function delete(int $id): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM clientes WHERE id = :id');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
     }
 }

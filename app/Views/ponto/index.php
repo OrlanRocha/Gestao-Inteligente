@@ -1,58 +1,115 @@
 <section class="card">
-    <h2><?= htmlspecialchars($title ?? 'Marcação de ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p>Gerencie os registros de jornada e acompanhe os turnos abertos pela equipe.</p>
+    <h2><?= htmlspecialchars($title ?? 'Marcação de Ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
+    <p class="muted">Registre entradas e saídas dos colaboradores com cálculo automático de jornada.</p>
 </section>
 
 <section class="card">
-    <h3>Turnos em aberto</h3>
+    <h3>Abrir Novo Turno</h3>
+    <form method="post" action="/ponto" class="stack">
+        <div class="field-group three">
+            <div>
+                <label for="colaborador_id">Colaborador</label>
+                <select name="colaborador_id" id="colaborador_id" required>
+                    <?php foreach (($colaboradores ?? []) as $col): ?>
+                        <option value="<?= (int) $col['id']; ?>" <?= ((int) ($authUser['id'] ?? 0) === (int) $col['id']) ? 'selected' : ''; ?>>
+                            <?= htmlspecialchars($col['nome'] . ' (' . $col['perfil'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div>
+                <label for="inicio">Data e hora de início</label>
+                <input type="datetime-local" name="inicio" id="inicio" value="<?= date('Y-m-d\TH:i'); ?>" required>
+            </div>
+            <div>
+                <label for="observacao">Observação (opcional)</label>
+                <input type="text" name="observacao" id="observacao" placeholder="Ex.: Turno manhã / plantão">
+            </div>
+        </div>
+        <div>
+            <button type="submit" class="success">Registrar Entrada</button>
+        </div>
+    </form>
+</section>
+
+<section class="card">
+    <h3>Turnos em Aberto (<?= count($abertos ?? []); ?>)</h3>
     <?php if (empty($abertos)): ?>
-        <p>Nenhum turno aberto.</p>
+        <p class="muted">Nenhum turno aberto no momento.</p>
     <?php else: ?>
-        <table>
-            <thead>
-                <tr>
-                    <th>Colaborador</th>
-                    <th>Início</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($abertos as $registro): ?>
-                <tr>
-                    <td>#<?= (int) ($registro['colaborador_id'] ?? 0); ?></td>
-                    <td><?= htmlspecialchars($registro['inicio'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Colaborador</th>
+                        <th>Início</th>
+                        <th>Tempo decorrido</th>
+                        <th>Observação</th>
+                        <th>Ação</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($abertos as $registro): ?>
+                    <?php
+                        $mins = max(0, (int) ($registro['minutos_decorridos'] ?? 0));
+                        $tempo = sprintf('%dh %02dmin', intdiv($mins, 60), $mins % 60);
+                    ?>
+                    <tr>
+                        <td><strong><?= htmlspecialchars($registro['colaborador_nome'] ?? ('#' . $registro['colaborador_id']), ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                        <td><?= htmlspecialchars($registro['inicio'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><span class="badge warning"><?= $tempo; ?></span></td>
+                        <td><?= htmlspecialchars($registro['observacao'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>
+                            <form method="post" action="/ponto/<?= (int) $registro['id']; ?>/encerrar">
+                                <button type="submit" class="sm danger">Encerrar Turno Agora</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </section>
 
 <section class="card">
-    <h3>Histórico de marcações</h3>
+    <h3>Histórico Completo de Marcações</h3>
     <?php if (empty($registros)): ?>
-        <p>Nenhum registro encontrado.</p>
+        <p class="muted">Nenhum registro encontrado.</p>
     <?php else: ?>
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Colaborador</th>
-                    <th>Início</th>
-                    <th>Fim</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-            <?php foreach ($registros as $registro): ?>
-                <tr>
-                    <td><?= (int) ($registro['id'] ?? 0); ?></td>
-                    <td>#<?= (int) ($registro['colaborador_id'] ?? 0); ?></td>
-                    <td><?= htmlspecialchars($registro['inicio'] ?? '', ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><?= htmlspecialchars($registro['fim'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
-                    <td><span class="badge <?= ($registro['status'] ?? '') === 'aberto' ? 'warning' : 'success'; ?>"><?= htmlspecialchars($registro['status'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Colaborador</th>
+                        <th>Início</th>
+                        <th>Fim</th>
+                        <th>Duração</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($registros as $registro): ?>
+                    <?php
+                        $mins = max(0, (int) ($registro['duracao_minutos'] ?? 0));
+                        $duracao = sprintf('%dh %02dmin', intdiv($mins, 60), $mins % 60);
+                    ?>
+                    <tr>
+                        <td><?= (int) $registro['id']; ?></td>
+                        <td><?= htmlspecialchars($registro['colaborador_nome'] ?? ('#' . $registro['colaborador_id']), ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?= htmlspecialchars($registro['inicio'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?= htmlspecialchars($registro['fim'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?= $duracao; ?></td>
+                        <td>
+                            <span class="badge <?= $registro['status'] === 'aberto' ? 'warning' : 'success'; ?>">
+                                <?= htmlspecialchars($registro['status'], ENT_QUOTES, 'UTF-8'); ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </section>

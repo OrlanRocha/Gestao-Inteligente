@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 use PDO;
@@ -31,9 +33,18 @@ class Database
         try {
             self::$connection = new PDO($dsn, $db['username'], $db['password'], $db['options']);
         } catch (PDOException $exception) {
-            throw new RuntimeException('Não foi possível conectar ao banco de dados: ' . $exception->getMessage(), 0, $exception);
+            throw new RuntimeException(
+                'Não foi possível conectar ao banco de dados: ' . $exception->getMessage(),
+                500,
+                $exception
+            );
         }
 
         return self::$connection;
+    }
+
+    public static function reset(): void
+    {
+        self::$connection = null;
     }
 }

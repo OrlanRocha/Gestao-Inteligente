@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Core;
 
 use PDO;
@@ -10,6 +12,6 @@ abstract class Model
 
     public function __construct(?PDO $connection = null)
     {
-        $this->db = $connection ?: Database::connection();
+        $this->db = $connection ?? Database::connection();
     }
 }

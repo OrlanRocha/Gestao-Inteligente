@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Core\Controller;
@@ -11,11 +13,18 @@ class PlanoController extends Controller
     {
     }
 
-    public function index(array $params = []): void
+    public function index(): void
     {
+        $planos = $this->planos->all();
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $planos]);
+            return;
+        }
+
         $this->render('planos/index', [
-            'title' => 'Planos',
-            'planos' => $this->planos->all(),
-        ], 'layouts/main');
+            'title' => 'Planos Disponíveis',
+            'planos' => $planos,
+        ]);
     }
 }

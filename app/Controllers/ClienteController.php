@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use App\Core\Controller;
@@ -12,9 +14,10 @@ class ClienteController extends Controller
     {
     }
 
-    public function index(array $params = []): void
+    public function index(): void
     {
-        $clientes = $this->clientes->all();
+        $search = isset($_GET['q']) ? trim((string) $_GET['q']) : null;
+        $clientes = $this->clientes->all($search);
 
         if ($this->wantsJson()) {
             $this->json(['data' => $clientes]);
@@ -22,31 +25,73 @@ class ClienteController extends Controller
         }
 
         $this->render('clientes/index', [
-            'title' => 'Clientes',
+            'title' => 'Gestão de Clientes',
             'clientes' => $clientes,
-        ], 'layouts/main');
+            'search' => $search ?? '',
+        ]);
     }
 
-    public function store(array $params = []): void
+    public function store(): void
     {
-        $dados = $this->validar();
+        $dados = $this->validar($this->input());
         $id = $this->clientes->create($dados);
 
-        $this->json([
-            'message' => 'Cliente cadastrado com sucesso',
-            'id' => $id,
-        ], 201);
+        if ($this->wantsJson()) {
+            $this->json([
+                'message' => 'Cliente cadastrado com sucesso.',
+                'id' => $id,
+            ], 201);
+            return;
+        }
+
+        $this->redirect('/clientes', 'success', 'Cliente cadastrado com sucesso!');
     }
 
-    private function validar(): array
+    public function update(array $params = []): void
     {
-        $razao = trim($_POST['razao_social'] ?? '');
-        $documento = preg_replace('/\D+/', '', $_POST['documento'] ?? '');
-        $email = trim($_POST['email'] ?? '');
-        $telefone = trim($_POST['telefone'] ?? '');
+        $id = (int) ($params['id'] ?? 0);
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Cliente inválido.');
+        }
+
+        $dados = $this->validar($this->input());
+        $this->clientes->update($id, $dados);
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Cliente atualizado com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/clientes', 'success', 'Cliente atualizado com sucesso!');
+    }
+
+    public function destroy(array $params = []): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Cliente inválido.');
+        }
+
+        $this->clientes->delete($id);
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Cliente removido com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/clientes', 'success', 'Cliente removido com sucesso.');
+    }
+
+    private function validar(array $input): array
+    {
+        $razao = trim((string) ($input['razao_social'] ?? ''));
+        $documento = preg_replace('/\D+/', '', (string) ($input['documento'] ?? ''));
+        $email = trim((string) ($input['email'] ?? ''));
+        $telefone = trim((string) ($input['telefone'] ?? ''));
+        $endereco = trim((string) ($input['endereco'] ?? ''));
 
         if ($razao === '' || $documento === '') {
-            throw new InvalidArgumentException('Razão social e documento são obrigatórios');
+            throw new InvalidArgumentException('Razão social/nome e CPF/CNPJ são obrigatórios.');
         }
 
         return [
@@ -54,6 +99,7 @@ class ClienteController extends Controller
             'documento' => $documento,
             'email' => $email,
             'telefone' => $telefone,
+            'endereco' => $endereco,
         ];
     }
 }

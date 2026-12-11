@@ -1,27 +1,65 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Core\Router;
 
 return static function (Router $router): void {
+    // Rotas públicas
     $router->add('GET', '/', 'HomeController@index');
-    $router->add('GET', '/users', 'UserController@index');
-    $router->add('POST', '/users', 'UserController@store');
-    $router->add('GET', '/users/{id}', 'UserController@show');
-    $router->add('GET', '/dashboard', 'DashboardController@index');
     $router->add('GET', '/planos', 'PlanoController@index');
-    $router->add('GET', '/pdv', 'PdvController@index');
-    $router->add('GET', '/esqueci-senha', 'AuthController@forgot');
-    $router->add('POST', '/esqueci-senha', 'AuthController@sendResetLink');
+
+    // Autenticação
+    $router->add('GET', '/login', 'AuthController@showLogin');
+    $router->add('POST', '/login', 'AuthController@login');
+    $router->add('POST', '/logout', 'AuthController@logout');
+    $router->add('GET', '/logout', 'AuthController@logout');
     $router->add('GET', '/cadastro', 'AuthController@showRegister');
     $router->add('POST', '/cadastro', 'AuthController@register');
-    $router->add('POST', '/estoque', 'EstoqueController@store');
-    $router->add('PUT', '/estoque/{id}', 'EstoqueController@update');
-    $router->add('GET', '/estoque', 'EstoqueController@index');
-    $router->add('POST', '/ponto', 'PontoController@abrir');
-    $router->add('PUT', '/ponto/{id}/encerrar', 'PontoController@encerrar');
-    $router->add('GET', '/ponto', 'PontoController@index');
-    $router->add('GET', '/clientes', 'ClienteController@index');
-    $router->add('POST', '/clientes', 'ClienteController@store');
-    $router->add('GET', '/assinaturas', 'AssinaturaController@index');
-    $router->add('POST', '/assinaturas', 'AssinaturaController@store');
+    $router->add('GET', '/esqueci-senha', 'AuthController@forgot');
+    $router->add('POST', '/esqueci-senha', 'AuthController@sendResetLink');
+    $router->add('GET', '/redefinir-senha', 'AuthController@showReset');
+    $router->add('POST', '/redefinir-senha', 'AuthController@resetPassword');
+
+    // Dashboard (protegido)
+    $router->add('GET', '/dashboard', 'DashboardController@index', auth: true);
+
+    // PDV e Delivery (protegido)
+    $router->add('GET', '/pdv', 'PdvController@index', auth: true);
+    $router->add('POST', '/pdv', 'PdvController@store', auth: true);
+    $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
+    $router->add('POST', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
+
+    // Estoque (protegido)
+    $router->add('GET', '/estoque', 'EstoqueController@index', auth: true);
+    $router->add('POST', '/estoque', 'EstoqueController@store', auth: true);
+    $router->add('PUT', '/estoque/{id}', 'EstoqueController@update', auth: true);
+    $router->add('DELETE', '/estoque/{id}', 'EstoqueController@destroy', auth: true);
+    $router->add('POST', '/estoque/{id}/movimentar', 'EstoqueController@movimentar', auth: true);
+
+    // Marcação de Ponto (protegido)
+    $router->add('GET', '/ponto', 'PontoController@index', auth: true);
+    $router->add('POST', '/ponto', 'PontoController@abrir', auth: true);
+    $router->add('PUT', '/ponto/{id}/encerrar', 'PontoController@encerrar', auth: true);
+    $router->add('POST', '/ponto/{id}/encerrar', 'PontoController@encerrar', auth: true);
+
+    // Clientes (protegido)
+    $router->add('GET', '/clientes', 'ClienteController@index', auth: true);
+    $router->add('POST', '/clientes', 'ClienteController@store', auth: true);
+    $router->add('PUT', '/clientes/{id}', 'ClienteController@update', auth: true);
+    $router->add('DELETE', '/clientes/{id}', 'ClienteController@destroy', auth: true);
+
+    // Assinaturas (protegido)
+    $router->add('GET', '/assinaturas', 'AssinaturaController@index', auth: true);
+    $router->add('POST', '/assinaturas', 'AssinaturaController@store', auth: true);
+    $router->add('PUT', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true);
+    $router->add('POST', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true);
+    $router->add('DELETE', '/assinaturas/{id}', 'AssinaturaController@destroy', auth: true);
+
+    // Usuários (protegido)
+    $router->add('GET', '/users', 'UserController@index', auth: true);
+    $router->add('POST', '/users', 'UserController@store', auth: true);
+    $router->add('GET', '/users/{id}', 'UserController@show', auth: true);
+    $router->add('PUT', '/users/{id}', 'UserController@update', auth: true);
+    $router->add('DELETE', '/users/{id}', 'UserController@destroy', auth: true);
 };

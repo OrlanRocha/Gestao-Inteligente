@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
+use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\EstoqueModel;
 use InvalidArgumentException;
@@ -12,90 +15,132 @@ class EstoqueController extends Controller
     {
     }
 
-    public function index(array $params = []): void
+    public function index(): void
     {
-        $itens = $this->estoque->all();
+        $search = isset($_GET['q']) ? trim((string) $_GET['q']) : null;
+        $itens = $this->estoque->all($search);
+        $movimentacoes = $this->estoque->movimentacoesRecentes();
 
         if ($this->wantsJson()) {
-            $this->json(['data' => $itens]);
+            $this->json([
+                'data' => $itens,
+                'movimentacoes' => $movimentacoes,
+            ]);
             return;
         }
 
         $this->render('estoque/index', [
-            'title' => 'Estoque',
+            'title' => 'Controle de Estoque',
             'itens' => $itens,
-            'movimentacoes' => $this->estoque->movimentacoesRecentes(),
-        ], 'layouts/main');
+            'movimentacoes' => $movimentacoes,
+            'search' => $search ?? '',
+        ]);
     }
 
-    public function store(array $params = []): void
+    public function store(): void
     {
-        $payload = $this->validate();
-        $id = $this->estoque->create($payload);
+        $payload = $this->validate($this->input());
+        $id = $this->estoque->create($payload, Auth::id());
 
-        $this->json([
-            'message' => 'Produto cadastrado com sucesso',
-            'id' => $id,
-        ], 201);
+        if ($this->wantsJson()) {
+            $this->json([
+                'message' => 'Produto cadastrado com sucesso.',
+                'id' => $id,
+            ], 201);
+            return;
+        }
+
+        $this->redirect('/estoque', 'success', 'Produto cadastrado com sucesso!');
     }
 
-    public function update(array $params): void
+    public function update(array $params = []): void
     {
         $id = (int) ($params['id'] ?? 0);
         if ($id <= 0) {
-            throw new InvalidArgumentException('Produto inválido');
+            throw new InvalidArgumentException('Produto inválido.');
         }
 
-        $payload = $this->validate();
-        $this->estoque->update($id, $payload);
-        $this->json(['message' => 'Produto atualizado']);
+        $payload = $this->validate($this->input());
+        $this->estoque->update($id, $payload, Auth::id());
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Produto atualizado com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/estoque', 'success', 'Produto atualizado com sucesso!');
     }
 
-    private function validate(): array
+    public function movimentar(array $params = []): void
     {
-        $input = $_POST;
-        $raw = file_get_contents('php://input') ?: '';
-
-        if (empty($input) && $raw !== '') {
-            $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-            if (str_contains($contentType, 'application/json')) {
-                try {
-                    $input = json_decode($raw, true, flags: JSON_THROW_ON_ERROR);
-                } catch (\JsonException $exception) {
-                    throw new InvalidArgumentException('JSON inválido: ' . $exception->getMessage(), 0, $exception);
-                }
-
-                if (!is_array($input)) {
-                    throw new InvalidArgumentException('Estrutura JSON inválida.');
-                }
-            } else {
-                parse_str($raw, $parsed);
-                $input = $parsed;
-            }
+        $id = (int) ($params['id'] ?? 0);
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Produto inválido.');
         }
 
-        $sku = trim($input['sku'] ?? '');
-        $descricao = trim($input['descricao'] ?? '');
+        $input = $this->input();
+        $tipo = trim((string) ($input['tipo'] ?? 'entrada'));
         $quantidade = (int) ($input['quantidade'] ?? 0);
-        $custoMedio = (float) ($input['custo_medio'] ?? 0);
+        $valorUnitario = (float) ($input['valor_unitario'] ?? 0);
+        $observacao = trim((string) ($input['observacao'] ?? 'Movimentação manual'));
+
+        $this->estoque->movimentar($id, $tipo, $quantidade, $valorUnitario, $observacao, Auth::id());
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Movimentação registrada com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/estoque', 'success', 'Movimentação de estoque registrada!');
+    }
+
+    public function destroy(array $params = []): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Produto inválido.');
+        }
+
+        $this->estoque->delete($id);
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Produto removido com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/estoque', 'success', 'Produto removido do estoque.');
+    }
+
+    private function validate(array $input): array
+    {
+        $sku = trim((string) ($input['sku'] ?? ''));
+        $descricao = trim((string) ($input['descricao'] ?? ''));
+        $categoria = trim((string) ($input['categoria'] ?? 'Geral')) ?: 'Geral';
+        $quantidade = (int) ($input['quantidade'] ?? 0);
+        $estoqueMinimo = (int) ($input['estoque_minimo'] ?? 5);
+        $custoMedio = (float) str_replace(',', '.', (string) ($input['custo_medio'] ?? 0));
+        $precoVenda = (float) str_replace(',', '.', (string) ($input['preco_venda'] ?? $custoMedio));
 
         if ($sku === '' || $descricao === '') {
-            throw new InvalidArgumentException('SKU e descrição são obrigatórios');
+            throw new InvalidArgumentException('SKU e descrição são obrigatórios.');
         }
 
-        if ($quantidade < 0) {
-            throw new InvalidArgumentException('Quantidade não pode ser negativa');
+        if ($quantidade < 0 || $estoqueMinimo < 0) {
+            throw new InvalidArgumentException('Quantidade e estoque mínimo não podem ser negativos.');
         }
 
-        if ($custoMedio < 0) {
-            throw new InvalidArgumentException('Custo médio não pode ser negativo');
+        if ($custoMedio < 0 || $precoVenda < 0) {
+            throw new InvalidArgumentException('Custo médio e preço de venda não podem ser negativos.');
         }
 
         return [
             'sku' => $sku,
             'descricao' => $descricao,
+            'categoria' => $categoria,
             'quantidade' => $quantidade,
+            'estoque_minimo' => $estoqueMinimo,
             'custo_medio' => $custoMedio,
+            'preco_venda' => $precoVenda,
         ];
     }
 }

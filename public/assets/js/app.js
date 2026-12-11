@@ -201,7 +201,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 10. Acessibilidade + Central de Atalhos, Comandos e Funcoes (Alt+A ou botao Atalhos)
     const A11Y_KEY = 'gein_a11y_prefs';
+    const THEME_KEY = 'gein_theme';
     const defaultA11y = { font: 'normal', contrast: false, reducedMotion: false, focusRing: false };
+
+    function getTheme() {
+        return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+        const next = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', next);
+        localStorage.setItem(THEME_KEY, next);
+    }
+
+    function toggleTheme() {
+        const next = getTheme() === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        window.GeinToast?.show(next === 'dark' ? 'Tema escuro ativado!' : 'Tema claro ativado!');
+    }
+
+    applyTheme(getTheme());
+    window.GeinTheme = { get: getTheme, set: applyTheme, toggle: toggleTheme };
+
+    document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
+        btn.addEventListener('click', toggleTheme);
+    });
 
     function loadA11y() {
         try {
@@ -228,6 +252,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const prefs = loadA11y();
             const globalCommands = [
                 { key: 'Alt + A', name: 'Acessibilidade e Atalhos', desc: 'Abre este painel de acessibilidade, comandos e funções', run: () => {} },
+                { key: 'Alt + T', name: 'Alternar Tema Claro / Escuro', desc: 'Inverte entre tema claro e tema escuro mantendo a paleta do GEIN', run: () => toggleTheme() },
                 { key: 'Alt + 1', name: 'Ir para Dashboard', desc: 'Abre o resumo operacional com métricas do dia', run: () => { window.location.href = '/dashboard'; } },
                 { key: 'Alt + 2', name: 'Ir para POS', desc: 'Abre o ponto de venda rápido com teclado e comandas', run: () => { window.location.href = '/pos'; } },
                 { key: 'Alt + 3', name: 'Ir para Delivery', desc: 'Abre o quadro Kanban de entregas e motoboys', run: () => { window.location.href = '/delivery'; } },
@@ -271,6 +296,10 @@ document.addEventListener('DOMContentLoaded', () => {
                             </div>
                             <div style="display:flex; flex-direction:column; gap:0.45rem;">
                                 <label class="cfg-toggle-item" style="padding:0.45rem 0.7rem; margin:0;">
+                                    <span style="font-size:0.84rem; font-weight:600;">Tema escuro (paleta invertida)</span>
+                                    <span class="gein-switch"><input type="checkbox" id="a11y-dark" ${getTheme() === 'dark' ? 'checked' : ''}><span class="gein-switch-slider"></span></span>
+                                </label>
+                                <label class="cfg-toggle-item" style="padding:0.45rem 0.7rem; margin:0;">
                                     <span style="font-size:0.84rem; font-weight:600;">Alto contraste</span>
                                     <span class="gein-switch"><input type="checkbox" id="a11y-contrast" ${prefs.contrast ? 'checked' : ''}><span class="gein-switch-slider"></span></span>
                                 </label>
@@ -307,6 +336,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             btn.classList.add('active');
                             window.GeinToast?.show('Tamanho da fonte atualizado!');
                         });
+                    });
+                    body.querySelector('#a11y-dark')?.addEventListener('change', (e) => {
+                        applyTheme(e.target.checked ? 'dark' : 'light');
                     });
                     body.querySelector('#a11y-contrast')?.addEventListener('change', (e) => {
                         current.contrast = e.target.checked;
@@ -363,7 +395,8 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 window.GeinAccessibility.open();
             }
-        } else if (k === '1') { event.preventDefault(); window.location.href = '/dashboard'; }
+        } else if (k === 't') { event.preventDefault(); toggleTheme(); }
+        else if (k === '1') { event.preventDefault(); window.location.href = '/dashboard'; }
         else if (k === '2') { event.preventDefault(); window.location.href = '/pos'; }
         else if (k === '3') { event.preventDefault(); window.location.href = '/delivery'; }
         else if (k === '4') { event.preventDefault(); window.location.href = '/kds'; }

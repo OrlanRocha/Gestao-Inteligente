@@ -2200,3 +2200,165 @@ body.gein-a11y-focus-ring :focus-visible {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Tema Escuro (Paleta original do GEIN #3DBFA7 invertida)
+   ========================================================================== */
+html[data-theme="dark"] {
+    --gein-green: #3DBFA7;
+    --gein-green-dark: #4fd1b9;
+    --gein-green-active: #2aa891;
+    --gein-green-soft: rgba(61, 191, 167, 0.16);
+    --gein-green-tint: rgba(61, 191, 167, 0.22);
+    --gein-bg: #0b1318;
+    --gein-surface: #131f27;
+    --gein-border: #243642;
+    --gein-text: #dce6ee;
+    --gein-text-dark: #f8fafc;
+    --gein-muted: #94a3b8;
+    --gein-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+    --gein-shadow-hover: 0 14px 30px rgba(61, 191, 167, 0.20);
+}
+
+html[data-theme="dark"] .color-bg-vd {
+    background-color: #103c35;
+}
+
+html[data-theme="dark"] .banner-box .items-centro {
+    background-color: #131f27;
+}
+html[data-theme="dark"] .banner-box .items-centro a {
+    color: #4fd1b9;
+}
+
+html[data-theme="dark"] .defaul-color-bg-1 {
+    background-color: rgba(61, 191, 167, 0.16);
+    color: #e2f5f1;
+}
+
+html[data-theme="dark"] .defaul-color-bg-2,
+html[data-theme="dark"] .btn-nav {
+    background-color: rgba(61, 191, 167, 0.14);
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] .btn-nav:hover,
+html[data-theme="dark"] .ativo,
+html[data-theme="dark"] .sidebar-min .btn-default.ativo {
+    background-color: #2aa891;
+    color: #061815;
+}
+
+html[data-theme="dark"] .cor-azul     { background-color: rgba(56, 189, 248, 0.18); color: #7dd3fc; }
+html[data-theme="dark"] .cor-vermelho { background-color: rgba(248, 113, 113, 0.18); color: #fca5a5; }
+html[data-theme="dark"] .cor-verde    { background-color: rgba(74, 222, 128, 0.18); color: #86efac; }
+html[data-theme="dark"] .cor-amarelo  { background-color: rgba(250, 204, 21, 0.18); color: #fde047; }
+html[data-theme="dark"] .cor-laranja  { background-color: rgba(251, 146, 60, 0.18); color: #fdba74; }
+
+html[data-theme="dark"] .pos-shell,
+html[data-theme="dark"] .pos-cart,
+html[data-theme="dark"] .pos-product-card,
+html[data-theme="dark"] .kanban-card,
+html[data-theme="dark"] .kds-card,
+html[data-theme="dark"] .side-modal,
+html[data-theme="dark"] .gein-modal,
+html[data-theme="dark"] .gein-table,
+html[data-theme="dark"] .a11y-cmd-row,
+html[data-theme="dark"] .cfg-img-preview {
+    background-color: #131f27;
+    border-color: #243642;
+    color: #e2e8f0;
+}
+
+html[data-theme="dark"] .pos-cart-item,
+html[data-theme="dark"] .kanban-col,
+html[data-theme="dark"] .kds-col,
+html[data-theme="dark"] .side-modal-header,
+html[data-theme="dark"] .side-section,
+html[data-theme="dark"] .gein-modal-head,
+html[data-theme="dark"] .gein-modal-foot,
+html[data-theme="dark"] .a11y-section,
+html[data-theme="dark"] .cfg-toggle-item,
+html[data-theme="dark"] .cfg-img-card,
+html[data-theme="dark"] .pos-comanda-card,
+html[data-theme="dark"] .pos-cat-btn,
+html[data-theme="dark"] .pos-pill-btn,
+html[data-theme="dark"] .pos-quick-btn,
+html[data-theme="dark"] .pos-pay-btn,
+html[data-theme="dark"] .gein-table th,
+html[data-theme="dark"] .gein-table tbody tr:nth-child(even) td {
+    background-color: #1a2933;
+    border-color: #243642;
+    color: #dce6ee;
+}
+
+html[data-theme="dark"] .gein-table tbody tr:hover td {
+    background-color: rgba(61, 191, 167, 0.12);
+}
+
+html[data-theme="dark"] .gein-table th,
+html[data-theme="dark"] .gein-table td,
+html[data-theme="dark"] .gein-table-wrap,
+html[data-theme="dark"] .pos-topbar,
+html[data-theme="dark"] .pos-cart-header,
+html[data-theme="dark"] .pos-summary,
+html[data-theme="dark"] .pos-summary-row.total,
+html[data-theme="dark"] .gein-card h3,
+html[data-theme="dark"] .kanban-header,
+html[data-theme="dark"] .kanban-card-foot,
+html[data-theme="dark"] .b-line {
+    border-color: #243642;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] .input-s-nav,
+html[data-theme="dark"] .pos-search-wrap input,
+html[data-theme="dark"] .login-input,
+html[data-theme="dark"] .input-contact,
+html[data-theme="dark"] .textarea-contact {
+    background-color: #0e181f;
+    border-color: #2d4352;
+    color: #f1f5f9;
+}
+
+html[data-theme="dark"] .pos-qty-ctrl,
+html[data-theme="dark"] .pos-kbd,
+html[data-theme="dark"] .kanban-col-count,
+html[data-theme="dark"] code {
+    background-color: #0e181f;
+    color: #4fd1b9;
+    border-color: #243642;
+}
+
+html[data-theme="dark"] .pos-qty-btn,
+html[data-theme="dark"] .side-modal-close {
+    background-color: #1a2933;
+    color: #e2e8f0;
+    border-color: #2d4352;
+}
+
+html[data-theme="dark"] .pos-cat-btn.active,
+html[data-theme="dark"] .pos-pill-btn.active {
+    background-color: #3DBFA7;
+    border-color: #3DBFA7;
+    color: #061815;
+}
+
+html[data-theme="dark"] .gein-hint {
+    background-color: rgba(61, 191, 167, 0.14);
+    border-color: rgba(61, 191, 167, 0.35);
+    color: #a7f3d0;
+}
+
+html[data-theme="dark"] .gein-badge.info    { background: rgba(61, 191, 167, 0.22); color: #5eead4; }
+html[data-theme="dark"] .gein-badge.success { background: rgba(34, 197, 94, 0.22); color: #86efac; }
+html[data-theme="dark"] .gein-badge.warning { background: rgba(234, 179, 8, 0.22); color: #fde047; }
+html[data-theme="dark"] .gein-badge.danger  { background: rgba(239, 68, 68, 0.22); color: #fca5a5; }
+html[data-theme="dark"] .kds-item-obs       { background: rgba(234, 179, 8, 0.22); color: #fde047; }
+
+.theme-toggle-btn .ico-sun  { display: none; }
+.theme-toggle-btn .ico-moon { display: inline-block; }
+html[data-theme="dark"] .theme-toggle-btn .ico-sun  { display: inline-block; }
+html[data-theme="dark"] .theme-toggle-btn .ico-moon { display: none; }

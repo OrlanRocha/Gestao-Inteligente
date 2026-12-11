@@ -16,6 +16,7 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
     <link rel="shortcut icon" href="/assets/images/logo-icone.png" type="image/x-icon">
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
+    <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
 </head>
 <body>
     <?php
@@ -58,6 +59,10 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
                     <?php if ($on('mostrar_contato')): ?>
                         <a class="p-4 nav-branco" href="/#contato" title="Contato">Contato</a>
                     <?php endif; ?>
+                    <button type="button" class="btn-nav p-3 r-circle ativo theme-toggle-btn" title="Alternar tema Claro / Escuro (Alt+T)" aria-label="Alternar tema Claro / Escuro">
+                        <?= Icon::svg('moon', 'gein-ico ico-moon'); ?>
+                        <?= Icon::svg('sun', 'gein-ico ico-sun'); ?>
+                    </button>
                     <?php if (!empty($authUser)): ?>
                         <span class="dropdown">
                             <span class="btn-nav p-3 m-l-2 r-circle ativo"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>

@@ -9,6 +9,7 @@
     <link rel="shortcut icon" href="/assets/images/logo-icone.png" type="image/x-icon">
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
+    <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
 </head>
 <body>
     <?php
@@ -57,6 +58,10 @@
 
                 <div class="header-right">
                     <input type="search" name="busca" class="input-s-nav" id="busca" placeholder="Pesquisar na página..." autocomplete="off">
+                    <button type="button" class="btn-nav p-3 theme-toggle-btn" title="Alternar tema Claro / Escuro (Alt+T)" aria-label="Alternar tema Claro / Escuro">
+                        <?= Icon::svg('moon', 'gein-ico ico-moon'); ?>
+                        <?= Icon::svg('sun', 'gein-ico ico-sun'); ?>
+                    </button>
                     <button type="button" class="btn-nav p-3" id="btn-global-a11y" title="Acessibilidade, Atalhos e Comandos (Alt+A)" aria-label="Acessibilidade e Atalhos">
                         <?= Icon::svg('keyboard'); ?>
                     </button>

@@ -133,7 +133,10 @@ CREATE TABLE IF NOT EXISTS `pedidoloja` (
     `numero_pedido` VARCHAR(30) NOT NULL,
     `cliente_id` BIGINT UNSIGNED NULL,
     `usuario_id` BIGINT UNSIGNED NULL,
+    `motoboy_id` BIGINT UNSIGNED NULL,
+    `status_motoboy` ENUM('aguardando', 'aceito', 'em_retirada', 'em_rota', 'entregue') NOT NULL DEFAULT 'aguardando',
     `cliente_nome` VARCHAR(180) NOT NULL DEFAULT 'Consumidor Final',
+    `cliente_telefone` VARCHAR(30) NULL,
     `tipo` ENUM('balcao', 'delivery') NOT NULL DEFAULT 'balcao',
     `endereco_entrega` VARCHAR(255) NULL,
     `forma_pagamento` ENUM('dinheiro', 'pix', 'cartao_credito', 'cartao_debito') NOT NULL DEFAULT 'pix',
@@ -142,15 +145,17 @@ CREATE TABLE IF NOT EXISTS `pedidoloja` (
     `desconto` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `observacao` VARCHAR(255) NULL,
-    `status` ENUM('aberto', 'em_andamento', 'saiu_entrega', 'concluido', 'cancelado') NOT NULL DEFAULT 'aberto',
+    `status` ENUM('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega', 'concluido', 'cancelado') NOT NULL DEFAULT 'aberto',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_pedidoloja_numero` (`numero_pedido`),
     KEY `idx_pedidoloja_cliente` (`cliente_id`),
+    KEY `idx_pedidoloja_motoboy` (`motoboy_id`),
     KEY `idx_pedidoloja_status` (`status`),
     CONSTRAINT `fk_pedidoloja_cliente` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_pedidoloja_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_pedidoloja_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_pedidoloja_motoboy` FOREIGN KEY (`motoboy_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `pedido_itens` (

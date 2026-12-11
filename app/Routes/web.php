@@ -40,6 +40,14 @@ return static function (Router $router): void {
     $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
     $router->add('POST', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
 
+    // Delivery Kanban (protegido)
+    $router->add('GET', '/delivery', 'DeliveryController@index', auth: true);
+    $router->add('GET', '/delivery/{id}', 'DeliveryController@show', auth: true);
+    $router->add('PUT', '/delivery/{id}/status', 'DeliveryController@updateStatus', auth: true);
+    $router->add('POST', '/delivery/{id}/status', 'DeliveryController@updateStatus', auth: true);
+    $router->add('PUT', '/delivery/{id}/motoboy', 'DeliveryController@updateMotoboy', auth: true);
+    $router->add('POST', '/delivery/{id}/motoboy', 'DeliveryController@updateMotoboy', auth: true);
+
     // Estoque (protegido)
     $router->add('GET', '/estoque', 'EstoqueController@index', auth: true);
     $router->add('POST', '/estoque', 'EstoqueController@store', auth: true);

@@ -594,6 +594,11 @@ $categoriasLista = array_keys($categorias);
         }
     });
 
+    // Se veio com ?modo=delivery, ja ativa o modo Delivery automaticamente
+    if (new URLSearchParams(window.location.search).get('modo') === 'delivery') {
+        modeBtn?.click();
+    }
+
     renderCart();
 })();
 </script>

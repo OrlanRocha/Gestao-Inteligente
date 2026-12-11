@@ -28,6 +28,7 @@
             <a href="/"><li class="btn-nav">Início</li></a>
             <a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a>
             <a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a>
+            <a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a>
             <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
             <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
             <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
@@ -109,6 +110,12 @@
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">
                                 <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">POS</span></span>
                                 <p class="txt-menu">POS</p>
+                            </div>
+                        </a>
+                        <a href="/delivery" title="Delivery — Kanban">
+                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
+                                <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Delivery</span></span>
+                                <p class="txt-menu">Delivery</p>
                             </div>
                         </a>
                         <a href="/estoque" title="Estoque">

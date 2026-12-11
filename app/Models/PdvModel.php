@@ -14,6 +14,7 @@ class PdvModel extends Model
     public const array STATUS_PERMITIDOS = [
         'aberto',
         'em_andamento',
+        'em_retirada',
         'saiu_entrega',
         'concluido',
         'cancelado',
@@ -25,7 +26,7 @@ class PdvModel extends Model
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, endereco_entrega, forma_pagamento,
                            subtotal, taxa_entrega, desconto, total, observacao, status, created_at
                     FROM pedidoloja
-                    WHERE status IN ('aberto', 'em_andamento', 'saiu_entrega')
+                    WHERE status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
                     ORDER BY created_at DESC
                     LIMIT :limit";
             $stmt = $this->db->prepare($sql);

@@ -133,7 +133,10 @@ CREATE TABLE IF NOT EXISTS `pedidoloja` (
     `numero_pedido` VARCHAR(30) NOT NULL,
     `cliente_id` BIGINT UNSIGNED NULL,
     `usuario_id` BIGINT UNSIGNED NULL,
+    `motoboy_id` BIGINT UNSIGNED NULL,
+    `status_motoboy` ENUM('aguardando', 'aceito', 'em_retirada', 'em_rota', 'entregue') NOT NULL DEFAULT 'aguardando',
     `cliente_nome` VARCHAR(180) NOT NULL DEFAULT 'Consumidor Final',
+    `cliente_telefone` VARCHAR(30) NULL,
     `tipo` ENUM('balcao', 'delivery') NOT NULL DEFAULT 'balcao',
     `endereco_entrega` VARCHAR(255) NULL,
     `forma_pagamento` ENUM('dinheiro', 'pix', 'cartao_credito', 'cartao_debito') NOT NULL DEFAULT 'pix',
@@ -142,15 +145,17 @@ CREATE TABLE IF NOT EXISTS `pedidoloja` (
     `desconto` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `total` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
     `observacao` VARCHAR(255) NULL,
-    `status` ENUM('aberto', 'em_andamento', 'saiu_entrega', 'concluido', 'cancelado') NOT NULL DEFAULT 'aberto',
+    `status` ENUM('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega', 'concluido', 'cancelado') NOT NULL DEFAULT 'aberto',
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_pedidoloja_numero` (`numero_pedido`),
     KEY `idx_pedidoloja_cliente` (`cliente_id`),
+    KEY `idx_pedidoloja_motoboy` (`motoboy_id`),
     KEY `idx_pedidoloja_status` (`status`),
     CONSTRAINT `fk_pedidoloja_cliente` FOREIGN KEY (`cliente_id`) REFERENCES `clientes` (`id`) ON DELETE SET NULL,
-    CONSTRAINT `fk_pedidoloja_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
+    CONSTRAINT `fk_pedidoloja_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
+    CONSTRAINT `fk_pedidoloja_motoboy` FOREIGN KEY (`motoboy_id`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `pedido_itens` (
@@ -212,12 +217,17 @@ INSERT IGNORE INTO `assinaturas` (`id`, `cliente_id`, `plano_id`, `plano`, `valo
 INSERT IGNORE INTO `registros_ponto` (`id`, `colaborador_id`, `inicio`, `fim`, `observacao`, `status`) VALUES
 (1, 2, CONCAT(CURDATE(), ' 08:00:00'), NULL, 'Turno manhÃ£/tarde', 'aberto');
 
-INSERT IGNORE INTO `pedidoloja` (`id`, `numero_pedido`, `cliente_id`, `usuario_id`, `cliente_nome`, `tipo`, `endereco_entrega`, `forma_pagamento`, `subtotal`, `taxa_entrega`, `desconto`, `total`, `observacao`, `status`) VALUES
-(1, 'PDV-0001', 1, 1, 'Padaria PÃ£o Dourado Ltda', 'delivery', 'Av. Paulista, 1000 - SÃ£o Paulo/SP', 'pix', 79.80, 8.00, 0.00, 87.80, 'Entregar na recepÃ§Ã£o', 'em_andamento'),
-(2, 'PDV-0002', NULL, 2, 'Consumidor Final', 'balcao', NULL, 'cartao_debito', 38.80, 0.00, 0.00, 38.80, NULL, 'concluido');
+INSERT IGNORE INTO `pedidoloja` (`id`, `numero_pedido`, `cliente_id`, `usuario_id`, `motoboy_id`, `status_motoboy`, `cliente_nome`, `cliente_telefone`, `tipo`, `endereco_entrega`, `forma_pagamento`, `subtotal`, `taxa_entrega`, `desconto`, `total`, `observacao`, `status`) VALUES
+(1, 'PDV-0001', 1, 1, 3, 'em_retirada', 'Padaria PÃ£o Dourado Ltda', '(11) 98765-4321', 'delivery', 'Av. Paulista, 1000 - SÃ£o Paulo/SP', 'pix', 79.80, 8.00, 0.00, 87.80, 'Entregar na recepÃ§Ã£o', 'em_retirada'),
+(2, 'PDV-0002', NULL, 2, NULL, 'aguardando', 'Consumidor Final', NULL, 'balcao', NULL, 'cartao_debito', 38.80, 0.00, 0.00, 38.80, NULL, 'concluido'),
+(3, 'PDV-0003', 2, 1, NULL, 'aguardando', 'Mercado Bom PreÃ§o ME', '(11) 97654-3210', 'delivery', 'Rua das Flores, 250 - Campinas/SP', 'cartao_credito', 57.80, 8.00, 0.00, 65.80, 'Tocar interfone 12', 'aberto'),
+(4, 'PDV-0004', 3, 1, 3, 'em_rota', 'Hortifruti Vida SaudÃ¡vel', '(21) 99876-5432', 'delivery', 'Rua Visconde de PirajÃ¡, 400 - Rio de Janeiro/RJ', 'pix', 38.80, 10.00, 0.00, 48.80, 'Sem cebola no lanche', 'saiu_entrega');
 
 INSERT IGNORE INTO `pedido_itens` (`id`, `pedido_id`, `produto_id`, `descricao`, `quantidade`, `preco_unitario`, `subtotal`) VALUES
 (1, 1, 3, 'Combo FamÃ­lia (2 Burgers + Fritas + Refri)', 1, 69.90, 69.90),
 (2, 1, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90),
 (3, 2, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 1, 28.90, 28.90),
-(4, 2, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90);
+(4, 2, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90),
+(5, 3, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 2, 28.90, 57.80),
+(6, 4, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 1, 28.90, 28.90),
+(7, 4, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90);

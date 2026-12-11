@@ -60,6 +60,7 @@
 
 <div class="gein-inline" style="margin-bottom: 1.25rem;">
     <a class="gein-btn" href="/pos"><?= Icon::svg('cash-register'); ?> Abrir POS</a>
+    <a class="gein-btn" href="/delivery"><?= Icon::svg('truck'); ?> Delivery Kanban</a>
     <a class="gein-btn secondary" href="/estoque"><?= Icon::svg('boxes'); ?> Gerenciar Estoque</a>
     <a class="gein-btn secondary" href="/ponto"><?= Icon::svg('clock'); ?> Bater Ponto</a>
     <a class="gein-btn secondary" href="/clientes"><?= Icon::svg('user-friends'); ?> Clientes</a>

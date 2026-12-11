@@ -117,4 +117,85 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // 9. Sistema global de Toast e Modal Interativo (substitui alert() e confirm() nativos)
+    let toastEl = document.getElementById('gein-global-toast');
+    if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.id = 'gein-global-toast';
+        toastEl.className = 'kanban-toast';
+        document.body.appendChild(toastEl);
+    }
+    let toastTimer = null;
+    window.GeinToast = {
+        show(message) {
+            toastEl.textContent = message;
+            toastEl.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+        }
+    };
+
+    const modalBackdrop = document.getElementById('gein-modal-backdrop');
+    const modalBox = document.getElementById('gein-modal-box');
+    const modalTitle = document.getElementById('gein-modal-title');
+    const modalBody = document.getElementById('gein-modal-body');
+    const modalFoot = document.getElementById('gein-modal-foot');
+    const modalClose = document.getElementById('gein-modal-close');
+
+    function closeGlobalModal() {
+        if (!modalBackdrop) return;
+        modalBackdrop.classList.remove('open');
+        modalBox?.classList.remove('lg');
+    }
+
+    modalClose?.addEventListener('click', closeGlobalModal);
+    modalBackdrop?.addEventListener('click', (e) => {
+        if (e.target === modalBackdrop) closeGlobalModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalBackdrop?.classList.contains('open')) {
+            closeGlobalModal();
+        }
+    });
+
+    window.GeinModal = {
+        close: closeGlobalModal,
+        alert(title, message, okLabel = 'Entendi') {
+            return new Promise((resolve) => {
+                if (!modalBackdrop) { resolve(); return; }
+                modalTitle.textContent = title;
+                modalBody.innerHTML = `<p style="margin:0;">${message}</p>`;
+                modalFoot.innerHTML = `<button type="button" class="gein-btn" id="gm-ok">${okLabel}</button>`;
+                modalBackdrop.classList.add('open');
+                const btn = document.getElementById('gm-ok');
+                btn?.focus();
+                btn?.addEventListener('click', () => { closeGlobalModal(); resolve(); });
+            });
+        },
+        confirm(title, message, confirmLabel = 'Confirmar', danger = false) {
+            return new Promise((resolve) => {
+                if (!modalBackdrop) { resolve(true); return; }
+                modalTitle.textContent = title;
+                modalBody.innerHTML = `<p style="margin:0;">${message}</p>`;
+                modalFoot.innerHTML = `
+                    <button type="button" class="gein-btn secondary" id="gm-cancel">Cancelar</button>
+                    <button type="button" class="gein-btn ${danger ? 'danger' : ''}" id="gm-confirm">${confirmLabel}</button>
+                `;
+                modalBackdrop.classList.add('open');
+                document.getElementById('gm-cancel')?.addEventListener('click', () => { closeGlobalModal(); resolve(false); });
+                document.getElementById('gm-confirm')?.addEventListener('click', () => { closeGlobalModal(); resolve(true); });
+            });
+        },
+        custom({ title, html, footerHtml = '', large = false, onOpen = null }) {
+            if (!modalBackdrop) return;
+            modalTitle.textContent = title;
+            modalBody.innerHTML = html;
+            modalFoot.innerHTML = footerHtml || `<button type="button" class="gein-btn secondary" id="gm-close-btn">Fechar</button>`;
+            modalBox?.classList.toggle('lg', Boolean(large));
+            modalBackdrop.classList.add('open');
+            document.getElementById('gm-close-btn')?.addEventListener('click', closeGlobalModal);
+            if (typeof onOpen === 'function') onOpen(modalBody, modalFoot, closeGlobalModal);
+        }
+    };
 });

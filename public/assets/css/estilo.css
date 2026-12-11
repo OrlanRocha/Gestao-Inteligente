@@ -1819,3 +1819,188 @@ footer {
     opacity: 1;
     transform: translateY(0);
 }
+
+/* ==========================================================================
+   Modal Interativo Global (substitui 100% de alert() e confirm()) + KDS
+   ========================================================================== */
+.gein-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    backdrop-filter: blur(2px);
+    z-index: 150;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+.gein-modal-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.gein-modal {
+    width: 100%;
+    max-width: 480px;
+    background: #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+    transform: scale(0.95) translateY(8px);
+    transition: transform 0.2s ease;
+}
+
+.gein-modal.lg {
+    max-width: 680px;
+}
+
+.gein-modal-backdrop.open .gein-modal {
+    transform: scale(1) translateY(0);
+}
+
+.gein-modal-head {
+    padding: 1rem 1.25rem;
+    background: #f8fafc;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.gein-modal-head h3 {
+    margin: 0;
+    font-size: 1.05rem;
+    color: var(--gein-text-dark);
+}
+
+.gein-modal-body {
+    padding: 1.2rem 1.25rem;
+    font-size: 0.94rem;
+    color: var(--gein-text);
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.gein-modal-foot {
+    padding: 0.85rem 1.25rem;
+    background: #f8fafc;
+    border-top: 1px solid #e5e7eb;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+}
+
+/* Banner de Comanda/Mesa ativa no POS */
+.pos-comanda-banner {
+    background: rgba(61, 191, 167, 0.14);
+    border: 1px solid var(--gein-green);
+    color: #0f766e;
+    border-radius: 9px;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.82rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.pos-shortcut-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 0.65rem;
+}
+
+.pos-shortcut-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.86rem;
+}
+
+.pos-shortcut-key {
+    background: #0f172a;
+    color: #ffffff;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.18rem 0.5rem;
+    border-radius: 5px;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.pos-comanda-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+}
+
+.pos-comanda-card:hover {
+    border-color: var(--gein-green);
+    background: #f0fdf9;
+}
+
+/* KDS — Monitor de Cozinha */
+.kds-board {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(260px, 1fr));
+    gap: 1.15rem;
+    align-items: start;
+}
+
+@media (max-width: 960px) {
+    .kds-board {
+        grid-template-columns: 1fr;
+    }
+}
+
+.kds-col {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.85rem;
+    min-height: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+}
+
+.kds-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid var(--gein-green);
+    border-radius: 10px;
+    padding: 0.95rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.kds-card.pendente   { border-left-color: #eab308; }
+.kds-card.em_preparo { border-left-color: #3b82f6; }
+.kds-card.pronto     { border-left-color: #16a34a; }
+
+.kds-item-obs {
+    display: inline-block;
+    margin-top: 0.15rem;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.76rem;
+    font-weight: 600;
+    padding: 0.1rem 0.45rem;
+    border-radius: 4px;
+}

@@ -29,6 +29,7 @@
             <a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a>
             <a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a>
             <a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a>
+            <a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a>
             <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
             <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
             <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
@@ -118,6 +119,12 @@
                                 <p class="txt-menu">Delivery</p>
                             </div>
                         </a>
+                        <a href="/kds" title="KDS — Monitor de Cozinha">
+                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/kds' ? 'ativo' : ''; ?>">
+                                <span class="icon-menu"><?= Icon::svg('utensils'); ?><span class="tooltiptext">KDS (Cozinha)</span></span>
+                                <p class="txt-menu">KDS (Cozinha)</p>
+                            </div>
+                        </a>
                         <a href="/estoque" title="Estoque">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/estoque' ? 'ativo' : ''; ?>">
                                 <span class="icon-menu"><?= Icon::svg('boxes'); ?><span class="tooltiptext">Estoque</span></span>
@@ -182,6 +189,18 @@
         </main>
 
         <button type="button" class="btn btn-top" title="Voltar ao topo">&#8593;</button>
+
+        <!-- Modal Interativo Global -->
+        <div class="gein-modal-backdrop" id="gein-modal-backdrop" role="dialog" aria-modal="true">
+            <div class="gein-modal" id="gein-modal-box">
+                <div class="gein-modal-head">
+                    <h3 id="gein-modal-title">Aviso</h3>
+                    <button type="button" class="side-modal-close" id="gein-modal-close" aria-label="Fechar"><?= Icon::svg('close'); ?></button>
+                </div>
+                <div class="gein-modal-body" id="gein-modal-body"></div>
+                <div class="gein-modal-foot" id="gein-modal-foot"></div>
+            </div>
+        </div>
 
         <footer class="p-2">
             <nav class="p-4 txt-center" style="display:block;">

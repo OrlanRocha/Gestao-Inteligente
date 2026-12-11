@@ -20,11 +20,19 @@ class PdvModel extends Model
         'cancelado',
     ];
 
-    public function vendasAbertas(int $limit = 20): array
+    public const array KDS_STATUS_PERMITIDOS = [
+        'nao_enviado',
+        'pendente',
+        'em_preparo',
+        'pronto',
+        'entregue',
+    ];
+
+    public function vendasAbertas(int $limit = 30): array
     {
         try {
-            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, endereco_entrega, forma_pagamento,
-                           subtotal, taxa_entrega, desconto, total, observacao, status, created_at
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento,
+                           subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at
                     FROM pedidoloja
                     WHERE status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
                     ORDER BY created_at DESC
@@ -38,11 +46,44 @@ class PdvModel extends Model
         }
     }
 
+    public function comandasAbertas(): array
+    {
+        try {
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, forma_pagamento,
+                           subtotal, desconto, total, observacao, status, kds_status, created_at
+                    FROM pedidoloja
+                    WHERE tipo IN ('mesa', 'comanda')
+                      AND status IN ('aberto', 'em_andamento')
+                    ORDER BY created_at DESC";
+            $pedidos = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            return $this->anexarItens($pedidos);
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    public function pedidosKds(): array
+    {
+        try {
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega,
+                           observacao, status, kds_status, created_at, updated_at,
+                           TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS minutos_espera
+                    FROM pedidoloja
+                    WHERE kds_status IN ('pendente', 'em_preparo', 'pronto')
+                      AND status <> 'cancelado'
+                    ORDER BY created_at ASC";
+            $pedidos = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            return $this->anexarItens($pedidos);
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
     public function historico(int $limit = 20): array
     {
         try {
-            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, endereco_entrega, forma_pagamento,
-                           subtotal, taxa_entrega, desconto, total, observacao, status, created_at, updated_at
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento,
+                           subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at, updated_at
                     FROM pedidoloja
                     WHERE status IN ('concluido', 'cancelado')
                     ORDER BY updated_at DESC
@@ -67,7 +108,7 @@ class PdvModel extends Model
         }
 
         $itensStmt = $this->db->prepare(
-            'SELECT id, produto_id, descricao, quantidade, preco_unitario, subtotal
+            'SELECT id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
              FROM pedido_itens
              WHERE pedido_id = :pedido_id'
         );
@@ -84,7 +125,17 @@ class PdvModel extends Model
             throw new DomainException('Adicione pelo menos um item para registrar a venda.');
         }
 
-        $tipo = ($dados['tipo'] ?? 'balcao') === 'delivery' ? 'delivery' : 'balcao';
+        $tipoRaw = (string) ($dados['tipo'] ?? 'balcao');
+        $tipo = in_array($tipoRaw, ['balcao', 'delivery', 'mesa', 'comanda'], true) ? $tipoRaw : 'balcao';
+
+        $mesaComanda = in_array($tipo, ['mesa', 'comanda'], true)
+            ? trim((string) ($dados['mesa_comanda'] ?? ''))
+            : null;
+
+        if (in_array($tipo, ['mesa', 'comanda'], true) && ($mesaComanda === null || $mesaComanda === '')) {
+            throw new DomainException('Informe o número ou identificação da Mesa / Comanda.');
+        }
+
         $endereco = $tipo === 'delivery' ? trim((string) ($dados['endereco_entrega'] ?? '')) : null;
         if ($tipo === 'delivery' && ($endereco === null || $endereco === '')) {
             throw new DomainException('Informe o endereço de entrega para pedidos de delivery.');
@@ -98,91 +149,59 @@ class PdvModel extends Model
 
         $taxaEntrega = $tipo === 'delivery' ? max(0.0, (float) ($dados['taxa_entrega'] ?? 0)) : 0.0;
         $desconto = max(0.0, (float) ($dados['desconto'] ?? 0));
+        $enviarKds = !empty($dados['enviar_kds']);
+        $kdsStatus = $enviarKds ? 'pendente' : 'nao_enviado';
 
         $this->db->beginTransaction();
         try {
             $subtotal = 0.0;
-            $itensResolvidos = [];
-
-            $prodStmt = $this->db->prepare(
-                'SELECT id, descricao, quantidade, preco_venda FROM estoque WHERE id = :id FOR UPDATE'
-            );
-
-            foreach ($itens as $item) {
-                $produtoId = (int) ($item['produto_id'] ?? 0);
-                $quantidade = (int) ($item['quantidade'] ?? 0);
-
-                if ($produtoId <= 0 || $quantidade <= 0) {
-                    continue;
-                }
-
-                $prodStmt->bindValue(':id', $produtoId, PDO::PARAM_INT);
-                $prodStmt->execute();
-                $produto = $prodStmt->fetch(PDO::FETCH_ASSOC);
-
-                if (!$produto) {
-                    throw new DomainException("Produto #{$produtoId} não encontrado no estoque.");
-                }
-
-                if ((int) $produto['quantidade'] < $quantidade) {
-                    throw new DomainException(
-                        sprintf(
-                            'Estoque insuficiente para "%s" (disponível: %d).',
-                            $produto['descricao'],
-                            (int) $produto['quantidade']
-                        )
-                    );
-                }
-
-                $precoUnitario = (float) $produto['preco_venda'];
-                $itemSubtotal = round($precoUnitario * $quantidade, 2);
-                $subtotal += $itemSubtotal;
-
-                $itensResolvidos[] = [
-                    'produto_id' => $produtoId,
-                    'descricao' => (string) $produto['descricao'],
-                    'quantidade' => $quantidade,
-                    'preco_unitario' => $precoUnitario,
-                    'subtotal' => $itemSubtotal,
-                ];
-            }
-
-            if (empty($itensResolvidos)) {
-                throw new DomainException('Nenhum item válido foi informado para o pedido.');
-            }
+            $itensResolvidos = $this->resolverEValidarItens($itens, $subtotal);
 
             $total = max(0.0, round($subtotal + $taxaEntrega - $desconto, 2));
             $numeroPedido = $this->gerarNumeroPedido();
 
             $clienteId = !empty($dados['cliente_id']) ? (int) $dados['cliente_id'] : null;
             $clienteNome = trim((string) ($dados['cliente_nome'] ?? ''));
-            if ($clienteId !== null && $clienteNome === '') {
-                $cStmt = $this->db->prepare('SELECT razao_social FROM clientes WHERE id = :id LIMIT 1');
+            $clienteTelefone = null;
+
+            if ($clienteId !== null) {
+                $cStmt = $this->db->prepare('SELECT razao_social, telefone FROM clientes WHERE id = :id LIMIT 1');
                 $cStmt->bindValue(':id', $clienteId, PDO::PARAM_INT);
                 $cStmt->execute();
-                $clienteNome = (string) ($cStmt->fetchColumn() ?: 'Consumidor Final');
-            }
-            if ($clienteNome === '') {
-                $clienteNome = 'Consumidor Final';
+                $cli = $cStmt->fetch(PDO::FETCH_ASSOC);
+                if ($cli) {
+                    if ($clienteNome === '') {
+                        $clienteNome = (string) $cli['razao_social'];
+                    }
+                    $clienteTelefone = $cli['telefone'] ? (string) $cli['telefone'] : null;
+                }
             }
 
-            $statusInicial = $tipo === 'balcao' && !empty($dados['finalizar_imediato'])
+            if ($clienteNome === '') {
+                $clienteNome = $mesaComanda ?: 'Consumidor Final';
+            }
+
+            $statusInicial = ($tipo === 'balcao' && !empty($dados['finalizar_imediato']))
                 ? 'concluido'
                 : 'aberto';
 
             $insertPedido = $this->db->prepare(
                 'INSERT INTO pedidoloja
-                 (numero_pedido, cliente_id, usuario_id, cliente_nome, tipo, endereco_entrega, forma_pagamento,
-                  subtotal, taxa_entrega, desconto, total, observacao, status, created_at, updated_at)
+                 (numero_pedido, cliente_id, usuario_id, cliente_nome, cliente_telefone, tipo, mesa_comanda,
+                  endereco_entrega, forma_pagamento, subtotal, taxa_entrega, desconto, total, observacao,
+                  status, kds_status, created_at, updated_at)
                  VALUES
-                 (:numero_pedido, :cliente_id, :usuario_id, :cliente_nome, :tipo, :endereco_entrega, :forma_pagamento,
-                  :subtotal, :taxa_entrega, :desconto, :total, :observacao, :status, NOW(), NOW())'
+                 (:numero_pedido, :cliente_id, :usuario_id, :cliente_nome, :cliente_telefone, :tipo, :mesa_comanda,
+                  :endereco_entrega, :forma_pagamento, :subtotal, :taxa_entrega, :desconto, :total, :observacao,
+                  :status, :kds_status, NOW(), NOW())'
             );
             $insertPedido->bindValue(':numero_pedido', $numeroPedido);
             $insertPedido->bindValue(':cliente_id', $clienteId, $clienteId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $insertPedido->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
             $insertPedido->bindValue(':cliente_nome', $clienteNome);
+            $insertPedido->bindValue(':cliente_telefone', $clienteTelefone, $clienteTelefone === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $insertPedido->bindValue(':tipo', $tipo);
+            $insertPedido->bindValue(':mesa_comanda', $mesaComanda, $mesaComanda === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $insertPedido->bindValue(':endereco_entrega', $endereco, $endereco === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $insertPedido->bindValue(':forma_pagamento', $formaPagamento);
             $insertPedido->bindValue(':subtotal', $subtotal);
@@ -191,46 +210,63 @@ class PdvModel extends Model
             $insertPedido->bindValue(':total', $total);
             $insertPedido->bindValue(':observacao', trim((string) ($dados['observacao'] ?? '')) ?: null);
             $insertPedido->bindValue(':status', $statusInicial);
+            $insertPedido->bindValue(':kds_status', $kdsStatus);
             $insertPedido->execute();
 
             $pedidoId = (int) $this->db->lastInsertId();
-
-            $insertItem = $this->db->prepare(
-                'INSERT INTO pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, subtotal)
-                 VALUES (:pedido_id, :produto_id, :descricao, :quantidade, :preco_unitario, :subtotal)'
-            );
-            $baixaEstoque = $this->db->prepare(
-                'UPDATE estoque SET quantidade = quantidade - :qtd, updated_at = NOW() WHERE id = :id'
-            );
-            $movStmt = $this->db->prepare(
-                'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
-                 VALUES (:produto_id, :usuario_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())'
-            );
-
-            foreach ($itensResolvidos as $item) {
-                $insertItem->bindValue(':pedido_id', $pedidoId, PDO::PARAM_INT);
-                $insertItem->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
-                $insertItem->bindValue(':descricao', $item['descricao']);
-                $insertItem->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
-                $insertItem->bindValue(':preco_unitario', $item['preco_unitario']);
-                $insertItem->bindValue(':subtotal', $item['subtotal']);
-                $insertItem->execute();
-
-                $baixaEstoque->bindValue(':qtd', $item['quantidade'], PDO::PARAM_INT);
-                $baixaEstoque->bindValue(':id', $item['produto_id'], PDO::PARAM_INT);
-                $baixaEstoque->execute();
-
-                $movStmt->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
-                $movStmt->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-                $movStmt->bindValue(':tipo', 'saida');
-                $movStmt->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
-                $movStmt->bindValue(':valor_unitario', $item['preco_unitario']);
-                $movStmt->bindValue(':observacao', 'Venda ' . $numeroPedido);
-                $movStmt->execute();
-            }
+            $this->inserirItensEBaixarEstoque($pedidoId, $numeroPedido, $itensResolvidos, $usuarioId);
 
             $this->db->commit();
             return $pedidoId;
+        } catch (\Throwable $exception) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $exception;
+        }
+    }
+
+    public function adicionarItens(int $pedidoId, array $itens, bool $enviarKds = true, ?int $usuarioId = null): void
+    {
+        if (empty($itens)) {
+            throw new DomainException('Adicione pelo menos um item para lançar na comanda/mesa.');
+        }
+
+        $pedido = $this->findWithItems($pedidoId);
+        if ($pedido === null) {
+            throw new DomainException('Comanda/Mesa não encontrada.');
+        }
+
+        if (in_array((string) $pedido['status'], ['concluido', 'cancelado'], true)) {
+            throw new DomainException('Esta comanda/mesa já foi encerrada.');
+        }
+
+        $this->db->beginTransaction();
+        try {
+            $adicionalSubtotal = 0.0;
+            $itensResolvidos = $this->resolverEValidarItens($itens, $adicionalSubtotal);
+
+            $this->inserirItensEBaixarEstoque($pedidoId, (string) $pedido['numero_pedido'], $itensResolvidos, $usuarioId);
+
+            $novoSubtotal = round((float) $pedido['subtotal'] + $adicionalSubtotal, 2);
+            $novoTotal = max(0.0, round($novoSubtotal + (float) $pedido['taxa_entrega'] - (float) $pedido['desconto'], 2));
+            $novoKds = $enviarKds ? 'pendente' : (string) ($pedido['kds_status'] ?? 'nao_enviado');
+
+            $upd = $this->db->prepare(
+                'UPDATE pedidoloja
+                 SET subtotal = :subtotal,
+                     total = :total,
+                     kds_status = :kds_status,
+                     updated_at = NOW()
+                 WHERE id = :id'
+            );
+            $upd->bindValue(':subtotal', $novoSubtotal);
+            $upd->bindValue(':total', $novoTotal);
+            $upd->bindValue(':kds_status', $novoKds);
+            $upd->bindValue(':id', $pedidoId, PDO::PARAM_INT);
+            $upd->execute();
+
+            $this->db->commit();
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -262,7 +298,6 @@ class PdvModel extends Model
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
 
-            // Estorna estoque ao cancelar pedido que ainda não estava cancelado
             if ($novoStatus === 'cancelado' && $statusAnterior !== 'cancelado') {
                 $estornoEstoque = $this->db->prepare(
                     'UPDATE estoque SET quantidade = quantidade + :qtd, updated_at = NOW() WHERE id = :id'
@@ -299,6 +334,18 @@ class PdvModel extends Model
         }
     }
 
+    public function atualizarKdsStatus(int $id, string $kdsStatus): void
+    {
+        if (!in_array($kdsStatus, self::KDS_STATUS_PERMITIDOS, true)) {
+            throw new DomainException('Status KDS inválido.');
+        }
+
+        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id');
+        $stmt->bindValue(':kds_status', $kdsStatus);
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
     public function totaisDoDia(): array
     {
         try {
@@ -306,6 +353,7 @@ class PdvModel extends Model
                         COUNT(*) AS quantidade,
                         COALESCE(SUM(total), 0) AS faturamento,
                         SUM(CASE WHEN tipo = 'delivery' THEN 1 ELSE 0 END) AS delivery,
+                        SUM(CASE WHEN tipo IN ('mesa', 'comanda') THEN 1 ELSE 0 END) AS mesa_comanda,
                         SUM(CASE WHEN tipo = 'balcao' THEN 1 ELSE 0 END) AS balcao
                     FROM pedidoloja
                     WHERE DATE(created_at) = CURDATE() AND status <> 'cancelado'";
@@ -314,6 +362,7 @@ class PdvModel extends Model
                 'quantidade' => (int) ($row['quantidade'] ?? 0),
                 'faturamento' => (float) ($row['faturamento'] ?? 0),
                 'delivery' => (int) ($row['delivery'] ?? 0),
+                'mesa_comanda' => (int) ($row['mesa_comanda'] ?? 0),
                 'balcao' => (int) ($row['balcao'] ?? 0),
             ];
         } catch (PDOException) {
@@ -321,8 +370,105 @@ class PdvModel extends Model
                 'quantidade' => 0,
                 'faturamento' => 0.0,
                 'delivery' => 0,
+                'mesa_comanda' => 0,
                 'balcao' => 0,
             ];
+        }
+    }
+
+    private function resolverEValidarItens(array $itens, float &$subtotal): array
+    {
+        $itensResolvidos = [];
+        $prodStmt = $this->db->prepare(
+            'SELECT id, descricao, quantidade, preco_venda FROM estoque WHERE id = :id FOR UPDATE'
+        );
+
+        foreach ($itens as $item) {
+            $produtoId = (int) ($item['produto_id'] ?? 0);
+            $quantidade = (int) ($item['quantidade'] ?? 0);
+            $acrescimo = max(0.0, (float) str_replace(',', '.', (string) ($item['acrescimo'] ?? 0)));
+            $obsItem = trim((string) ($item['observacao'] ?? '')) ?: null;
+
+            if ($produtoId <= 0 || $quantidade <= 0) {
+                continue;
+            }
+
+            $prodStmt->bindValue(':id', $produtoId, PDO::PARAM_INT);
+            $prodStmt->execute();
+            $produto = $prodStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$produto) {
+                throw new DomainException("Produto #{$produtoId} não encontrado no estoque.");
+            }
+
+            if ((int) $produto['quantidade'] < $quantidade) {
+                throw new DomainException(
+                    sprintf(
+                        'Estoque insuficiente para "%s" (disponível: %d).',
+                        $produto['descricao'],
+                        (int) $produto['quantidade']
+                    )
+                );
+            }
+
+            $precoUnitario = (float) $produto['preco_venda'];
+            $itemSubtotal = round(($precoUnitario + $acrescimo) * $quantidade, 2);
+            $subtotal += $itemSubtotal;
+
+            $itensResolvidos[] = [
+                'produto_id' => $produtoId,
+                'descricao' => (string) $produto['descricao'],
+                'quantidade' => $quantidade,
+                'preco_unitario' => $precoUnitario,
+                'acrescimo' => $acrescimo,
+                'observacao' => $obsItem,
+                'subtotal' => $itemSubtotal,
+            ];
+        }
+
+        if (empty($itensResolvidos)) {
+            throw new DomainException('Nenhum item válido foi informado para o pedido.');
+        }
+
+        return $itensResolvidos;
+    }
+
+    private function inserirItensEBaixarEstoque(int $pedidoId, string $numeroPedido, array $itensResolvidos, ?int $usuarioId): void
+    {
+        $insertItem = $this->db->prepare(
+            'INSERT INTO pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal)
+             VALUES (:pedido_id, :produto_id, :descricao, :quantidade, :preco_unitario, :acrescimo, :observacao, :subtotal)'
+        );
+        $baixaEstoque = $this->db->prepare(
+            'UPDATE estoque SET quantidade = quantidade - :qtd, updated_at = NOW() WHERE id = :id'
+        );
+        $movStmt = $this->db->prepare(
+            'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
+             VALUES (:produto_id, :usuario_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())'
+        );
+
+        foreach ($itensResolvidos as $item) {
+            $insertItem->bindValue(':pedido_id', $pedidoId, PDO::PARAM_INT);
+            $insertItem->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
+            $insertItem->bindValue(':descricao', $item['descricao']);
+            $insertItem->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
+            $insertItem->bindValue(':preco_unitario', $item['preco_unitario']);
+            $insertItem->bindValue(':acrescimo', $item['acrescimo']);
+            $insertItem->bindValue(':observacao', $item['observacao'], $item['observacao'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
+            $insertItem->bindValue(':subtotal', $item['subtotal']);
+            $insertItem->execute();
+
+            $baixaEstoque->bindValue(':qtd', $item['quantidade'], PDO::PARAM_INT);
+            $baixaEstoque->bindValue(':id', $item['produto_id'], PDO::PARAM_INT);
+            $baixaEstoque->execute();
+
+            $movStmt->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
+            $movStmt->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+            $movStmt->bindValue(':tipo', 'saida');
+            $movStmt->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
+            $movStmt->bindValue(':valor_unitario', $item['preco_unitario']);
+            $movStmt->bindValue(':observacao', 'Venda ' . $numeroPedido);
+            $movStmt->execute();
         }
     }
 
@@ -341,7 +487,7 @@ class PdvModel extends Model
         $ids = array_map(static fn(array $p): int => (int) $p['id'], $pedidos);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare(
-            "SELECT pedido_id, produto_id, descricao, quantidade, preco_unitario, subtotal
+            "SELECT pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
              FROM pedido_itens
              WHERE pedido_id IN ({$placeholders})"
         );

@@ -409,7 +409,7 @@
                 chatBtn.style.opacity = '0.65';
                 chatBtn.onclick = (ev) => {
                     ev.preventDefault();
-                    alert('Este cliente ainda não possui telefone cadastrado para abrir o WhatsApp.');
+                    window.GeinModal?.alert('Telefone não cadastrado', 'Este cliente ainda não possui telefone cadastrado para abrir o WhatsApp.');
                 };
             }
 
@@ -489,8 +489,14 @@
         if (!currentOrderId) return;
 
         const newStatus = document.getElementById('sm-status-pedido').value;
-        if (newStatus === 'cancelado' && !confirm('Cancelar este pedido e estornar o estoque?')) {
-            return;
+        if (newStatus === 'cancelado') {
+            const ok = await window.GeinModal.confirm(
+                'Cancelar pedido?',
+                'Deseja cancelar este pedido e estornar os produtos para o estoque?',
+                'Cancelar pedido',
+                true
+            );
+            if (!ok) return;
         }
 
         try {

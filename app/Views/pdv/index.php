@@ -14,22 +14,29 @@ $categoriasLista = array_keys($categorias);
     <div class="pos-topbar">
         <div class="pos-search-wrap">
             <span class="pos-search-ico"><?= Icon::svg('search'); ?></span>
-            <input type="text" id="pos-search" placeholder="Buscar produto por nome, SKU ou categoria..." autocomplete="off">
-            <span class="pos-kbd">Ctrl K</span>
+            <input type="text" id="pos-search" placeholder="Buscar produto por nome, SKU ou categoria (Enter adiciona)..." autocomplete="off">
+            <span class="pos-kbd">F2</span>
         </div>
 
         <div class="pos-top-actions">
-            <button type="button" class="pos-pill-btn" id="pos-btn-hold" title="Pausar ou retomar venda atual">
-                <?= Icon::svg('pause'); ?> <span id="pos-hold-label">Pausar Venda</span>
+            <button type="button" class="pos-pill-btn" id="pos-btn-comandas" title="Puxar mesas ou comandas abertas (F10)">
+                <?= Icon::svg('utensils'); ?>
+                <span>Comandas</span>
+                <?php if (!empty($comandasAbertas)): ?>
+                    <span class="pos-pill-badge"><?= count($comandasAbertas); ?></span>
+                <?php endif; ?>
             </button>
-            <button type="button" class="pos-pill-btn" id="pos-btn-mode" title="Alternar entre Balcão e Delivery">
+            <button type="button" class="pos-pill-btn" id="pos-btn-mode" title="Alternar modalidade: Balcão / Mesa-Comanda / Delivery (F4)">
                 <?= Icon::svg('truck'); ?> <span id="pos-mode-label">Balcão</span>
             </button>
-            <a href="#pos-pedidos-abertos" class="pos-pill-btn" title="Ver pedidos em andamento">
-                <?= Icon::svg('bell'); ?>
-                <?php if (!empty($abertas)): ?>
-                    <span class="pos-pill-badge"><?= count($abertas); ?></span>
-                <?php endif; ?>
+            <button type="button" class="pos-pill-btn" id="pos-btn-hold" title="Pausar ou retomar venda atual (F8)">
+                <?= Icon::svg('pause'); ?> <span id="pos-hold-label">Pausar</span>
+            </button>
+            <button type="button" class="pos-pill-btn" id="pos-btn-shortcuts" title="Ver atalhos de teclado">
+                <?= Icon::svg('keyboard'); ?> <span>Atalhos</span>
+            </button>
+            <a href="/kds" class="pos-pill-btn" title="Abrir monitor da cozinha (KDS)">
+                <?= Icon::svg('bell'); ?> <span>KDS</span>
             </a>
             <button type="button" class="pos-pill-btn" id="pos-btn-fullscreen" title="Modo tela cheia">
                 <?= Icon::svg('fullscreen'); ?>
@@ -42,7 +49,11 @@ $categoriasLista = array_keys($categorias);
         <div class="gein-metric">
             <h4>Vendas Hoje</h4>
             <strong><?= (int) ($totais['quantidade'] ?? 0); ?></strong>
-            <span class="gein-badge info"><?= (int) ($totais['balcao'] ?? 0); ?> balcão &middot; <?= (int) ($totais['delivery'] ?? 0); ?> delivery</span>
+            <span class="gein-badge info">
+                <?= (int) ($totais['balcao'] ?? 0); ?> balcão &middot;
+                <?= (int) ($totais['mesa_comanda'] ?? 0); ?> mesa/comanda &middot;
+                <?= (int) ($totais['delivery'] ?? 0); ?> delivery
+            </span>
         </div>
         <div class="gein-metric">
             <h4>Faturamento Hoje</h4>
@@ -50,9 +61,9 @@ $categoriasLista = array_keys($categorias);
             <span class="gein-badge success">Pedidos válidos</span>
         </div>
         <div class="gein-metric">
-            <h4>Pedidos em Andamento</h4>
-            <strong><?= count($abertas ?? []); ?></strong>
-            <span class="gein-badge warning">Aguardando conclusão</span>
+            <h4>Comandas / Mesas Abertas</h4>
+            <strong><?= count($comandasAbertas ?? []); ?></strong>
+            <span class="gein-badge warning">Prontas p/ acréscimo ou fechamento</span>
         </div>
     </div>
 
@@ -104,16 +115,16 @@ $categoriasLista = array_keys($categorias);
                 </div>
             <?php endif; ?>
 
-            <!-- 3 ações rápidas na base (padrão do POS) -->
+            <!-- 3 ações rápidas na base -->
             <div class="pos-quick-actions">
                 <button type="button" class="pos-quick-btn highlight" id="pos-quick-sku">
-                    <?= Icon::svg('barcode'); ?> Ler Código / SKU
+                    <?= Icon::svg('barcode'); ?> Ler Código / SKU (F2)
                 </button>
                 <button type="button" class="pos-quick-btn" id="pos-quick-discount">
-                    <?= Icon::svg('tags'); ?> Aplicar Desconto
+                    <?= Icon::svg('tags'); ?> Aplicar Desconto (F6)
                 </button>
                 <button type="button" class="pos-quick-btn" id="pos-quick-note">
-                    <?= Icon::svg('note'); ?> Adicionar Observação
+                    <?= Icon::svg('note'); ?> Observação (F7)
                 </button>
             </div>
         </div>
@@ -122,18 +133,28 @@ $categoriasLista = array_keys($categorias);
         <aside class="pos-cart">
             <div class="pos-cart-header">
                 <h3>Venda Atual (<span id="pos-cart-count">0</span>)</h3>
-                <button type="button" class="gein-icon-btn delete" id="pos-clear-cart" title="Limpar carrinho" aria-label="Limpar carrinho">
+                <button type="button" class="gein-icon-btn delete" id="pos-clear-cart" title="Limpar carrinho (Shift+L)" aria-label="Limpar carrinho">
                     <?= Icon::svg('trash'); ?>
                 </button>
             </div>
 
+            <!-- Banner quando estiver lançando acréscimo em uma Comanda/Mesa aberta -->
+            <div id="pos-active-comanda-banner" class="pos-comanda-banner" style="display:none;">
+                <div>
+                    <strong id="pos-active-comanda-label">Comanda #...</strong><br>
+                    <small>Lançando novos itens/acréscimos</small>
+                </div>
+                <button type="button" class="gein-btn sm secondary" id="pos-detach-comanda">Sair</button>
+            </div>
+
             <div class="pos-cart-items" id="pos-cart-items">
-                <div class="pos-cart-empty">Clique nos produtos ao lado para adicionar à venda.</div>
+                <div class="pos-cart-empty">Clique nos produtos ao lado ou use <strong>F2</strong> para buscar por SKU.</div>
             </div>
 
             <form method="post" action="/pos" id="pos-checkout-form" style="display:flex; flex-direction:column; gap:0.75rem;">
                 <input type="hidden" name="tipo" id="pos-tipo" value="balcao">
                 <input type="hidden" name="forma_pagamento" id="pos-pagamento" value="pix">
+                <input type="hidden" name="pedido_existente_id" id="pos-pedido-existente-id" value="">
                 <div id="pos-hidden-items"></div>
 
                 <div class="pos-cart-meta">
@@ -146,6 +167,12 @@ $categoriasLista = array_keys($categorias);
                         <?php endforeach; ?>
                     </select>
 
+                    <!-- Campos de Mesa / Comanda -->
+                    <div id="pos-mesa-box" style="display:none;">
+                        <input type="text" name="mesa_comanda" id="pos-mesa-comanda" placeholder="Nº da Mesa ou Comanda (ex.: Mesa 05, Comanda 12)">
+                    </div>
+
+                    <!-- Campos de Delivery -->
                     <div id="pos-delivery-box" style="display:none; gap:0.45rem;">
                         <input type="text" name="endereco_entrega" id="pos-endereco" placeholder="Endereço completo para entrega">
                         <input type="number" name="taxa_entrega" id="pos-taxa" step="0.01" min="0" value="8.00" placeholder="Taxa de entrega (R$)">
@@ -156,10 +183,15 @@ $categoriasLista = array_keys($categorias);
                     </div>
 
                     <div id="pos-note-box" style="display:none;">
-                        <input type="text" name="observacao" id="pos-observacao" placeholder="Observação do pedido (ex.: sem cebola, troco)">
+                        <input type="text" name="observacao" id="pos-observacao" placeholder="Observação geral do pedido">
                     </div>
 
-                    <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:#475569; margin:0; cursor:pointer;">
+                    <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:#0f766e; font-weight:600; margin:0; cursor:pointer;">
+                        <input type="checkbox" name="enviar_kds" id="pos-enviar-kds" value="1" checked style="width:auto;">
+                        Enviar pedido para o KDS (Cozinha)
+                    </label>
+
+                    <label id="pos-finalizar-wrap" style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:#475569; margin:0; cursor:pointer;">
                         <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1" checked style="width:auto;">
                         Concluir venda imediatamente (Balcão)
                     </label>
@@ -185,24 +217,24 @@ $categoriasLista = array_keys($categorias);
                 </div>
 
                 <button type="submit" class="pos-checkout-btn" id="pos-submit-btn" disabled>
-                    <span>Finalizar Venda</span>
+                    <span id="pos-submit-label">Finalizar Venda (F9)</span>
                     <span id="pos-btn-total">R$ 0,00</span>
                 </button>
 
                 <div class="pos-pay-grid" id="pos-pay-grid">
-                    <button type="button" class="pos-pay-btn" data-pay="dinheiro">
+                    <button type="button" class="pos-pay-btn" data-pay="dinheiro" title="Shift + 1">
                         <?= Icon::svg('cash'); ?>
                         <span>Dinheiro</span>
                     </button>
-                    <button type="button" class="pos-pay-btn" data-pay="cartao_debito">
+                    <button type="button" class="pos-pay-btn" data-pay="cartao_debito" title="Shift + 2">
                         <?= Icon::svg('card'); ?>
                         <span>Débito</span>
                     </button>
-                    <button type="button" class="pos-pay-btn" data-pay="cartao_credito">
+                    <button type="button" class="pos-pay-btn" data-pay="cartao_credito" title="Shift + 3">
                         <?= Icon::svg('card'); ?>
                         <span>Crédito</span>
                     </button>
-                    <button type="button" class="pos-pay-btn active" data-pay="pix">
+                    <button type="button" class="pos-pay-btn active" data-pay="pix" title="Shift + 4">
                         <?= Icon::svg('pix'); ?>
                         <span>PIX</span>
                     </button>
@@ -212,23 +244,23 @@ $categoriasLista = array_keys($categorias);
     </div>
 </div>
 
-<!-- Pedidos em Andamento -->
+<!-- Pedidos em Andamento (inclui Comandas/Mesas e Delivery) -->
 <section class="gein-card" id="pos-pedidos-abertos" style="margin-top: 1.25rem;">
-    <h3>Pedidos em Andamento (<?= count($abertas ?? []); ?>)</h3>
+    <h3>Pedidos e Comandas em Aberto (<?= count($abertas ?? []); ?>)</h3>
     <?php if (empty($abertas)): ?>
-        <p class="gein-muted">Nenhuma venda em aberto no momento.</p>
+        <p class="gein-muted">Nenhuma venda ou comanda aberta no momento.</p>
     <?php else: ?>
         <div class="gein-table-wrap">
             <table class="gein-table">
                 <thead>
                     <tr>
                         <th>Pedido</th>
-                        <th>Cliente / Endereço</th>
-                        <th>Itens</th>
-                        <th>Pagamento</th>
+                        <th>Cliente / Mesa</th>
+                        <th>Itens e Acréscimos</th>
+                        <th>KDS</th>
                         <th>Total</th>
                         <th>Status</th>
-                        <th>Atualizar Status</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -239,25 +271,37 @@ $categoriasLista = array_keys($categorias);
                             <span class="gein-badge info"><?= htmlspecialchars($venda['tipo'], ENT_QUOTES, 'UTF-8'); ?></span>
                         </td>
                         <td>
-                            <?= htmlspecialchars($venda['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?>
+                            <strong><?= htmlspecialchars($venda['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                            <?php if (!empty($venda['mesa_comanda'])): ?>
+                                <br><span class="gein-badge warning"><?= htmlspecialchars($venda['mesa_comanda'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <?php endif; ?>
                             <?php if (!empty($venda['endereco_entrega'])): ?>
                                 <br><small class="gein-muted"><?= htmlspecialchars($venda['endereco_entrega'], ENT_QUOTES, 'UTF-8'); ?></small>
                             <?php endif; ?>
                         </td>
                         <td>
                             <?php foreach (($venda['itens'] ?? []) as $it): ?>
-                                <div><?= (int) $it['quantidade']; ?>x <?= htmlspecialchars($it['descricao'], ENT_QUOTES, 'UTF-8'); ?></div>
+                                <div>
+                                    <?= (int) $it['quantidade']; ?>x <?= htmlspecialchars($it['descricao'], ENT_QUOTES, 'UTF-8'); ?>
+                                    <?php if (!empty($it['observacao']) || (float) ($it['acrescimo'] ?? 0) > 0): ?>
+                                        <span class="kds-item-obs">
+                                            <?= htmlspecialchars((string) ($it['observacao'] ?? 'Acréscimo'), ENT_QUOTES, 'UTF-8'); ?>
+                                            <?php if ((float) ($it['acrescimo'] ?? 0) > 0): ?>
+                                                (+R$ <?= number_format((float) $it['acrescimo'], 2, ',', '.'); ?>)
+                                            <?php endif; ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </div>
                             <?php endforeach; ?>
                         </td>
-                        <td><?= htmlspecialchars(str_replace('_', ' ', (string) $venda['forma_pagamento']), ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><span class="gein-badge info"><?= htmlspecialchars((string) ($venda['kds_status'] ?? 'nao_enviado'), ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td><strong>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></strong></td>
                         <td><span class="gein-badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
                             <form method="post" action="/pos/<?= (int) $venda['id']; ?>/status" class="gein-inline">
                                 <select name="status">
                                     <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
-                                    <option value="saiu_entrega" <?= $venda['status'] === 'saiu_entrega' ? 'selected' : ''; ?>>Saiu p/ entrega</option>
-                                    <option value="concluido">Concluído</option>
+                                    <option value="concluido">Concluir / Fechar</option>
                                     <option value="cancelado">Cancelar (estornar)</option>
                                 </select>
                                 <button type="submit" class="gein-btn sm">Salvar</button>
@@ -271,50 +315,11 @@ $categoriasLista = array_keys($categorias);
     <?php endif; ?>
 </section>
 
-<!-- Histórico -->
-<section class="gein-card">
-    <h3>Histórico de Pedidos Concluídos e Cancelados</h3>
-    <?php if (empty($historico)): ?>
-        <p class="gein-muted">Nenhum pedido finalizado ainda.</p>
-    <?php else: ?>
-        <div class="gein-table-wrap">
-            <table class="gein-table">
-                <thead>
-                    <tr>
-                        <th>Pedido</th>
-                        <th>Cliente</th>
-                        <th>Modalidade</th>
-                        <th>Pagamento</th>
-                        <th>Total</th>
-                        <th>Status</th>
-                        <th>Atualizado em</th>
-                    </tr>
-                </thead>
-                <tbody>
-                <?php foreach ($historico as $venda): ?>
-                    <tr>
-                        <td><strong><?= htmlspecialchars($venda['numero_pedido'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
-                        <td><?= htmlspecialchars($venda['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?= htmlspecialchars($venda['tipo'], ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td><?= htmlspecialchars(str_replace('_', ' ', (string) $venda['forma_pagamento']), ENT_QUOTES, 'UTF-8'); ?></td>
-                        <td>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></td>
-                        <td>
-                            <span class="gein-badge <?= $venda['status'] === 'concluido' ? 'success' : 'danger'; ?>">
-                                <?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?>
-                            </span>
-                        </td>
-                        <td><small><?= htmlspecialchars($venda['updated_at'], ENT_QUOTES, 'UTF-8'); ?></small></td>
-                    </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
-    <?php endif; ?>
-</section>
-
 <script>
 (() => {
+    const comandasData = <?= json_encode($comandasAbertas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
     const cart = new Map();
+    let seqKey = 1;
     const formatBRL = (val) => 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
 
     const searchInput = document.getElementById('pos-search');
@@ -324,22 +329,30 @@ $categoriasLista = array_keys($categorias);
     const cartCountEl = document.getElementById('pos-cart-count');
     const hiddenItemsEl = document.getElementById('pos-hidden-items');
     const submitBtn = document.getElementById('pos-submit-btn');
+    const submitLabel = document.getElementById('pos-submit-label');
 
     const tipoInput = document.getElementById('pos-tipo');
+    const pedidoExistenteInput = document.getElementById('pos-pedido-existente-id');
     const modeBtn = document.getElementById('pos-btn-mode');
     const modeLabel = document.getElementById('pos-mode-label');
+    const mesaBox = document.getElementById('pos-mesa-box');
+    const mesaInput = document.getElementById('pos-mesa-comanda');
     const deliveryBox = document.getElementById('pos-delivery-box');
     const enderecoInput = document.getElementById('pos-endereco');
     const taxaInput = document.getElementById('pos-taxa');
     const taxaRow = document.getElementById('pos-taxa-row');
     const finalizarCheck = document.getElementById('pos-finalizar');
+    const finalizarWrap = document.getElementById('pos-finalizar-wrap');
+    const kdsCheck = document.getElementById('pos-enviar-kds');
+
+    const activeComandaBanner = document.getElementById('pos-active-comanda-banner');
+    const activeComandaLabel = document.getElementById('pos-active-comanda-label');
 
     const descontoInput = document.getElementById('pos-desconto');
     const discountBox = document.getElementById('pos-discount-box');
     const noteBox = document.getElementById('pos-note-box');
     const obsInput = document.getElementById('pos-observacao');
     const clienteSelect = document.getElementById('pos-cliente-id');
-
     const pagamentoInput = document.getElementById('pos-pagamento');
     const payButtons = Array.from(document.querySelectorAll('.pos-pay-btn'));
 
@@ -347,7 +360,33 @@ $categoriasLista = array_keys($categorias);
     const holdLabel = document.getElementById('pos-hold-label');
     const HOLD_KEY = 'gein_pos_held_cart';
 
+    const MODES = ['balcao', 'comanda', 'delivery'];
+    const MODE_LABELS = { balcao: 'Balcão', comanda: 'Mesa / Comanda', delivery: 'Delivery' };
     let activeCategory = 'todos';
+
+    function applyMode(mode) {
+        tipoInput.value = mode;
+        modeLabel.textContent = MODE_LABELS[mode] || 'Balcão';
+        modeBtn.classList.toggle('active', mode !== 'balcao');
+
+        const isDelivery = mode === 'delivery';
+        const isComanda = mode === 'comanda' || mode === 'mesa';
+
+        deliveryBox.style.display = isDelivery ? 'grid' : 'none';
+        taxaRow.style.display = isDelivery ? 'flex' : 'none';
+        enderecoInput.required = isDelivery;
+
+        mesaBox.style.display = (isComanda && !pedidoExistenteInput.value) ? 'block' : 'none';
+        mesaInput.required = isComanda && !pedidoExistenteInput.value;
+
+        finalizarWrap.style.display = (mode === 'balcao' && !pedidoExistenteInput.value) ? 'inline-flex' : 'none';
+        finalizarCheck.checked = mode === 'balcao';
+
+        if (isComanda || isDelivery) {
+            kdsCheck.checked = true;
+        }
+        renderCart();
+    }
 
     function filterProducts() {
         const q = (searchInput?.value || '').trim().toLowerCase();
@@ -361,6 +400,44 @@ $categoriasLista = array_keys($categorias);
         });
     }
 
+    function openAddonModal(key) {
+        const item = cart.get(key);
+        if (!item) return;
+
+        window.GeinModal.custom({
+            title: `Acréscimo / Observação — ${item.name}`,
+            html: `
+                <div class="gein-form">
+                    <div>
+                        <label for="gm-obs-item">Descrição do acréscimo ou preparo</label>
+                        <input type="text" id="gm-obs-item" value="${(item.observacao || '').replace(/"/g, '&quot;')}" placeholder="Ex.: + Bacon, + Queijo extra, sem cebola">
+                    </div>
+                    <div>
+                        <label for="gm-acr-item">Valor adicional por unidade (R$)</label>
+                        <input type="number" id="gm-acr-item" step="0.01" min="0" value="${Number(item.acrescimo || 0).toFixed(2)}">
+                    </div>
+                </div>
+            `,
+            footerHtml: `
+                <button type="button" class="gein-btn secondary" id="gm-acr-cancel">Cancelar</button>
+                <button type="button" class="gein-btn" id="gm-acr-save">Aplicar no item</button>
+            `,
+            onOpen(body, foot, close) {
+                const obsField = body.querySelector('#gm-obs-item');
+                const acrField = body.querySelector('#gm-acr-item');
+                obsField?.focus();
+                foot.querySelector('#gm-acr-cancel')?.addEventListener('click', close);
+                foot.querySelector('#gm-acr-save')?.addEventListener('click', () => {
+                    item.observacao = (obsField?.value || '').trim();
+                    item.acrescimo = Math.max(0, parseFloat(acrField?.value || '0') || 0);
+                    renderCart();
+                    close();
+                    window.GeinToast?.show('Acréscimo aplicado ao item!');
+                });
+            }
+        });
+    }
+
     function renderCart() {
         let totalQty = 0;
         let subtotal = 0;
@@ -368,15 +445,20 @@ $categoriasLista = array_keys($categorias);
         hiddenItemsEl.innerHTML = '';
 
         if (cart.size === 0) {
-            cartItemsEl.innerHTML = '<div class="pos-cart-empty">Clique nos produtos ao lado para adicionar à venda.</div>';
+            cartItemsEl.innerHTML = '<div class="pos-cart-empty">Clique nos produtos ao lado ou pressione <strong>F2</strong> para buscar por SKU.</div>';
         } else {
-            cart.forEach((item) => {
+            cart.forEach((item, key) => {
                 totalQty += item.qty;
-                const lineTotal = item.price * item.qty;
+                const unitFull = item.price + (item.acrescimo || 0);
+                const lineTotal = unitFull * item.qty;
                 subtotal += lineTotal;
 
                 const row = document.createElement('div');
                 row.className = 'pos-cart-item';
+                const addonTag = (item.observacao || item.acrescimo > 0)
+                    ? `<div class="kds-item-obs">${item.observacao || 'Acréscimo'}${item.acrescimo > 0 ? ' (+' + formatBRL(item.acrescimo) + ')' : ''}</div>`
+                    : '';
+
                 row.innerHTML = `
                     <div class="pos-cart-item-icon">
                         <svg class="gein-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
@@ -384,10 +466,16 @@ $categoriasLista = array_keys($categorias);
                     <div>
                         <div class="pos-cart-item-name"></div>
                         <div class="pos-cart-item-sku"></div>
-                        <div class="pos-qty-ctrl">
-                            <button type="button" class="pos-qty-btn" data-act="dec">-</button>
-                            <span style="font-size:0.8rem; font-weight:700; min-width:18px; text-align:center;">${item.qty}</span>
-                            <button type="button" class="pos-qty-btn" data-act="inc">+</button>
+                        ${addonTag}
+                        <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.25rem;">
+                            <div class="pos-qty-ctrl">
+                                <button type="button" class="pos-qty-btn" data-act="dec">-</button>
+                                <span style="font-size:0.8rem; font-weight:700; min-width:18px; text-align:center;">${item.qty}</span>
+                                <button type="button" class="pos-qty-btn" data-act="inc">+</button>
+                            </div>
+                            <button type="button" class="gein-icon-btn edit" style="width:24px; height:24px;" data-act="addon" title="Adicionar acréscimo ou observação">
+                                <svg class="gein-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                            </button>
                         </div>
                     </div>
                     <div class="pos-cart-item-right">
@@ -399,23 +487,24 @@ $categoriasLista = array_keys($categorias);
                 `;
                 row.querySelector('.pos-cart-item-name').textContent = item.name;
                 row.querySelector('.pos-cart-item-sku').textContent = `${item.sku} · ${formatBRL(item.price)}`;
-                row.querySelector('[data-act="dec"]').addEventListener('click', () => updateQty(item.id, -1));
-                row.querySelector('[data-act="inc"]').addEventListener('click', () => updateQty(item.id, 1));
-                row.querySelector('[data-act="del"]').addEventListener('click', () => { cart.delete(item.id); renderCart(); });
+                row.querySelector('[data-act="dec"]').addEventListener('click', () => updateQty(key, -1));
+                row.querySelector('[data-act="inc"]').addEventListener('click', () => updateQty(key, 1));
+                row.querySelector('[data-act="addon"]').addEventListener('click', () => openAddonModal(key));
+                row.querySelector('[data-act="del"]').addEventListener('click', () => { cart.delete(key); renderCart(); });
                 cartItemsEl.appendChild(row);
 
-                const inputId = document.createElement('input');
-                inputId.type = 'hidden';
-                inputId.name = 'produto_id[]';
-                inputId.value = String(item.id);
-
-                const inputQty = document.createElement('input');
-                inputQty.type = 'hidden';
-                inputQty.name = 'quantidade[]';
-                inputQty.value = String(item.qty);
-
-                hiddenItemsEl.appendChild(inputId);
-                hiddenItemsEl.appendChild(inputQty);
+                [
+                    ['produto_id[]', item.id],
+                    ['quantidade[]', item.qty],
+                    ['acrescimo[]', Number(item.acrescimo || 0).toFixed(2)],
+                    ['item_observacao[]', item.observacao || ''],
+                ].forEach(([name, value]) => {
+                    const inp = document.createElement('input');
+                    inp.type = 'hidden';
+                    inp.name = name;
+                    inp.value = String(value);
+                    hiddenItemsEl.appendChild(inp);
+                });
             });
         }
 
@@ -430,40 +519,60 @@ $categoriasLista = array_keys($categorias);
         document.getElementById('pos-taxa-view').textContent = formatBRL(taxa);
         document.getElementById('pos-total').textContent = formatBRL(total);
         document.getElementById('pos-btn-total').textContent = formatBRL(total);
+
+        if (pedidoExistenteInput.value) {
+            submitLabel.textContent = 'Lançar na Comanda + KDS (F9)';
+        } else if (tipoInput.value === 'comanda') {
+            submitLabel.textContent = 'Abrir Comanda + KDS (F9)';
+        } else {
+            submitLabel.textContent = 'Finalizar Venda (F9)';
+        }
+
         submitBtn.disabled = cart.size === 0;
     }
 
     function addProduct(card) {
         const id = Number(card.dataset.id);
         const stock = Number(card.dataset.stock);
-        const existing = cart.get(id);
-        if (existing) {
-            if (existing.qty >= stock) {
-                alert(`Estoque máximo atingido para ${existing.name} (${stock} disponíveis).`);
-                return;
+        let usedQty = 0;
+        let existingKey = null;
+        cart.forEach((it, k) => {
+            if (it.id === id) {
+                usedQty += it.qty;
+                if (!it.observacao && !it.acrescimo) existingKey = k;
             }
-            existing.qty += 1;
+        });
+
+        if (usedQty >= stock) {
+            window.GeinModal?.alert('Estoque insuficiente', `Estoque máximo atingido para <strong>${card.dataset.name}</strong> (${stock} unidades disponíveis).`);
+            return;
+        }
+
+        if (existingKey !== null) {
+            cart.get(existingKey).qty += 1;
         } else {
-            cart.set(id, {
+            cart.set(seqKey++, {
                 id,
                 sku: card.dataset.sku,
                 name: card.dataset.name,
                 price: parseFloat(card.dataset.price),
                 stock,
                 qty: 1,
+                acrescimo: 0,
+                observacao: '',
             });
         }
         renderCart();
     }
 
-    function updateQty(id, delta) {
-        const item = cart.get(id);
+    function updateQty(key, delta) {
+        const item = cart.get(key);
         if (!item) return;
         const next = item.qty + delta;
         if (next <= 0) {
-            cart.delete(id);
+            cart.delete(key);
         } else if (next > item.stock) {
-            alert(`Limite de estoque disponível: ${item.stock}.`);
+            window.GeinModal?.alert('Limite de estoque', `Limite disponível em estoque para este item: <strong>${item.stock}</strong>.`);
             return;
         } else {
             item.qty = next;
@@ -471,6 +580,97 @@ $categoriasLista = array_keys($categorias);
         renderCart();
     }
 
+    async function clearCartWithModal() {
+        if (cart.size === 0) {
+            window.GeinToast?.show('O carrinho já está vazio.');
+            return;
+        }
+        const ok = await window.GeinModal.confirm(
+            'Limpar venda atual?',
+            'Todos os itens adicionados ao carrinho serão removidos. Deseja continuar?',
+            'Limpar carrinho',
+            true
+        );
+        if (ok) {
+            cart.clear();
+            renderCart();
+            window.GeinToast?.show('Carrinho limpo!');
+        }
+    }
+
+    function openComandasModal() {
+        if (!comandasData || comandasData.length === 0) {
+            window.GeinModal.alert(
+                'Nenhuma comanda/mesa aberta',
+                'Não há mesas ou comandas abertas no momento. Altere a modalidade para <strong>Mesa / Comanda (F4)</strong> para abrir uma nova.'
+            );
+            return;
+        }
+
+        const cardsHtml = comandasData.map((c) => `
+            <div class="pos-comanda-card">
+                <div>
+                    <strong>${c.mesa_comanda || c.cliente_nome}</strong>
+                    <span class="gein-badge info">#${c.numero_pedido}</span>
+                    <div class="gein-muted" style="font-size:0.82rem; margin-top:0.2rem;">
+                        ${(c.itens || []).length} item(ns) &middot; Total acumulado: <strong>${formatBRL(c.total)}</strong>
+                    </div>
+                </div>
+                <div class="gein-inline">
+                    <button type="button" class="gein-btn sm" data-pick-comanda="${c.id}" data-pick-label="${(c.mesa_comanda || c.numero_pedido).replace(/"/g, '&quot;')}">
+                        + Lançar Acréscimos
+                    </button>
+                    <form method="post" action="/pos/${c.id}/status" style="margin:0;">
+                        <input type="hidden" name="status" value="concluido">
+                        <button type="submit" class="gein-btn sm secondary">Fechar Conta</button>
+                    </form>
+                </div>
+            </div>
+        `).join('');
+
+        window.GeinModal.custom({
+            title: `Mesas e Comandas Abertas (${comandasData.length})`,
+            html: cardsHtml,
+            large: true,
+            onOpen(body, foot, close) {
+                body.querySelectorAll('[data-pick-comanda]').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        pedidoExistenteInput.value = btn.dataset.pickComanda;
+                        activeComandaLabel.textContent = `Comanda: ${btn.dataset.pickLabel}`;
+                        activeComandaBanner.style.display = 'flex';
+                        applyMode('comanda');
+                        close();
+                        window.GeinToast?.show(`Comanda "${btn.dataset.pickLabel}" puxada! Adicione os itens.`);
+                    });
+                });
+            }
+        });
+    }
+
+    function openShortcutsModal() {
+        window.GeinModal.custom({
+            title: 'Atalhos de Teclado do POS',
+            large: true,
+            html: `
+                <div class="pos-shortcut-grid">
+                    <div class="pos-shortcut-row"><span>Buscar produto / SKU</span><span class="pos-shortcut-key">F2 / Ctrl+K</span></div>
+                    <div class="pos-shortcut-row"><span>Alternar Balcão / Mesa / Delivery</span><span class="pos-shortcut-key">F4</span></div>
+                    <div class="pos-shortcut-row"><span>Aplicar Desconto</span><span class="pos-shortcut-key">F6</span></div>
+                    <div class="pos-shortcut-row"><span>Adicionar Observação</span><span class="pos-shortcut-key">F7</span></div>
+                    <div class="pos-shortcut-row"><span>Pausar / Retomar Venda</span><span class="pos-shortcut-key">F8</span></div>
+                    <div class="pos-shortcut-row"><span>Finalizar / Enviar KDS</span><span class="pos-shortcut-key">F9</span></div>
+                    <div class="pos-shortcut-row"><span>Puxar Comandas / Mesas</span><span class="pos-shortcut-key">F10</span></div>
+                    <div class="pos-shortcut-row"><span>Limpar Venda (Modal)</span><span class="pos-shortcut-key">Shift + L</span></div>
+                    <div class="pos-shortcut-row"><span>Pagamento Dinheiro</span><span class="pos-shortcut-key">Shift + 1</span></div>
+                    <div class="pos-shortcut-row"><span>Pagamento Débito</span><span class="pos-shortcut-key">Shift + 2</span></div>
+                    <div class="pos-shortcut-row"><span>Pagamento Crédito</span><span class="pos-shortcut-key">Shift + 3</span></div>
+                    <div class="pos-shortcut-row"><span>Pagamento PIX</span><span class="pos-shortcut-key">Shift + 4</span></div>
+                </div>
+            `
+        });
+    }
+
+    // Eventos dos botões
     productCards.forEach((card) => card.addEventListener('click', () => addProduct(card)));
 
     catButtons.forEach((btn) => {
@@ -498,24 +698,17 @@ $categoriasLista = array_keys($categorias);
         }
     });
 
-    document.addEventListener('keydown', (event) => {
-        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-            event.preventDefault();
-            searchInput?.focus();
-        }
+    modeBtn?.addEventListener('click', () => {
+        const idx = MODES.indexOf(tipoInput.value);
+        applyMode(MODES[(idx + 1) % MODES.length]);
     });
 
-    // Alternar Balcão / Delivery
-    modeBtn?.addEventListener('click', () => {
-        const nextDelivery = tipoInput.value !== 'delivery';
-        tipoInput.value = nextDelivery ? 'delivery' : 'balcao';
-        modeLabel.textContent = nextDelivery ? 'Delivery' : 'Balcão';
-        modeBtn.classList.toggle('active', nextDelivery);
-        deliveryBox.style.display = nextDelivery ? 'grid' : 'none';
-        taxaRow.style.display = nextDelivery ? 'flex' : 'none';
-        enderecoInput.required = nextDelivery;
-        finalizarCheck.checked = !nextDelivery;
-        renderCart();
+    document.getElementById('pos-btn-comandas')?.addEventListener('click', openComandasModal);
+    document.getElementById('pos-btn-shortcuts')?.addEventListener('click', openShortcutsModal);
+    document.getElementById('pos-detach-comanda')?.addEventListener('click', () => {
+        pedidoExistenteInput.value = '';
+        activeComandaBanner.style.display = 'none';
+        applyMode('balcao');
     });
 
     clienteSelect?.addEventListener('change', () => {
@@ -528,7 +721,6 @@ $categoriasLista = array_keys($categorias);
     taxaInput?.addEventListener('input', renderCart);
     descontoInput?.addEventListener('input', renderCart);
 
-    // Ações rápidas
     document.getElementById('pos-quick-sku')?.addEventListener('click', () => searchInput?.focus());
     document.getElementById('pos-quick-discount')?.addEventListener('click', () => {
         discountBox.style.display = discountBox.style.display === 'none' ? 'block' : 'none';
@@ -539,7 +731,6 @@ $categoriasLista = array_keys($categorias);
         if (noteBox.style.display === 'block') obsInput?.focus();
     });
 
-    // Formas de pagamento
     payButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
             payButtons.forEach((b) => b.classList.remove('active'));
@@ -548,31 +739,26 @@ $categoriasLista = array_keys($categorias);
         });
     });
 
-    // Limpar carrinho
-    document.getElementById('pos-clear-cart')?.addEventListener('click', () => {
-        if (cart.size > 0 && confirm('Limpar todos os itens da venda atual?')) {
-            cart.clear();
-            renderCart();
-        }
-    });
+    document.getElementById('pos-clear-cart')?.addEventListener('click', clearCartWithModal);
 
-    // Pausar / Retomar venda (localStorage)
+    // Pausar / Retomar venda
     const refreshHoldLabel = () => {
         const hasHeld = Boolean(localStorage.getItem(HOLD_KEY));
-        holdLabel.textContent = hasHeld ? 'Retomar Venda' : 'Pausar Venda';
+        holdLabel.textContent = hasHeld ? 'Retomar' : 'Pausar';
         holdBtn.classList.toggle('active', hasHeld);
     };
     refreshHoldLabel();
 
-    holdBtn?.addEventListener('click', () => {
+    function toggleHoldSale() {
         const saved = localStorage.getItem(HOLD_KEY);
         if (saved && cart.size === 0) {
             try {
                 const items = JSON.parse(saved);
-                items.forEach((it) => cart.set(it.id, it));
+                items.forEach((it) => cart.set(seqKey++, it));
                 localStorage.removeItem(HOLD_KEY);
                 renderCart();
                 refreshHoldLabel();
+                window.GeinToast?.show('Venda pausada retomada!');
             } catch (_) {}
             return;
         }
@@ -581,10 +767,14 @@ $categoriasLista = array_keys($categorias);
             cart.clear();
             renderCart();
             refreshHoldLabel();
+            window.GeinToast?.show('Venda pausada com sucesso!');
+        } else {
+            window.GeinToast?.show('Adicione itens antes de pausar a venda.');
         }
-    });
+    }
+    holdBtn?.addEventListener('click', toggleHoldSale);
 
-    // Tela cheia nativa
+    // Tela cheia
     document.getElementById('pos-btn-fullscreen')?.addEventListener('click', () => {
         const shell = document.getElementById('pos-shell');
         if (!document.fullscreenElement) {
@@ -594,11 +784,43 @@ $categoriasLista = array_keys($categorias);
         }
     });
 
-    // Se veio com ?modo=delivery, ja ativa o modo Delivery automaticamente
-    if (new URLSearchParams(window.location.search).get('modo') === 'delivery') {
-        modeBtn?.click();
-    }
+    // Atalhos de teclado globais do POS
+    document.addEventListener('keydown', (event) => {
+        const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName || '');
 
-    renderCart();
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+            event.preventDefault();
+            searchInput?.focus();
+            return;
+        }
+        if (event.key === 'F2') { event.preventDefault(); searchInput?.focus(); return; }
+        if (event.key === 'F4') { event.preventDefault(); modeBtn?.click(); return; }
+        if (event.key === 'F6') { event.preventDefault(); document.getElementById('pos-quick-discount')?.click(); return; }
+        if (event.key === 'F7') { event.preventDefault(); document.getElementById('pos-quick-note')?.click(); return; }
+        if (event.key === 'F8') { event.preventDefault(); toggleHoldSale(); return; }
+        if (event.key === 'F9') {
+            event.preventDefault();
+            if (!submitBtn.disabled) document.getElementById('pos-checkout-form')?.requestSubmit();
+            return;
+        }
+        if (event.key === 'F10') { event.preventDefault(); openComandasModal(); return; }
+
+        if (!isTyping && event.shiftKey) {
+            const k = event.key.toLowerCase();
+            if (k === 'l') { event.preventDefault(); clearCartWithModal(); return; }
+            if (['1', '2', '3', '4'].includes(event.key)) {
+                event.preventDefault();
+                const payOrder = ['dinheiro', 'cartao_debito', 'cartao_credito', 'pix'];
+                const target = payButtons.find((b) => b.dataset.pay === payOrder[Number(event.key) - 1]);
+                target?.click();
+            }
+        }
+    });
+
+    if (new URLSearchParams(window.location.search).get('modo') === 'delivery') {
+        applyMode('delivery');
+    } else {
+        applyMode('balcao');
+    }
 })();
 </script>

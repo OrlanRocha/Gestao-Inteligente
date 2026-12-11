@@ -29,9 +29,11 @@ return static function (Router $router): void {
     $router->add('GET', '/dashboard', 'DashboardController@index', auth: true);
     $router->add('GET', '/painel', 'DashboardController@index', auth: true);
 
-    // POS (Ponto de Venda) e Delivery (protegido — /pos principal + /pdv alias)
+    // POS (Ponto de Venda), Comandas/Mesas e KDS (protegido — /pos principal + /pdv alias)
     $router->add('GET', '/pos', 'PdvController@index', auth: true);
     $router->add('POST', '/pos', 'PdvController@store', auth: true);
+    $router->add('GET', '/pos/comandas', 'PdvController@comandas', auth: true);
+    $router->add('POST', '/pos/{id}/itens', 'PdvController@adicionarItens', auth: true);
     $router->add('PUT', '/pos/{id}/status', 'PdvController@updateStatus', auth: true);
     $router->add('POST', '/pos/{id}/status', 'PdvController@updateStatus', auth: true);
 
@@ -39,6 +41,11 @@ return static function (Router $router): void {
     $router->add('POST', '/pdv', 'PdvController@store', auth: true);
     $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
     $router->add('POST', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true);
+
+    // KDS — Monitor de Cozinha (protegido)
+    $router->add('GET', '/kds', 'KdsController@index', auth: true);
+    $router->add('PUT', '/kds/{id}/status', 'KdsController@updateStatus', auth: true);
+    $router->add('POST', '/kds/{id}/status', 'KdsController@updateStatus', auth: true);
 
     // Delivery Kanban (protegido)
     $router->add('GET', '/delivery', 'DeliveryController@index', auth: true);

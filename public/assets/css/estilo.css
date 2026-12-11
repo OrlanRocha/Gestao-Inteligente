@@ -39,7 +39,9 @@
 
 @font-face {
     font-family: Sensei;
-    src: url(./font/Sensei-Medium.otf);
+    src: url(./font/Sensei-Medium.otf) format('opentype'),
+         url(./font/Sensei-Medium.ttf) format('truetype');
+    font-display: swap;
 }
 
 .p {

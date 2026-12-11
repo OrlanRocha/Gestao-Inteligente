@@ -88,6 +88,11 @@ return static function (Router $router): void {
     $router->add('PUT', '/usuarios/{id}', 'UserController@update', auth: true);
     $router->add('DELETE', '/usuarios/{id}', 'UserController@destroy', auth: true);
 
+    // Configurações da Página Inicial (protegido)
+    $router->add('GET', '/configuracoes', 'ConfiguracaoController@index', auth: true);
+    $router->add('POST', '/configuracoes', 'ConfiguracaoController@update', auth: true);
+    $router->add('POST', '/configuracoes/restaurar', 'ConfiguracaoController@reset', auth: true);
+
     $router->add('GET', '/users', 'UserController@index', auth: true);
     $router->add('POST', '/users', 'UserController@store', auth: true);
     $router->add('GET', '/users/{id}', 'UserController@show', auth: true);

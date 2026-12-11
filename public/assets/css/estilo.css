@@ -2004,3 +2004,105 @@ footer {
     padding: 0.1rem 0.45rem;
     border-radius: 4px;
 }
+
+/* Switches ON/OFF e cards de imagem nas Configuracoes (CSS 100% puro) */
+.cfg-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 0.75rem;
+}
+
+.cfg-toggle-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 0.75rem 0.9rem;
+    cursor: pointer;
+}
+
+.cfg-toggle-item:hover {
+    border-color: var(--gein-green);
+    background: #f0fdf9;
+}
+
+.gein-switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 26px;
+    flex-shrink: 0;
+}
+
+.gein-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.gein-switch-slider {
+    position: absolute;
+    inset: 0;
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+.gein-switch-slider::before {
+    content: "";
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    left: 3px;
+    top: 3px;
+    background: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 0.2s ease;
+}
+
+.gein-switch input:checked + .gein-switch-slider {
+    background: var(--gein-green);
+}
+
+.gein-switch input:checked + .gein-switch-slider::before {
+    transform: translateX(20px);
+}
+
+.cfg-img-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1rem;
+}
+
+.cfg-img-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+
+.cfg-img-preview {
+    height: 110px;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    padding: 0.4rem;
+}
+
+.cfg-img-preview img {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+}

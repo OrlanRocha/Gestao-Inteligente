@@ -35,6 +35,7 @@
             <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
             <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas</li></a>
             <a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Usuários</li></a>
+            <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Configurações</li></a>
             <a href="/logout"><li class="btn-nav at_vermelho">Deslogar</li></a>
         </ul>
     </div>
@@ -159,6 +160,12 @@
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/planos' ? 'ativo' : ''; ?>">
                                 <span class="icon-menu"><?= Icon::svg('tags'); ?><span class="tooltiptext">Planos</span></span>
                                 <p class="txt-menu">Planos</p>
+                            </div>
+                        </a>
+                        <a href="/configuracoes" title="Configurações da Home">
+                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">
+                                <span class="icon-menu"><?= Icon::svg('settings'); ?><span class="tooltiptext">Configurações</span></span>
+                                <p class="txt-menu">Configurações</p>
                             </div>
                         </a>
                     </div>

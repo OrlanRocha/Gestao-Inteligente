@@ -57,6 +57,9 @@
 
                 <div class="header-right">
                     <input type="search" name="busca" class="input-s-nav" id="busca" placeholder="Pesquisar na página..." autocomplete="off">
+                    <button type="button" class="btn-nav p-3" id="btn-global-a11y" title="Acessibilidade, Atalhos e Comandos (Alt+A)" aria-label="Acessibilidade e Atalhos">
+                        <?= Icon::svg('keyboard'); ?>
+                    </button>
                     <?php if (!empty($authUser)): ?>
                         <span class="dropdown">
                             <span class="btn-nav p-3 r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>

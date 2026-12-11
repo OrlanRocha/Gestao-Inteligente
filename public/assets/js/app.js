@@ -198,4 +198,175 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typeof onOpen === 'function') onOpen(modalBody, modalFoot, closeGlobalModal);
         }
     };
+
+    // 10. Acessibilidade + Central de Atalhos, Comandos e Funcoes (Alt+A ou botao Atalhos)
+    const A11Y_KEY = 'gein_a11y_prefs';
+    const defaultA11y = { font: 'normal', contrast: false, reducedMotion: false, focusRing: false };
+
+    function loadA11y() {
+        try {
+            return Object.assign({}, defaultA11y, JSON.parse(localStorage.getItem(A11Y_KEY) || '{}'));
+        } catch (_) {
+            return Object.assign({}, defaultA11y);
+        }
+    }
+
+    function applyA11y(prefs) {
+        document.documentElement.classList.remove('gein-font-lg', 'gein-font-xl');
+        if (prefs.font === 'lg') document.documentElement.classList.add('gein-font-lg');
+        if (prefs.font === 'xl') document.documentElement.classList.add('gein-font-xl');
+        document.body.classList.toggle('gein-a11y-contrast', Boolean(prefs.contrast));
+        document.body.classList.toggle('gein-a11y-reduced-motion', Boolean(prefs.reducedMotion));
+        document.body.classList.toggle('gein-a11y-focus-ring', Boolean(prefs.focusRing));
+        localStorage.setItem(A11Y_KEY, JSON.stringify(prefs));
+    }
+
+    applyA11y(loadA11y());
+
+    window.GeinAccessibility = {
+        open(extraCommands = []) {
+            const prefs = loadA11y();
+            const globalCommands = [
+                { key: 'Alt + A', name: 'Acessibilidade e Atalhos', desc: 'Abre este painel de acessibilidade, comandos e funções', run: () => {} },
+                { key: 'Alt + 1', name: 'Ir para Dashboard', desc: 'Abre o resumo operacional com métricas do dia', run: () => { window.location.href = '/dashboard'; } },
+                { key: 'Alt + 2', name: 'Ir para POS', desc: 'Abre o ponto de venda rápido com teclado e comandas', run: () => { window.location.href = '/pos'; } },
+                { key: 'Alt + 3', name: 'Ir para Delivery', desc: 'Abre o quadro Kanban de entregas e motoboys', run: () => { window.location.href = '/delivery'; } },
+                { key: 'Alt + 4', name: 'Ir para KDS', desc: 'Abre o monitor da cozinha com fila de preparo', run: () => { window.location.href = '/kds'; } },
+                { key: 'Alt + 5', name: 'Ir para Estoque', desc: 'Abre o controle de produtos e movimentações', run: () => { window.location.href = '/estoque'; } },
+                { key: 'Esc', name: 'Fechar Modal / Gaveta', desc: 'Fecha qualquer janela modal ou painel lateral aberto', run: () => window.GeinModal.close() },
+            ];
+
+            const renderCmdRows = (list, prefix) => list.map((cmd, idx) => `
+                <div class="a11y-cmd-row">
+                    <div><span class="pos-shortcut-key">${cmd.key}</span></div>
+                    <div class="a11y-cmd-info">
+                        <strong>${cmd.name}</strong>
+                        <small>${cmd.desc}</small>
+                    </div>
+                    ${typeof cmd.run === 'function' ? `<button type="button" class="gein-btn sm" data-exec="${prefix}-${idx}">Executar</button>` : ''}
+                </div>
+            `).join('');
+
+            const posSectionHtml = extraCommands.length > 0 ? `
+                <div class="a11y-section">
+                    <h4>Comandos e Funções do POS (Atalhos Rápidos)</h4>
+                    <div class="a11y-cmd-list">${renderCmdRows(extraCommands, 'pos')}</div>
+                </div>
+            ` : '';
+
+            window.GeinModal.custom({
+                title: 'Acessibilidade, Atalhos, Comandos e Funções',
+                large: true,
+                html: `
+                    <div class="a11y-section">
+                        <h4>Opções de Acessibilidade</h4>
+                        <div class="gein-fields two" style="margin-bottom:0.75rem;">
+                            <div>
+                                <label style="font-size:0.82rem; font-weight:600; display:block; margin-bottom:0.3rem;">Tamanho da fonte</label>
+                                <div class="gein-inline">
+                                    <button type="button" class="pos-cat-btn ${prefs.font === 'normal' ? 'active' : ''}" data-font="normal">Normal</button>
+                                    <button type="button" class="pos-cat-btn ${prefs.font === 'lg' ? 'active' : ''}" data-font="lg">Grande</button>
+                                    <button type="button" class="pos-cat-btn ${prefs.font === 'xl' ? 'active' : ''}" data-font="xl">Extra</button>
+                                </div>
+                            </div>
+                            <div style="display:flex; flex-direction:column; gap:0.45rem;">
+                                <label class="cfg-toggle-item" style="padding:0.45rem 0.7rem; margin:0;">
+                                    <span style="font-size:0.84rem; font-weight:600;">Alto contraste</span>
+                                    <span class="gein-switch"><input type="checkbox" id="a11y-contrast" ${prefs.contrast ? 'checked' : ''}><span class="gein-switch-slider"></span></span>
+                                </label>
+                                <label class="cfg-toggle-item" style="padding:0.45rem 0.7rem; margin:0;">
+                                    <span style="font-size:0.84rem; font-weight:600;">Reduzir animações</span>
+                                    <span class="gein-switch"><input type="checkbox" id="a11y-motion" ${prefs.reducedMotion ? 'checked' : ''}><span class="gein-switch-slider"></span></span>
+                                </label>
+                                <label class="cfg-toggle-item" style="padding:0.45rem 0.7rem; margin:0;">
+                                    <span style="font-size:0.84rem; font-weight:600;">Realçar foco do teclado (Tab)</span>
+                                    <span class="gein-switch"><input type="checkbox" id="a11y-focus" ${prefs.focusRing ? 'checked' : ''}><span class="gein-switch-slider"></span></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${posSectionHtml}
+
+                    <div class="a11y-section" style="margin-bottom:0;">
+                        <h4>Navegação Rápida do Sistema</h4>
+                        <div class="a11y-cmd-list">${renderCmdRows(globalCommands, 'glb')}</div>
+                    </div>
+                `,
+                footerHtml: `
+                    <button type="button" class="gein-btn secondary" id="a11y-reset-btn">Restaurar Acessibilidade</button>
+                    <button type="button" class="gein-btn" id="gm-close-btn">Fechar</button>
+                `,
+                onOpen(body, foot, close) {
+                    const current = loadA11y();
+                    body.querySelectorAll('[data-font]').forEach((btn) => {
+                        btn.addEventListener('click', () => {
+                            current.font = btn.dataset.font;
+                            applyA11y(current);
+                            body.querySelectorAll('[data-font]').forEach((b) => b.classList.remove('active'));
+                            btn.classList.add('active');
+                            window.GeinToast?.show('Tamanho da fonte atualizado!');
+                        });
+                    });
+                    body.querySelector('#a11y-contrast')?.addEventListener('change', (e) => {
+                        current.contrast = e.target.checked;
+                        applyA11y(current);
+                    });
+                    body.querySelector('#a11y-motion')?.addEventListener('change', (e) => {
+                        current.reducedMotion = e.target.checked;
+                        applyA11y(current);
+                    });
+                    body.querySelector('#a11y-focus')?.addEventListener('change', (e) => {
+                        current.focusRing = e.target.checked;
+                        applyA11y(current);
+                    });
+
+                    foot.querySelector('#a11y-reset-btn')?.addEventListener('click', () => {
+                        applyA11y(Object.assign({}, defaultA11y));
+                        close();
+                        window.GeinToast?.show('Acessibilidade restaurada para o padrão!');
+                    });
+
+                    extraCommands.forEach((cmd, idx) => {
+                        body.querySelector(`[data-exec="pos-${idx}"]`)?.addEventListener('click', () => {
+                            close();
+                            cmd.run();
+                        });
+                    });
+                    globalCommands.forEach((cmd, idx) => {
+                        body.querySelector(`[data-exec="glb-${idx}"]`)?.addEventListener('click', () => {
+                            close();
+                            cmd.run();
+                        });
+                    });
+                }
+            });
+        }
+    };
+
+    // Botao global de Acessibilidade e Atalhos no topo + atalhos globais Alt+A / Alt+1..5
+    document.getElementById('btn-global-a11y')?.addEventListener('click', () => {
+        if (typeof window.openPosShortcuts === 'function') {
+            window.openPosShortcuts();
+        } else {
+            window.GeinAccessibility.open();
+        }
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (!event.altKey) return;
+        const k = event.key.toLowerCase();
+        if (k === 'a') {
+            event.preventDefault();
+            if (typeof window.openPosShortcuts === 'function') {
+                window.openPosShortcuts();
+            } else {
+                window.GeinAccessibility.open();
+            }
+        } else if (k === '1') { event.preventDefault(); window.location.href = '/dashboard'; }
+        else if (k === '2') { event.preventDefault(); window.location.href = '/pos'; }
+        else if (k === '3') { event.preventDefault(); window.location.href = '/delivery'; }
+        else if (k === '4') { event.preventDefault(); window.location.href = '/kds'; }
+        else if (k === '5') { event.preventDefault(); window.location.href = '/estoque'; }
+    });
 });

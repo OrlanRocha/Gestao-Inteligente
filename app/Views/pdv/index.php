@@ -648,27 +648,23 @@ $categoriasLista = array_keys($categorias);
     }
 
     function openShortcutsModal() {
-        window.GeinModal.custom({
-            title: 'Atalhos de Teclado do POS',
-            large: true,
-            html: `
-                <div class="pos-shortcut-grid">
-                    <div class="pos-shortcut-row"><span>Buscar produto / SKU</span><span class="pos-shortcut-key">F2 / Ctrl+K</span></div>
-                    <div class="pos-shortcut-row"><span>Alternar Balcão / Mesa / Delivery</span><span class="pos-shortcut-key">F4</span></div>
-                    <div class="pos-shortcut-row"><span>Aplicar Desconto</span><span class="pos-shortcut-key">F6</span></div>
-                    <div class="pos-shortcut-row"><span>Adicionar Observação</span><span class="pos-shortcut-key">F7</span></div>
-                    <div class="pos-shortcut-row"><span>Pausar / Retomar Venda</span><span class="pos-shortcut-key">F8</span></div>
-                    <div class="pos-shortcut-row"><span>Finalizar / Enviar KDS</span><span class="pos-shortcut-key">F9</span></div>
-                    <div class="pos-shortcut-row"><span>Puxar Comandas / Mesas</span><span class="pos-shortcut-key">F10</span></div>
-                    <div class="pos-shortcut-row"><span>Limpar Venda (Modal)</span><span class="pos-shortcut-key">Shift + L</span></div>
-                    <div class="pos-shortcut-row"><span>Pagamento Dinheiro</span><span class="pos-shortcut-key">Shift + 1</span></div>
-                    <div class="pos-shortcut-row"><span>Pagamento Débito</span><span class="pos-shortcut-key">Shift + 2</span></div>
-                    <div class="pos-shortcut-row"><span>Pagamento Crédito</span><span class="pos-shortcut-key">Shift + 3</span></div>
-                    <div class="pos-shortcut-row"><span>Pagamento PIX</span><span class="pos-shortcut-key">Shift + 4</span></div>
-                </div>
-            `
-        });
+        const posCommands = [
+            { key: 'F2 / Ctrl+K', name: 'Buscar Produto / Ler SKU', desc: 'Foca a busca de produtos; pressione Enter para adicionar direto', run: () => searchInput?.focus() },
+            { key: 'F4', name: 'Alternar Modalidade', desc: 'Alterna entre Balcão, Mesa / Comanda e Delivery', run: () => modeBtn?.click() },
+            { key: 'F6', name: 'Aplicar Desconto', desc: 'Abre o campo de desconto em reais na venda atual', run: () => document.getElementById('pos-quick-discount')?.click() },
+            { key: 'F7', name: 'Adicionar Observação', desc: 'Abre o campo de observação geral do pedido', run: () => document.getElementById('pos-quick-note')?.click() },
+            { key: 'F8', name: 'Pausar / Retomar Venda', desc: 'Salva o carrinho atual para atender outro cliente e retoma depois', run: () => toggleHoldSale() },
+            { key: 'F9', name: 'Finalizar / Enviar KDS', desc: 'Registra a venda, atualiza estoque e envia para o KDS se marcado', run: () => { if (!submitBtn.disabled) document.getElementById('pos-checkout-form')?.requestSubmit(); else window.GeinToast?.show('Adicione itens antes de finalizar.'); } },
+            { key: 'F10', name: 'Puxar Comandas / Mesas', desc: 'Lista mesas e comandas abertas para lançar acréscimos ou fechar conta', run: () => openComandasModal() },
+            { key: 'Shift + L', name: 'Limpar Carrinho', desc: 'Abre confirmação em modal para remover todos os itens da venda', run: () => clearCartWithModal() },
+            { key: 'Shift + 1', name: 'Pagamento Dinheiro', desc: 'Seleciona Dinheiro como forma de pagamento', run: () => payButtons.find((b) => b.dataset.pay === 'dinheiro')?.click() },
+            { key: 'Shift + 2', name: 'Pagamento Débito', desc: 'Seleciona Cartão de Débito como forma de pagamento', run: () => payButtons.find((b) => b.dataset.pay === 'cartao_debito')?.click() },
+            { key: 'Shift + 3', name: 'Pagamento Crédito', desc: 'Seleciona Cartão de Crédito como forma de pagamento', run: () => payButtons.find((b) => b.dataset.pay === 'cartao_credito')?.click() },
+            { key: 'Shift + 4', name: 'Pagamento PIX', desc: 'Seleciona PIX como forma de pagamento', run: () => payButtons.find((b) => b.dataset.pay === 'pix')?.click() },
+        ];
+        window.GeinAccessibility?.open(posCommands);
     }
+    window.openPosShortcuts = openShortcutsModal;
 
     // Eventos dos botões
     productCards.forEach((card) => card.addEventListener('click', () => addProduct(card)));

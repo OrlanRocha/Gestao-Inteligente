@@ -1,7 +1,8 @@
+<?php use App\Core\Icon; ?>
 <main class="main-planos">
     <div class="box-planos shadow p-l-5 p-r-5 p-b-5 p-t-2 w-default">
         <div class="p-8">
-            <a href="/"><i class="fas fa-arrow-left"></i> Voltar para página inicial</a>
+            <a href="/"><?= Icon::svg('arrow-left'); ?> Voltar para página inicial</a>
         </div>
         <div class="txt-center p-5">
             <div class="ideia-img">
@@ -30,7 +31,7 @@
                             <div class="b-line m-t-0 p-t-0" style="margin-bottom: 1rem;"></div>
                             <?php foreach (($plano['recursos'] ?? []) as $recurso): ?>
                                 <div class="grid-auto-100 p-b-2">
-                                    <i class="fas fa-check-square f-s-4 m-r-2 color-ft-vd"></i>
+                                    <?= Icon::svg('check-square', 'gein-ico color-ft-vd'); ?>
                                     <div><?= htmlspecialchars($recurso, ENT_QUOTES, 'UTF-8'); ?></div>
                                 </div>
                             <?php endforeach; ?>

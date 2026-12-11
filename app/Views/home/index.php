@@ -1,3 +1,4 @@
+<?php use App\Core\Icon; ?>
 <main class="txt-center">
     <div class="limite">
         <div class="b-line p-t-8 m-t-8">
@@ -11,21 +12,21 @@
                 </p>
                 <ol>
                     <li class="p p-5 p-l-6 color-bg-1 m-b-4 shadow spand-1 cursor">
-                        Estoque <i class="fas fa-chevron-down f-right m-t-3"></i>
+                        Estoque <?= Icon::svg('chevron-down', 'gein-ico f-right'); ?>
                     </li>
                     <div class="cont-spant-1 color-bg-1 colapse invisible p">
                         <br>Controle entradas, saídas, ajustes, alertas de estoque mínimo e histórico completo em tempo real.
                     </div>
 
                     <li class="p p-5 p-l-6 color-bg-1 m-b-4 shadow spand-2 cursor">
-                        Clientes &amp; vendas <i class="fas fa-chevron-down f-right m-t-3"></i>
+                        Clientes &amp; vendas <?= Icon::svg('chevron-down', 'gein-ico f-right'); ?>
                     </li>
                     <div class="cont-spant-2 color-bg-1 colapse invisible">
                         <br>Sistema ideal para mercearias, hortifrutis, padarias, restaurantes e comércios em geral, com PDV integrado e interface simples e precisa.
                     </div>
 
                     <li class="p p-5 p-l-6 color-bg-1 m-b-4 shadow spand-3 cursor">
-                        Delivery e entregadores <i class="fas fa-chevron-down f-right m-t-3"></i>
+                        Delivery e entregadores <?= Icon::svg('chevron-down', 'gein-ico f-right'); ?>
                     </li>
                     <div class="cont-spant-3 color-bg-1 colapse invisible">
                         <br>Gerencie pedidos de balcão e delivery, controle status de entrega e acompanhe sua equipe com marcação de ponto.
@@ -170,7 +171,7 @@
                 <div class="grid-5-5">
                     <div>
                         <div class="grid-auto-100 p-4">
-                            <div class="circule-icon"><i class="fas fa-thumbtack cor-icon-1"></i></div>
+                            <div class="circule-icon"><?= Icon::svg('pin'); ?></div>
                             <div>
                                 <p class="p-3 f-s-5 color-f-3 f-w-6">Localização</p>
                                 <p class="p f-w-3 txt-left p-l-3">São Paulo - SP</p>
@@ -178,14 +179,14 @@
                             </div>
                         </div>
                         <div class="grid-auto-100 p-4">
-                            <div class="circule-icon"><i class="fas fa-envelope cor-icon-1"></i></div>
+                            <div class="circule-icon"><?= Icon::svg('envelope'); ?></div>
                             <div>
                                 <p class="p-3 f-s-5 color-f-3 f-w-6">E-mail</p>
                                 <p class="p f-w-3 txt-left p-l-3">contato@gestaointeligente.com.br</p>
                             </div>
                         </div>
                         <div class="grid-auto-100 p-4">
-                            <div class="circule-icon"><i class="fas fa-mobile-alt cor-icon-1"></i></div>
+                            <div class="circule-icon"><?= Icon::svg('mobile'); ?></div>
                             <div>
                                 <p class="p-3 f-s-5 color-f-3 f-w-6">Telefone</p>
                                 <p class="p f-w-3 txt-left p-l-3">(11) 3000-1010</p>

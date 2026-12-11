@@ -1,3 +1,4 @@
+<?php use App\Core\Icon; ?>
 <main class="main-login">
     <div class="login-box">
         <div class="grid-5-5 login-box-bs shadow bg-branco">
@@ -15,11 +16,11 @@
                         </div>
                     </div>
                     <div class="p-relative">
-                        <label for="email" class="login-label input-label"><i class="fas fa-envelope input-ico-login"></i></label>
+                        <label for="email" class="login-label input-label"><?= Icon::svg('envelope'); ?></label>
                         <input type="email" id="email" class="login-input" name="email" placeholder="Seu e-mail" required autocomplete="email">
                     </div>
                     <div class="p-relative">
-                        <label for="senha" class="login-label input-label"><i class="fas fa-key input-ico-login"></i></label>
+                        <label for="senha" class="login-label input-label"><?= Icon::svg('key'); ?></label>
                         <input type="password" id="senha" class="login-input" name="senha" placeholder="Sua senha" required autocomplete="current-password">
                     </div>
                     <div class="p-8">

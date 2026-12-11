@@ -1,19 +1,19 @@
-<?php  
-// error_reporting(0);
-// ini_set('display_errors', 0);
+<?php
+
+declare(strict_types=1);
+
+// Permite servir arquivos estáticos diretamente ao usar o servidor embutido do PHP (php -S)
+if (PHP_SAPI === 'cli-server') {
+    $urlPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+    if ($urlPath && $urlPath !== '/') {
+        $file = __DIR__ . $urlPath;
+        if (is_file($file) && !str_ends_with(strtolower($file), '.php')) {
+            return false;
+        }
+    }
+}
 
 error_reporting(E_ALL);
-ini_set('display_errors', 1);
-try{
-	if(!is_file(__DIR__.'/Sistema/Controle/index.php')) {
-    	throw new Exception('Erro ao inicializar o sistema contate o administrador. COD 001');
-  	}else{ require_once __DIR__.'/Sistema/Controle/index.php'; }
-}catch(Exception $e) {
-	header('Content-Type: application/json; charset=utf-8');
-	print_r(json_encode(array(
-		'Tipo' => 'Erro',
-		'Mensagem' => $e->getMessage()
-	)));
-}
-// var_dump($_SESSION);
-?>
+ini_set('display_errors', '0');
+
+require_once __DIR__ . '/app/bootstrap.php';

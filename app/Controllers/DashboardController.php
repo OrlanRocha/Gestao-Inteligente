@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\Controller;
+use App\Models\DashboardModel;
+use App\Models\EstoqueModel;
+use App\Models\PdvModel;
+use App\Models\PontoModel;
+
+class DashboardController extends Controller
+{
+    public function __construct(
+        private readonly DashboardModel $dashboard = new DashboardModel(),
+        private readonly EstoqueModel $estoque = new EstoqueModel(),
+        private readonly PontoModel $ponto = new PontoModel(),
+        private readonly PdvModel $pdv = new PdvModel()
+    ) {
+    }
+
+    public function index(): void
+    {
+        $data = [
+            'title' => 'Dashboard Operacional',
+            'metrics' => $this->dashboard->overview(),
+            'recentUsers' => $this->dashboard->latestUsers(5),
+            'recentClients' => $this->dashboard->latestClients(5),
+            'lowStock' => $this->dashboard->lowStockProducts(5),
+            'recentStock' => $this->estoque->movimentacoesRecentes(6),
+            'openShifts' => $this->ponto->abertos(),
+            'openOrders' => $this->pdv->vendasAbertas(5),
+        ];
+
+        if ($this->wantsJson()) {
+            $this->json(['data' => $data]);
+            return;
+        }
+
+        $this->render('dashboard/index', $data);
+    }
+}

@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-    <title><?= htmlspecialchars($title ?? 'Painel — Gestão Inteligente', ENT_QUOTES, 'UTF-8'); ?></title>
+    <title><?= htmlspecialchars($title ?? 'Painel de Controle — Gestão Inteligente', ENT_QUOTES, 'UTF-8'); ?></title>
     <link rel="shortcut icon" href="/assets/images/logo-icone.png" type="image/x-icon">
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
@@ -20,19 +20,20 @@
             : 'GE';
         $perfilUser = ucfirst((string) ($authUser['perfil'] ?? 'Operador'));
         $path = (string) ($currentPath ?? '/');
+        $breadcrumbTitle = (string) ($title ?? 'Dashboard');
     ?>
 
     <div class="nav-mobile">
         <ul class="nav">
             <a href="/"><li class="btn-nav">Início</li></a>
-            <a href="/dashboard"><li class="btn-nav">Dashboard</li></a>
-            <a href="/pdv"><li class="btn-nav">PDV / Delivery</li></a>
-            <a href="/estoque"><li class="btn-nav">Estoque</li></a>
-            <a href="/ponto"><li class="btn-nav">Marcação de Ponto</li></a>
-            <a href="/clientes"><li class="btn-nav">Clientes</li></a>
-            <a href="/assinaturas"><li class="btn-nav">Assinaturas</li></a>
-            <a href="/usuarios"><li class="btn-nav">Usuários</li></a>
-            <a href="/logout"><li class="btn-nav at_vermelho">Sair</li></a>
+            <a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a>
+            <a href="/pdv"><li class="btn-nav <?= $path === '/pdv' ? 'ativo' : ''; ?>">PDV / Delivery</li></a>
+            <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
+            <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
+            <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
+            <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas</li></a>
+            <a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Usuários</li></a>
+            <a href="/logout"><li class="btn-nav at_vermelho">Deslogar</li></a>
         </ul>
     </div>
 
@@ -45,28 +46,32 @@
                     </div>
                 </div>
                 <div class="logo m-r-2">
-                    <a href="/"><img src="/assets/images/icon.png" alt="GEIN"></a>
+                    <a href="/"><img src="/assets/images/icon.png" alt="Gestão Inteligente"></a>
                 </div>
                 <a href="/" title="Início"><span class="btn-nav p-3">Início</span></a>
-                <a href="/planos" title="Planos"><span class="btn-nav p-3">Planos</span></a>
-                <a href="/dashboard" title="Painel"><span class="btn-nav p-3">Painel</span></a>
-                <?php if (!empty($authUser)): ?>
-                    <span class="dropdown">
-                        <span class="btn-nav p-3 r-circle ativo"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
-                        <span class="drop_user d_hide txt-left">
-                            <a href="/dashboard" class="btn-nav ativo">Dashboard <?= Icon::svg('chart-line'); ?></a>
-                            <a href="/usuarios" class="btn-nav ativo">Usuários <?= Icon::svg('user-cog'); ?></a>
-                            <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
+                <a href="/planos" title="Meu Plano"><span class="btn-nav p-3">Meu Plano</span></a>
+                <a href="/dashboard" title="Painel"><span class="btn-nav p-3 ativo">Painel</span></a>
+
+                <div class="header-right">
+                    <input type="search" name="busca" class="input-s-nav" id="busca" placeholder="Pesquisar na página..." autocomplete="off">
+                    <?php if (!empty($authUser)): ?>
+                        <span class="dropdown">
+                            <span class="btn-nav p-3 r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="drop_user d_hide txt-left">
+                                <a href="/dashboard" class="btn-nav ativo">Dashboard <?= Icon::svg('chart-line'); ?></a>
+                                <a href="/usuarios" class="btn-nav ativo">Usuários <?= Icon::svg('user-cog'); ?></a>
+                                <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
+                            </span>
                         </span>
-                    </span>
-                <?php else: ?>
-                    <a href="/login" class="f-right"><span class="btn-nav p-3 ativo">Entrar</span></a>
-                <?php endif; ?>
+                    <?php else: ?>
+                        <a href="/login"><span class="btn-nav p-3 ativo">Entrar</span></a>
+                    <?php endif; ?>
+                </div>
             </nav>
         </header>
 
         <main class="p-4 m-b-1" style="flex: 1;">
-            <div class="grid-panel">
+            <div class="g-p grid-panel">
                 <div class="sbar-1">
                     <div class="color-bg-1 card sidebar-min">
                         <div class="txt-center sideDados">
@@ -85,7 +90,7 @@
                                         <span class="p f-s-4 f-w-6"><?= htmlspecialchars($primeiroNome, ENT_QUOTES, 'UTF-8'); ?></span>
                                     </div>
                                 </div>
-                                <div class="card-status p-3 defaul-color-bg-2 txt-left">
+                                <div class="card-status p-3 defaul-color-bg-2 txt-left" style="border-radius: 8px;">
                                     <p class="p f-s-2">Cargo:</p>
                                     <p class="p f-w-6"><?= htmlspecialchars($perfilUser, ENT_QUOTES, 'UTF-8'); ?></p>
                                     <p class="p m-t-2 f-s-2">Sistema:</p>
@@ -96,49 +101,49 @@
 
                         <a href="/dashboard" title="Dashboard">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('chart-line'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Dashboard</span></span>
                                 <p class="txt-menu">Dashboard</p>
                             </div>
                         </a>
                         <a href="/pdv" title="PDV / Delivery">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/pdv' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('cash-register'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">PDV / Delivery</span></span>
                                 <p class="txt-menu">PDV / Delivery</p>
                             </div>
                         </a>
                         <a href="/estoque" title="Estoque">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/estoque' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('boxes'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('boxes'); ?><span class="tooltiptext">Estoque</span></span>
                                 <p class="txt-menu">Estoque</p>
                             </div>
                         </a>
                         <a href="/ponto" title="Marcação de Ponto">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/ponto' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('clock'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('clock'); ?><span class="tooltiptext">Marcação de Ponto</span></span>
                                 <p class="txt-menu">Marcação de Ponto</p>
                             </div>
                         </a>
                         <a href="/clientes" title="Clientes">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/clientes' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('user-friends'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('user-friends'); ?><span class="tooltiptext">Clientes</span></span>
                                 <p class="txt-menu">Clientes</p>
                             </div>
                         </a>
                         <a href="/assinaturas" title="Assinaturas">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('file-signature'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('file-signature'); ?><span class="tooltiptext">Assinaturas</span></span>
                                 <p class="txt-menu">Assinaturas</p>
                             </div>
                         </a>
                         <a href="/usuarios" title="Usuários">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('users'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Usuários</span></span>
                                 <p class="txt-menu">Usuários</p>
                             </div>
                         </a>
                         <a href="/planos" title="Planos">
                             <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/planos' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('tags'); ?></span>
+                                <span class="icon-menu"><?= Icon::svg('tags'); ?><span class="tooltiptext">Planos</span></span>
                                 <p class="txt-menu">Planos</p>
                             </div>
                         </a>
@@ -146,23 +151,37 @@
                 </div>
 
                 <div class="gein-panel-content">
-                    <?php if (!empty($flash) && !empty($flash['message'])): ?>
-                        <div class="gein-flash <?= htmlspecialchars($flash['type'] ?? 'success', ENT_QUOTES, 'UTF-8'); ?>">
-                            <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8'); ?>
+                    <div class="card p-4">
+                        <div class="grid-sidebar">
+                            <div class="bar_ defaul-color-bg-1" title="Recolher / Expandir menu">
+                                <label class="unselect cursor">&#9776;</label>
+                            </div>
+                            <div class="gein-breadcrumb defaul-color-bg-1">
+                                <span>Sistema / <?= htmlspecialchars($breadcrumbTitle, ENT_QUOTES, 'UTF-8'); ?></span>
+                                <span class="f-s-3 color-f-1">Hora atual: <strong id="hora" style="color: inherit;">--:--:--</strong></span>
+                            </div>
                         </div>
-                    <?php endif; ?>
 
-                    <?= $content ?? '' ?>
+                        <?php if (!empty($flash) && !empty($flash['message'])): ?>
+                            <div class="gein-flash <?= htmlspecialchars($flash['type'] ?? 'success', ENT_QUOTES, 'UTF-8'); ?>">
+                                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8'); ?>
+                            </div>
+                        <?php endif; ?>
+
+                        <?= $content ?? '' ?>
+                    </div>
                 </div>
             </div>
         </main>
 
+        <button type="button" class="btn btn-top" title="Voltar ao topo">&#8593;</button>
+
         <footer class="p-2">
             <nav class="p-4 txt-center" style="display:block;">
-                <div style="max-width: 56px; margin: 0 auto 0.35rem auto;">
+                <div style="max-width: 64px; margin: 0 auto 0.35rem auto;">
                     <img src="/assets/images/icon.png" alt="Gestão Inteligente">
                 </div>
-                <p class="color-f-1" style="margin: 0;">&copy; Copyright <?= date('Y'); ?> &middot; Gestão Inteligente (GEIN)</p>
+                <p class="color-f-1" style="margin: 0;">&copy; Copyright <?= date('Y'); ?> &middot; Painel de Controle by <i>Orlan Rocha</i></p>
             </nav>
         </footer>
     </div>

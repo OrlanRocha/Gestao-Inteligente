@@ -1,49 +1,69 @@
-﻿<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
-    <div>
-        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Dashboard Operacional', ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="gein-muted" style="margin:0;">VisÃ£o consolidada do negÃ³cio em tempo real.</p>
+﻿<?php use App\Core\Icon; ?>
+<section class="grid-5" style="margin-bottom: 1.25rem;">
+    <div class="card-s card-status cor-azul">
+        <h4 class="color-ft-1">Clientes cadastrados</h4>
+        <div class="status-row">
+            <?= Icon::svg('user-friends'); ?>
+            <h1><?= (int) ($metrics['clientes'] ?? 0); ?></h1>
+        </div>
     </div>
-    <div class="gein-inline">
-        <a class="gein-btn" href="/pdv">Novo Pedido PDV</a>
-        <a class="gein-btn secondary" href="/estoque">Gerenciar Estoque</a>
-        <a class="gein-btn secondary" href="/ponto">Bater Ponto</a>
+    <div class="card-s card-status cor-vermelho">
+        <h4 class="color-ft-1">Faturamento hoje</h4>
+        <div class="status-row">
+            <?= Icon::svg('cash-register'); ?>
+            <h1>R$ <?= number_format((float) ($metrics['faturamentoDia'] ?? 0), 2, ',', '.'); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-verde">
+        <h4 class="color-ft-1">Produtos no estoque</h4>
+        <div class="status-row">
+            <?= Icon::svg('boxes'); ?>
+            <h1><?= (int) ($metrics['produtos'] ?? 0); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-amarelo">
+        <h4 class="color-ft-1">Estoque baixo</h4>
+        <div class="status-row">
+            <?= Icon::svg('tags'); ?>
+            <h1><?= (int) ($metrics['estoqueBaixo'] ?? 0); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-laranja">
+        <h4 class="color-ft-1">Pedidos em aberto</h4>
+        <div class="status-row">
+            <?= Icon::svg('chart-line'); ?>
+            <h1><?= (int) ($metrics['pedidosAbertos'] ?? 0); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-verde">
+        <h4 class="color-ft-1">Assinaturas ativas</h4>
+        <div class="status-row">
+            <?= Icon::svg('file-signature'); ?>
+            <h1><?= (int) ($metrics['assinaturasAtivas'] ?? 0); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-azul">
+        <h4 class="color-ft-1">Equipe ativa</h4>
+        <div class="status-row">
+            <?= Icon::svg('users'); ?>
+            <h1><?= (int) ($metrics['usuarios'] ?? 0); ?></h1>
+        </div>
+    </div>
+    <div class="card-s card-status cor-amarelo">
+        <h4 class="color-ft-1">Turnos abertos</h4>
+        <div class="status-row">
+            <?= Icon::svg('clock'); ?>
+            <h1><?= count($openShifts ?? []); ?></h1>
+        </div>
     </div>
 </section>
 
-<section class="gein-metrics">
-    <div class="gein-metric">
-        <h3>Faturamento Hoje</h3>
-        <strong>R$ <?= number_format((float) ($metrics['faturamentoDia'] ?? 0), 2, ',', '.'); ?></strong>
-        <span class="gein-badge success">PDV + Delivery</span>
-    </div>
-    <div class="gein-metric">
-        <h3>Pedidos Abertos</h3>
-        <strong><?= (int) ($metrics['pedidosAbertos'] ?? 0); ?></strong>
-        <span class="gein-badge warning">Em atendimento</span>
-    </div>
-    <div class="gein-metric">
-        <h3>Produtos no Estoque</h3>
-        <strong><?= (int) ($metrics['produtos'] ?? 0); ?></strong>
-        <span class="gein-badge <?= ((int) ($metrics['estoqueBaixo'] ?? 0)) > 0 ? 'danger' : 'info'; ?>">
-            <?= (int) ($metrics['estoqueBaixo'] ?? 0); ?> abaixo do mÃ­nimo
-        </span>
-    </div>
-    <div class="gein-metric">
-        <h3>Clientes Ativos</h3>
-        <strong><?= (int) ($metrics['clientes'] ?? 0); ?></strong>
-        <span class="gein-badge info">Carteira ativa</span>
-    </div>
-    <div class="gein-metric">
-        <h3>Assinaturas Ativas</h3>
-        <strong><?= (int) ($metrics['assinaturasAtivas'] ?? 0); ?></strong>
-        <span class="gein-badge success">Planos vigentes</span>
-    </div>
-    <div class="gein-metric">
-        <h3>Equipe Ativa</h3>
-        <strong><?= (int) ($metrics['usuarios'] ?? 0); ?></strong>
-        <span class="gein-badge info"><?= count($openShifts ?? []); ?> em turno</span>
-    </div>
-</section>
+<div class="gein-inline" style="margin-bottom: 1.25rem;">
+    <a class="gein-btn" href="/pdv"><?= Icon::svg('cash-register'); ?> Novo Pedido PDV</a>
+    <a class="gein-btn secondary" href="/estoque"><?= Icon::svg('boxes'); ?> Gerenciar Estoque</a>
+    <a class="gein-btn secondary" href="/ponto"><?= Icon::svg('clock'); ?> Bater Ponto</a>
+    <a class="gein-btn secondary" href="/clientes"><?= Icon::svg('user-friends'); ?> Clientes</a>
+</div>
 
 <section class="gein-grid-two">
     <div class="gein-card">
@@ -75,12 +95,12 @@
     <div class="gein-card">
         <h3>Alertas de estoque baixo</h3>
         <?php if (empty($lowStock)): ?>
-            <p class="gein-muted">Todos os produtos estÃ£o acima do estoque mÃ­nimo.</p>
+            <p class="gein-muted">Todos os produtos estão acima do estoque mínimo.</p>
         <?php else: ?>
             <div class="gein-table-wrap">
                 <table class="gein-table">
                     <thead>
-                        <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>MÃ­nimo</th></tr>
+                        <tr><th>SKU</th><th>Produto</th><th>Saldo</th><th>Mínimo</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($lowStock as $item): ?>
@@ -105,7 +125,7 @@
             <div class="gein-table-wrap">
                 <table class="gein-table">
                     <thead>
-                        <tr><th>Colaborador</th><th>InÃ­cio</th><th>Decorrido</th></tr>
+                        <tr><th>Colaborador</th><th>Início</th><th>Decorrido</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($openShifts as $shift): ?>
@@ -122,9 +142,9 @@
     </div>
 
     <div class="gein-card">
-        <h3>Ãšltimas movimentaÃ§Ãµes de estoque</h3>
+        <h3>Últimas movimentações de estoque</h3>
         <?php if (empty($recentStock)): ?>
-            <p class="gein-muted">Nenhuma movimentaÃ§Ã£o registrada.</p>
+            <p class="gein-muted">Nenhuma movimentação registrada.</p>
         <?php else: ?>
             <div class="gein-table-wrap">
                 <table class="gein-table">
@@ -150,4 +170,3 @@
         <?php endif; ?>
     </div>
 </section>
-

@@ -19,9 +19,18 @@
 }
 
 @media (max-width: 800px) {
-    .grid-panel {
-        grid-template-columns: 68px minmax(0, 1fr);
+    .grid-panel,
+    .grid-panel-oculto {
+        grid-template-columns: 72px minmax(0, 1fr);
         gap: 0.75rem;
+    }
+
+    .bar_ {
+        display: none;
+    }
+
+    .grid-sidebar {
+        grid-template-columns: 1fr;
     }
 
     .sidebar-min {
@@ -36,6 +45,15 @@
     .sidebar-min .btn-default {
         justify-content: center;
         padding: 0.7rem 0.4rem;
+    }
+
+    .sidebar-min .btn-default:hover .tooltiptext {
+        visibility: visible;
+        opacity: 1;
+    }
+
+    .input-s-nav {
+        display: none;
     }
 
     .gein-card {
@@ -59,7 +77,8 @@
         text-align: center;
     }
 
-    .grid-panel {
+    .grid-panel,
+    .grid-panel-oculto {
         grid-template-columns: 1fr;
     }
 

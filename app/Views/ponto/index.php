@@ -1,6 +1,6 @@
-﻿<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'MarcaÃ§Ã£o de Ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Registre entradas e saÃ­das dos colaboradores com cÃ¡lculo automÃ¡tico de jornada.</p>
+<section class="gein-card">
+    <h2><?= htmlspecialchars($title ?? 'Marcação de Ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
+    <p class="gein-muted">Registre entradas e saídas dos colaboradores com cálculo automático de jornada.</p>
 </section>
 
 <section class="gein-card">
@@ -18,12 +18,12 @@
                 </select>
             </div>
             <div>
-                <label for="inicio">Data e hora de inÃ­cio</label>
+                <label for="inicio">Data e hora de início</label>
                 <input type="datetime-local" name="inicio" id="inicio" value="<?= date('Y-m-d\TH:i'); ?>" required>
             </div>
             <div>
-                <label for="observacao">ObservaÃ§Ã£o (opcional)</label>
-                <input type="text" name="observacao" id="observacao" placeholder="Ex.: Turno manhÃ£ / plantÃ£o">
+                <label for="observacao">Observação (opcional)</label>
+                <input type="text" name="observacao" id="observacao" placeholder="Ex.: Turno manhã / plantão">
             </div>
         </div>
         <div>
@@ -42,10 +42,10 @@
                 <thead>
                     <tr>
                         <th>Colaborador</th>
-                        <th>InÃ­cio</th>
+                        <th>Início</th>
                         <th>Tempo decorrido</th>
-                        <th>ObservaÃ§Ã£o</th>
-                        <th>AÃ§Ã£o</th>
+                        <th>Observação</th>
+                        <th>Ação</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,7 +73,7 @@
 </section>
 
 <section class="gein-card">
-    <h3>HistÃ³rico Completo de MarcaÃ§Ãµes</h3>
+    <h3>Histórico Completo de Marcações</h3>
     <?php if (empty($registros)): ?>
         <p class="gein-muted">Nenhum registro encontrado.</p>
     <?php else: ?>
@@ -83,9 +83,9 @@
                     <tr>
                         <th>#</th>
                         <th>Colaborador</th>
-                        <th>InÃ­cio</th>
+                        <th>Início</th>
                         <th>Fim</th>
-                        <th>DuraÃ§Ã£o</th>
+                        <th>Duração</th>
                         <th>Status</th>
                     </tr>
                 </thead>

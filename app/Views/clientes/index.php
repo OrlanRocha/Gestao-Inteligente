@@ -1,6 +1,7 @@
-﻿<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+<?php use App\Core\Icon; ?>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
-        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'GestÃ£o de Clientes', ENT_QUOTES, 'UTF-8'); ?></h2>
+        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Gestão de Clientes', ENT_QUOTES, 'UTF-8'); ?></h2>
         <p class="gein-muted" style="margin:0;">Cadastre e gerencie a carteira de clientes para vendas, delivery e assinaturas.</p>
     </div>
     <form method="get" action="/clientes" class="gein-inline">
@@ -17,12 +18,12 @@
     <form method="post" action="/clientes" class="gein-form">
         <div class="gein-fields three">
             <div>
-                <label for="razao_social">RazÃ£o Social / Nome</label>
+                <label for="razao_social">Razão Social / Nome</label>
                 <input type="text" id="razao_social" name="razao_social" required>
             </div>
             <div>
                 <label for="documento">CPF ou CNPJ</label>
-                <input type="text" id="documento" name="documento" placeholder="Somente nÃºmeros ou formatado" required>
+                <input type="text" id="documento" name="documento" placeholder="Somente números ou formatado" required>
             </div>
             <div>
                 <label for="email">E-mail</label>
@@ -35,8 +36,8 @@
                 <input type="text" id="telefone" name="telefone" placeholder="(11) 99999-9999">
             </div>
             <div>
-                <label for="endereco">EndereÃ§o completo</label>
-                <input type="text" id="endereco" name="endereco" placeholder="Rua, nÃºmero, bairro, cidade/UF">
+                <label for="endereco">Endereço completo</label>
+                <input type="text" id="endereco" name="endereco" placeholder="Rua, número, bairro, cidade/UF">
             </div>
         </div>
         <div>
@@ -54,11 +55,11 @@
             <table class="gein-table">
                 <thead>
                     <tr>
-                        <th>RazÃ£o Social / Nome</th>
+                        <th>Razão Social / Nome</th>
                         <th>Documento</th>
                         <th>Contato</th>
-                        <th>EndereÃ§o</th>
-                        <th>AÃ§Ãµes</th>
+                        <th>Endereço</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,8 +74,8 @@
                         <td><small><?= htmlspecialchars($cliente['endereco'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></small></td>
                         <td>
                             <div class="gein-inline">
-                                <details>
-                                    <summary>Editar</summary>
+                                <details class="gein-edit-details">
+                                    <summary class="gein-icon-btn edit" title="Editar cliente" aria-label="Editar cliente"><?= Icon::svg('pencil'); ?></summary>
                                     <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
                                         <input type="hidden" name="_method" value="PUT">
                                         <input type="text" name="razao_social" value="<?= htmlspecialchars($cliente['razao_social'], ENT_QUOTES, 'UTF-8'); ?>" required>
@@ -87,7 +88,7 @@
                                 </details>
                                 <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" onsubmit="return confirm('Excluir este cliente?');">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-btn sm danger">Excluir</button>
+                                    <button type="submit" class="gein-icon-btn delete" title="Excluir cliente" aria-label="Excluir cliente"><?= Icon::svg('trash'); ?></button>
                                 </form>
                             </div>
                         </td>

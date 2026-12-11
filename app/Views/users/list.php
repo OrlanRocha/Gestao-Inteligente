@@ -1,10 +1,11 @@
-﻿<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'GestÃ£o de UsuÃ¡rios', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Gerencie os acessos da equipe, perfis de permissÃ£o e status dos colaboradores.</p>
+<?php use App\Core\Icon; ?>
+<section class="gein-card">
+    <h2><?= htmlspecialchars($title ?? 'Gestão de Usuários', ENT_QUOTES, 'UTF-8'); ?></h2>
+    <p class="gein-muted">Gerencie os acessos da equipe, perfis de permissão e status dos colaboradores.</p>
 </section>
 
 <section class="gein-card">
-    <h3>Cadastrar Novo UsuÃ¡rio</h3>
+    <h3>Cadastrar Novo Usuário</h3>
     <form method="post" action="/usuarios" class="gein-form">
         <div class="gein-fields four">
             <div>
@@ -31,11 +32,11 @@
         </div>
         <div class="gein-fields two">
             <div>
-                <label for="senha">Senha inicial (mÃ­n. 6 caracteres)</label>
+                <label for="senha">Senha inicial (mín. 6 caracteres)</label>
                 <input type="password" id="senha" name="senha" minlength="6" required>
             </div>
             <div style="display:flex; align-items:flex-end;">
-                <button type="submit" class="gein-btn">Cadastrar UsuÃ¡rio</button>
+                <button type="submit" class="gein-btn">Cadastrar Usuário</button>
             </div>
         </div>
     </form>
@@ -44,7 +45,7 @@
 <section class="gein-card">
     <h3>Equipe Cadastrada (<?= count($users ?? []); ?>)</h3>
     <?php if (empty($users)): ?>
-        <p class="gein-muted">Nenhum usuÃ¡rio cadastrado.</p>
+        <p class="gein-muted">Nenhum usuário cadastrado.</p>
     <?php else: ?>
         <div class="gein-table-wrap">
             <table class="gein-table">
@@ -55,7 +56,7 @@
                         <th>E-mail / CPF</th>
                         <th>Perfil</th>
                         <th>Status</th>
-                        <th>AÃ§Ãµes</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -77,8 +78,8 @@
                         </td>
                         <td>
                             <div class="gein-inline">
-                                <details>
-                                    <summary>Editar</summary>
+                                <details class="gein-edit-details">
+                                    <summary class="gein-icon-btn edit" title="Editar usuário" aria-label="Editar usuário"><?= Icon::svg('pencil'); ?></summary>
                                     <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
                                         <input type="hidden" name="_method" value="PUT">
                                         <input type="text" name="nome" value="<?= htmlspecialchars($user['nome'], ENT_QUOTES, 'UTF-8'); ?>" required>
@@ -98,9 +99,9 @@
                                     </form>
                                 </details>
                                 <?php if ((int) $user['id'] !== (int) ($authUser['id'] ?? 0)): ?>
-                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" onsubmit="return confirm('Excluir este usuÃ¡rio?');">
+                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" onsubmit="return confirm('Excluir este usuário?');">
                                         <input type="hidden" name="_method" value="DELETE">
-                                        <button type="submit" class="gein-btn sm danger">Excluir</button>
+                                        <button type="submit" class="gein-icon-btn delete" title="Excluir usuário" aria-label="Excluir usuário"><?= Icon::svg('trash'); ?></button>
                                     </form>
                                 <?php endif; ?>
                             </div>

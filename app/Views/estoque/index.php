@@ -1,7 +1,8 @@
-﻿<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+<?php use App\Core\Icon; ?>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
         <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Controle de Estoque', ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="gein-muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saÃ­das.</p>
+        <p class="gein-muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saídas.</p>
     </div>
     <form method="get" action="/estoque" class="gein-inline">
         <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por SKU, nome ou categoria">
@@ -21,7 +22,7 @@
                 <input type="text" id="sku" name="sku" placeholder="Ex.: BEB-002" required>
             </div>
             <div>
-                <label for="descricao">DescriÃ§Ã£o</label>
+                <label for="descricao">Descrição</label>
                 <input type="text" id="descricao" name="descricao" placeholder="Nome do produto" required>
             </div>
             <div>
@@ -35,15 +36,15 @@
         </div>
         <div class="gein-fields three">
             <div>
-                <label for="estoque_minimo">Estoque mÃ­nimo</label>
+                <label for="estoque_minimo">Estoque mínimo</label>
                 <input type="number" id="estoque_minimo" name="estoque_minimo" min="0" value="5" required>
             </div>
             <div>
-                <label for="custo_medio">Custo mÃ©dio (R$)</label>
+                <label for="custo_medio">Custo médio (R$)</label>
                 <input type="number" id="custo_medio" name="custo_medio" step="0.01" min="0" value="0.00" required>
             </div>
             <div>
-                <label for="preco_venda">PreÃ§o de venda (R$)</label>
+                <label for="preco_venda">Preço de venda (R$)</label>
                 <input type="number" id="preco_venda" name="preco_venda" step="0.01" min="0" value="0.00" required>
             </div>
         </div>
@@ -68,7 +69,7 @@
                         <th>Custo</th>
                         <th>Venda</th>
                         <th>Movimentar</th>
-                        <th>AÃ§Ãµes</th>
+                        <th>Ações</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -84,7 +85,7 @@
                             <span class="gein-badge <?= $baixo ? 'danger' : 'success'; ?>">
                                 <?= (int) $item['quantidade']; ?>
                             </span>
-                            <small class="gein-muted">(mÃ­n. <?= (int) $item['estoque_minimo']; ?>)</small>
+                            <small class="gein-muted">(mín. <?= (int) $item['estoque_minimo']; ?>)</small>
                         </td>
                         <td>R$ <?= number_format((float) $item['custo_medio'], 2, ',', '.'); ?></td>
                         <td><strong>R$ <?= number_format((float) $item['preco_venda'], 2, ',', '.'); ?></strong></td>
@@ -92,7 +93,7 @@
                             <form method="post" action="/estoque/<?= (int) $item['id']; ?>/movimentar" class="gein-inline">
                                 <select name="tipo">
                                     <option value="entrada">Entrada</option>
-                                    <option value="saida">SaÃ­da</option>
+                                    <option value="saida">Saída</option>
                                     <option value="ajuste">Ajuste</option>
                                 </select>
                                 <input type="number" name="quantidade" min="1" value="1" style="width:65px;" required>
@@ -103,8 +104,8 @@
                         </td>
                         <td>
                             <div class="gein-inline">
-                                <details>
-                                    <summary>Editar</summary>
+                                <details class="gein-edit-details">
+                                    <summary class="gein-icon-btn edit" title="Editar produto" aria-label="Editar produto"><?= Icon::svg('pencil'); ?></summary>
                                     <form method="post" action="/estoque/<?= (int) $item['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
                                         <input type="hidden" name="_method" value="PUT">
                                         <input type="text" name="sku" value="<?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?>" required>
@@ -119,7 +120,7 @@
                                 </details>
                                 <form method="post" action="/estoque/<?= (int) $item['id']; ?>" onsubmit="return confirm('Remover este produto?');">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-btn sm danger">Excluir</button>
+                                    <button type="submit" class="gein-icon-btn delete" title="Excluir produto" aria-label="Excluir produto"><?= Icon::svg('trash'); ?></button>
                                 </form>
                             </div>
                         </td>
@@ -132,9 +133,9 @@
 </section>
 
 <section class="gein-card">
-    <h3>MovimentaÃ§Ãµes Recentes</h3>
+    <h3>Movimentações Recentes</h3>
     <?php if (empty($movimentacoes)): ?>
-        <p class="gein-muted">Nenhuma movimentaÃ§Ã£o registrada.</p>
+        <p class="gein-muted">Nenhuma movimentação registrada.</p>
     <?php else: ?>
         <div class="gein-table-wrap">
             <table class="gein-table">
@@ -144,7 +145,7 @@
                         <th>Tipo</th>
                         <th>Quantidade</th>
                         <th>Valor Unit.</th>
-                        <th>ObservaÃ§Ã£o</th>
+                        <th>Observação</th>
                         <th>Data</th>
                     </tr>
                 </thead>

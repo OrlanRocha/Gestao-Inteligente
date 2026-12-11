@@ -1,18 +1,18 @@
-﻿<section class="gein-metrics">
+<section class="gein-metrics">
     <div class="gein-metric">
         <h3>Vendas Hoje</h3>
         <strong><?= (int) ($totais['quantidade'] ?? 0); ?></strong>
-        <span class="gein-badge info"><?= (int) ($totais['balcao'] ?? 0); ?> balcÃ£o &middot; <?= (int) ($totais['delivery'] ?? 0); ?> delivery</span>
+        <span class="gein-badge info"><?= (int) ($totais['balcao'] ?? 0); ?> balcão &middot; <?= (int) ($totais['delivery'] ?? 0); ?> delivery</span>
     </div>
     <div class="gein-metric">
         <h3>Faturamento Hoje</h3>
         <strong>R$ <?= number_format((float) ($totais['faturamento'] ?? 0), 2, ',', '.'); ?></strong>
-        <span class="gein-badge success">Pedidos vÃ¡lidos</span>
+        <span class="gein-badge success">Pedidos válidos</span>
     </div>
     <div class="gein-metric">
         <h3>Pedidos Abertos</h3>
         <strong><?= count($abertas ?? []); ?></strong>
-        <span class="gein-badge warning">Aguardando conclusÃ£o</span>
+        <span class="gein-badge warning">Aguardando conclusão</span>
     </div>
 </section>
 
@@ -23,7 +23,7 @@
             <div>
                 <label for="tipo">Modalidade</label>
                 <select name="tipo" id="tipo">
-                    <option value="balcao">BalcÃ£o</option>
+                    <option value="balcao">Balcão</option>
                     <option value="delivery">Delivery</option>
                 </select>
             </div>
@@ -40,14 +40,14 @@
             </div>
             <div>
                 <label for="cliente_nome">Nome do cliente (se avulso)</label>
-                <input type="text" name="cliente_nome" id="cliente_nome" placeholder="Ex.: JoÃ£o da Silva">
+                <input type="text" name="cliente_nome" id="cliente_nome" placeholder="Ex.: João da Silva">
             </div>
         </div>
 
         <div class="gein-fields three" id="delivery-fields" style="display:none;">
             <div style="grid-column: span 2;">
-                <label for="endereco_entrega">EndereÃ§o de entrega</label>
-                <input type="text" name="endereco_entrega" id="endereco_entrega" placeholder="Rua, nÃºmero, bairro, complemento">
+                <label for="endereco_entrega">Endereço de entrega</label>
+                <input type="text" name="endereco_entrega" id="endereco_entrega" placeholder="Rua, número, bairro, complemento">
             </div>
             <div>
                 <label for="taxa_entrega">Taxa de entrega (R$)</label>
@@ -61,8 +61,8 @@
                 <select name="forma_pagamento" id="forma_pagamento">
                     <option value="pix">PIX</option>
                     <option value="dinheiro">Dinheiro</option>
-                    <option value="cartao_debito">CartÃ£o de DÃ©bito</option>
-                    <option value="cartao_credito">CartÃ£o de CrÃ©dito</option>
+                    <option value="cartao_debito">Cartão de Débito</option>
+                    <option value="cartao_credito">Cartão de Crédito</option>
                 </select>
             </div>
             <div>
@@ -70,7 +70,7 @@
                 <input type="number" name="desconto" id="desconto" step="0.01" min="0" value="0.00">
             </div>
             <div>
-                <label for="observacao">ObservaÃ§Ã£o</label>
+                <label for="observacao">Observação</label>
                 <input type="text" name="observacao" id="observacao" placeholder="Ex.: Sem cebola, troco para R$ 50">
             </div>
         </div>
@@ -84,7 +84,7 @@
                             <option value="">Selecione um produto...</option>
                             <?php foreach (($produtos ?? []) as $produto): ?>
                                 <option value="<?= (int) $produto['id']; ?>">
-                                    <?= htmlspecialchars($produto['sku'] . ' â€” ' . $produto['descricao'], ENT_QUOTES, 'UTF-8'); ?>
+                                    <?= htmlspecialchars($produto['sku'] . ' — ' . $produto['descricao'], ENT_QUOTES, 'UTF-8'); ?>
                                     (R$ <?= number_format((float) $produto['preco_venda'], 2, ',', '.'); ?> | Estoque: <?= (int) $produto['quantidade']; ?>)
                                 </option>
                             <?php endforeach; ?>
@@ -104,7 +104,7 @@
         <div class="gein-inline">
             <label style="display:inline-flex; align-items:center; gap:0.4rem; margin:0; font-weight:500;">
                 <input type="checkbox" name="finalizar_imediato" value="1" style="width:auto;">
-                Finalizar imediatamente (somente balcÃ£o)
+                Finalizar imediatamente (somente balcão)
             </label>
             <button type="submit" class="gein-btn">Registrar Pedido</button>
         </div>
@@ -121,7 +121,7 @@
                 <thead>
                     <tr>
                         <th>Pedido</th>
-                        <th>Cliente / EndereÃ§o</th>
+                        <th>Cliente / Endereço</th>
                         <th>Itens</th>
                         <th>Pagamento</th>
                         <th>Total</th>
@@ -155,7 +155,7 @@
                                 <select name="status">
                                     <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
                                     <option value="saiu_entrega" <?= $venda['status'] === 'saiu_entrega' ? 'selected' : ''; ?>>Saiu p/ entrega</option>
-                                    <option value="concluido">ConcluÃ­do</option>
+                                    <option value="concluido">Concluído</option>
                                     <option value="cancelado">Cancelar (estornar)</option>
                                 </select>
                                 <button type="submit" class="gein-btn sm">Salvar</button>
@@ -170,7 +170,7 @@
 </section>
 
 <section class="gein-card">
-    <h3>HistÃ³rico de Pedidos ConcluÃ­dos e Cancelados</h3>
+    <h3>Histórico de Pedidos Concluídos e Cancelados</h3>
     <?php if (empty($historico)): ?>
         <p class="gein-muted">Nenhum pedido finalizado ainda.</p>
     <?php else: ?>

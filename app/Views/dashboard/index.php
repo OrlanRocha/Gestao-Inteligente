@@ -1,4 +1,4 @@
-﻿<?php use App\Core\Icon; ?>
+<?php use App\Core\Icon; ?>
 <section class="grid-5" style="margin-bottom: 1.25rem;">
     <div class="card-s card-status cor-azul">
         <h4 class="color-ft-1">Clientes cadastrados</h4>

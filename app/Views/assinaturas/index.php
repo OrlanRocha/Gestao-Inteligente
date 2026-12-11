@@ -1,6 +1,7 @@
-﻿<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'GestÃ£o de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Vincule planos recorrentes aos clientes e controle a vigÃªncia e o status de cada contrato.</p>
+<?php use App\Core\Icon; ?>
+<section class="gein-card">
+    <h2><?= htmlspecialchars($title ?? 'Gestão de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
+    <p class="gein-muted">Vincule planos recorrentes aos clientes e controle a vigência e o status de cada contrato.</p>
 </section>
 
 <section class="gein-card">
@@ -24,17 +25,17 @@
                     <option value="">Selecione...</option>
                     <?php foreach (($planos ?? []) as $plano): ?>
                         <option value="<?= (int) ($plano['id'] ?? 0); ?>">
-                            <?= htmlspecialchars($plano['nome'], ENT_QUOTES, 'UTF-8'); ?> â€” R$ <?= number_format((float) $plano['valor_mensal'], 2, ',', '.'); ?>/mÃªs
+                            <?= htmlspecialchars($plano['nome'], ENT_QUOTES, 'UTF-8'); ?> — R$ <?= number_format((float) $plano['valor_mensal'], 2, ',', '.'); ?>/mês
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
             <div>
-                <label for="inicio_vigencia">InÃ­cio da vigÃªncia</label>
+                <label for="inicio_vigencia">Início da vigência</label>
                 <input type="date" id="inicio_vigencia" name="inicio_vigencia" value="<?= date('Y-m-d'); ?>" required>
             </div>
             <div>
-                <label for="fim_vigencia">Fim da vigÃªncia (opcional)</label>
+                <label for="fim_vigencia">Fim da vigência (opcional)</label>
                 <input type="date" id="fim_vigencia" name="fim_vigencia" value="<?= date('Y-m-d', strtotime('+1 year')); ?>">
             </div>
         </div>
@@ -56,7 +57,7 @@
                         <th>Cliente</th>
                         <th>Plano</th>
                         <th>Valor Mensal</th>
-                        <th>VigÃªncia</th>
+                        <th>Vigência</th>
                         <th>Status</th>
                         <th>Gerenciar</th>
                     </tr>
@@ -92,7 +93,7 @@
                                 </form>
                                 <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>" onsubmit="return confirm('Remover esta assinatura?');">
                                     <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-btn sm danger">Excluir</button>
+                                    <button type="submit" class="gein-icon-btn delete" title="Excluir assinatura" aria-label="Excluir assinatura"><?= Icon::svg('trash'); ?></button>
                                 </form>
                             </div>
                         </td>

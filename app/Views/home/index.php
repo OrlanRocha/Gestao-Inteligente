@@ -169,27 +169,27 @@
         <div class="b-line p-l-1 p-r-1">
             <div class="bg-branco m-t-6 m-b-6 p-6 b-radius-3 shadow">
                 <div class="grid-5-5">
-                    <div>
-                        <div class="grid-auto-100 p-4">
+                    <div class="contact-info-list">
+                        <div class="contact-info-item">
                             <div class="circule-icon"><?= Icon::svg('pin'); ?></div>
                             <div>
-                                <p class="p-3 f-s-5 color-f-3 f-w-6">Localização</p>
-                                <p class="p f-w-3 txt-left p-l-3">São Paulo - SP</p>
-                                <p class="p f-w-3 txt-left p-l-3">Brasil</p>
+                                <h4>Localização</h4>
+                                <p>São Paulo - SP</p>
+                                <p>Brasil</p>
                             </div>
                         </div>
-                        <div class="grid-auto-100 p-4">
+                        <div class="contact-info-item">
                             <div class="circule-icon"><?= Icon::svg('envelope'); ?></div>
                             <div>
-                                <p class="p-3 f-s-5 color-f-3 f-w-6">E-mail</p>
-                                <p class="p f-w-3 txt-left p-l-3">contato@gestaointeligente.com.br</p>
+                                <h4>E-mail</h4>
+                                <p>contato@gestaointeligente.com.br</p>
                             </div>
                         </div>
-                        <div class="grid-auto-100 p-4">
+                        <div class="contact-info-item">
                             <div class="circule-icon"><?= Icon::svg('mobile'); ?></div>
                             <div>
-                                <p class="p-3 f-s-5 color-f-3 f-w-6">Telefone</p>
-                                <p class="p f-w-3 txt-left p-l-3">(11) 3000-1010</p>
+                                <h4>Telefone</h4>
+                                <p>(11) 3000-1010</p>
                             </div>
                         </div>
                     </div>

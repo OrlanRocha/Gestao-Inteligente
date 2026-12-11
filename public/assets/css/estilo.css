@@ -893,6 +893,73 @@ header nav {
 details summary { cursor: pointer; font-weight: 600; color: #0f766e; font-size: 0.85rem; user-select: none; }
 details summary:hover { color: var(--gein-green); }
 
+/* Botoes de acao apenas com icone (lapis e lixeira) no padrao do Template-GestaoInteligente */
+.gein-edit-details {
+    position: relative;
+    display: inline-block;
+}
+.gein-edit-details > summary {
+    list-style: none;
+}
+.gein-edit-details > summary::-webkit-details-marker {
+    display: none;
+}
+.gein-icon-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+.gein-icon-btn.edit {
+    background-color: rgba(252, 206, 0, 0.22);
+    color: #9a7b00;
+}
+.gein-icon-btn.edit:hover {
+    background-color: rgba(252, 206, 0, 0.38);
+    transform: translateY(-1px);
+}
+.gein-icon-btn.delete {
+    background-color: rgba(255, 0, 0, 0.12);
+    color: #b91c1c;
+}
+.gein-icon-btn.delete:hover {
+    background-color: rgba(220, 38, 38, 0.22);
+    transform: translateY(-1px);
+}
+
+/* Alinhamento limpo do bloco de Contato na Home */
+.contact-info-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    text-align: left;
+    align-self: start;
+}
+.contact-info-item {
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    align-items: center;
+    gap: 1rem;
+    text-align: left;
+}
+.contact-info-item h4 {
+    margin: 0 0 0.15rem 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--gein-text-dark);
+}
+.contact-info-item p {
+    margin: 0;
+    color: var(--gein-muted);
+    font-size: 0.94rem;
+}
+
 code { background: #f1f5f9; color: #0f766e; padding: 0.12rem 0.4rem; border-radius: 4px; font-family: Consolas, Monaco, monospace; font-size: 0.85em; }
 
 footer {

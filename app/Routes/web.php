@@ -5,15 +5,19 @@ declare(strict_types=1);
 use App\Core\Router;
 
 return static function (Router $router): void {
-    // Rotas públicas
+    // Rotas públicas amigáveis
     $router->add('GET', '/', 'HomeController@index');
+    $router->add('GET', '/inicio', 'HomeController@index');
     $router->add('GET', '/planos', 'PlanoController@index');
 
     // Autenticação
     $router->add('GET', '/login', 'AuthController@showLogin');
+    $router->add('GET', '/entrar', 'AuthController@showLogin');
     $router->add('POST', '/login', 'AuthController@login');
+    $router->add('POST', '/entrar', 'AuthController@login');
     $router->add('POST', '/logout', 'AuthController@logout');
     $router->add('GET', '/logout', 'AuthController@logout');
+    $router->add('GET', '/sair', 'AuthController@logout');
     $router->add('GET', '/cadastro', 'AuthController@showRegister');
     $router->add('POST', '/cadastro', 'AuthController@register');
     $router->add('GET', '/esqueci-senha', 'AuthController@forgot');
@@ -23,6 +27,7 @@ return static function (Router $router): void {
 
     // Dashboard (protegido)
     $router->add('GET', '/dashboard', 'DashboardController@index', auth: true);
+    $router->add('GET', '/painel', 'DashboardController@index', auth: true);
 
     // PDV e Delivery (protegido)
     $router->add('GET', '/pdv', 'PdvController@index', auth: true);
@@ -56,7 +61,13 @@ return static function (Router $router): void {
     $router->add('POST', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true);
     $router->add('DELETE', '/assinaturas/{id}', 'AssinaturaController@destroy', auth: true);
 
-    // Usuários (protegido)
+    // Usuários (protegido — /usuarios principal + /users como alias REST)
+    $router->add('GET', '/usuarios', 'UserController@index', auth: true);
+    $router->add('POST', '/usuarios', 'UserController@store', auth: true);
+    $router->add('GET', '/usuarios/{id}', 'UserController@show', auth: true);
+    $router->add('PUT', '/usuarios/{id}', 'UserController@update', auth: true);
+    $router->add('DELETE', '/usuarios/{id}', 'UserController@destroy', auth: true);
+
     $router->add('GET', '/users', 'UserController@index', auth: true);
     $router->add('POST', '/users', 'UserController@store', auth: true);
     $router->add('GET', '/users/{id}', 'UserController@show', auth: true);

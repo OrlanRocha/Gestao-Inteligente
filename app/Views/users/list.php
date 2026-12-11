@@ -5,7 +5,7 @@
 
 <section class="card">
     <h3>Cadastrar Novo Usuário</h3>
-    <form method="post" action="/users" class="stack">
+    <form method="post" action="/usuarios" class="stack">
         <div class="field-group four">
             <div>
                 <label for="nome">Nome completo</label>
@@ -79,7 +79,7 @@
                             <div class="actions">
                                 <details>
                                     <summary>Editar</summary>
-                                    <form method="post" action="/users/<?= (int) $user['id']; ?>" class="stack" style="margin-top:0.5rem; min-width:220px;">
+                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" class="stack" style="margin-top:0.5rem; min-width:220px;">
                                         <input type="hidden" name="_method" value="PUT">
                                         <input type="text" name="nome" value="<?= htmlspecialchars($user['nome'], ENT_QUOTES, 'UTF-8'); ?>" required>
                                         <input type="email" name="email" value="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
@@ -98,7 +98,7 @@
                                     </form>
                                 </details>
                                 <?php if ((int) $user['id'] !== (int) ($authUser['id'] ?? 0)): ?>
-                                    <form method="post" action="/users/<?= (int) $user['id']; ?>" onsubmit="return confirm('Excluir este usuário?');">
+                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" onsubmit="return confirm('Excluir este usuário?');">
                                         <input type="hidden" name="_method" value="DELETE">
                                         <button type="submit" class="sm danger">Excluir</button>
                                     </form>

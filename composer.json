@@ -1,10 +1,11 @@
 {
     "name": "orlanrocha/gestao-inteligente",
-    "description": "Sistema de PDV, Delivery e Gestão Empresarial em PHP 8.4 MVC",
+    "description": "Sistema de PDV, Delivery e Gestão Empresarial em PHP 8.4 MVC POO com Rotas Amigáveis",
     "type": "project",
+    "version": "2.0.0",
     "license": "Apache-2.0",
     "require": {
-        "php": "^8.4",
+        "php": "^8.2",
         "ext-pdo": "*",
         "ext-pdo_mysql": "*"
     },
@@ -14,6 +15,6 @@
         }
     },
     "scripts": {
-        "serve": "php -S 127.0.0.1:8000 index.php"
+        "serve": "php -S 127.0.0.1:8000 -t public public/index.php"
     }
 }

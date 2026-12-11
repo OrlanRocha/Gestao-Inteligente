@@ -72,7 +72,7 @@ class UserController extends Controller
             return;
         }
 
-        $this->redirect('/users', 'success', 'Usuário cadastrado com sucesso!');
+        $this->redirect('/usuarios', 'success', 'Usuário cadastrado com sucesso!');
     }
 
     public function update(array $params = []): void
@@ -90,7 +90,7 @@ class UserController extends Controller
             return;
         }
 
-        $this->redirect('/users', 'success', 'Usuário atualizado com sucesso!');
+        $this->redirect('/usuarios', 'success', 'Usuário atualizado com sucesso!');
     }
 
     public function destroy(array $params = []): void
@@ -111,6 +111,6 @@ class UserController extends Controller
             return;
         }
 
-        $this->redirect('/users', 'success', 'Usuário removido com sucesso.');
+        $this->redirect('/usuarios', 'success', 'Usuário removido com sucesso.');
     }
 }

@@ -13,7 +13,7 @@ if (is_file($composerAutoload)) {
 }
 
 $router = new Router();
-$registerRoutes = require __DIR__ . '/routes.php';
+$registerRoutes = require __DIR__ . '/Routes/web.php';
 $registerRoutes($router);
 
 $app = new App($router);

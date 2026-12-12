@@ -59,22 +59,25 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
                     <?php if ($on('mostrar_contato')): ?>
                         <a class="p-4 nav-branco" href="/#contato" title="Contato">Contato</a>
                     <?php endif; ?>
-                    <button type="button" class="btn-nav p-3 r-circle ativo theme-toggle-btn" title="Alternar tema Claro / Escuro (Alt+T)" aria-label="Alternar tema Claro / Escuro">
+                    <button type="button" class="btn-nav r-circle theme-toggle-btn" title="Alternar tema Claro / Escuro (Alt+T)" aria-label="Alternar tema Claro / Escuro">
                         <?= Icon::svg('moon', 'gein-ico ico-moon'); ?>
                         <?= Icon::svg('sun', 'gein-ico ico-sun'); ?>
                     </button>
                     <?php if (!empty($authUser)): ?>
                         <span class="dropdown">
-                            <span class="btn-nav p-3 m-l-2 r-circle ativo"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
+                            <span class="btn-nav r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
                             <span class="drop_user d_hide txt-left">
-                                <a href="/dashboard" class="btn-nav ativo">Dashboard <?= Icon::svg('chart-line'); ?></a>
-                                <a href="/pos" class="btn-nav ativo">POS <?= Icon::svg('cash-register'); ?></a>
-                                <a href="/configuracoes" class="btn-nav ativo">Configurações <?= Icon::svg('settings'); ?></a>
+                                <a href="/dashboard" class="btn-nav">Dashboard <?= Icon::svg('chart-line'); ?></a>
+                                <a href="/pos" class="btn-nav">POS <?= Icon::svg('cash-register'); ?></a>
+                                <a href="/perfil" class="btn-nav">Meu Perfil <?= Icon::svg('user-cog'); ?></a>
+                                <?php if (($authUser['perfil'] ?? '') === 'admin'): ?>
+                                    <a href="/configuracoes" class="btn-nav">Configurações <?= Icon::svg('settings'); ?></a>
+                                <?php endif; ?>
                                 <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
                             </span>
                         </span>
                     <?php else: ?>
-                        <a href="/login"><span class="btn-nav p-3 m-l-2 r-circle ativo" title="Ir para a Página de Acesso"><?= Icon::svg('user-lock'); ?></span></a>
+                        <a href="/login"><span class="btn-nav r-circle ativo" title="Ir para a Página de Acesso"><?= Icon::svg('user-lock'); ?></span></a>
                     <?php endif; ?>
                 </div>
 

@@ -8,6 +8,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\ClienteModel;
 use App\Models\EstoqueModel;
+use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
 use InvalidArgumentException;
 
@@ -16,7 +17,8 @@ class PdvController extends Controller
     public function __construct(
         private readonly PdvModel $pdv = new PdvModel(),
         private readonly EstoqueModel $estoque = new EstoqueModel(),
-        private readonly ClienteModel $clientes = new ClienteModel()
+        private readonly ClienteModel $clientes = new ClienteModel(),
+        private readonly MeuPlanoModel $empresa = new MeuPlanoModel()
     ) {
     }
 
@@ -100,7 +102,26 @@ class PdvController extends Controller
         $msg = !empty($input['enviar_kds'])
             ? 'Pedido registrado, estoque atualizado e enviado para o KDS!'
             : 'Pedido registrado e estoque atualizado com sucesso!';
-        $this->redirect('/pos', 'success', $msg);
+        $this->redirect('/pos?recibo=' . $id, 'success', $msg);
+    }
+
+    public function recibo(array $params = []): void
+    {
+        $id = (int) ($params['id'] ?? 0);
+        if ($id <= 0) {
+            throw new InvalidArgumentException('Pedido inválido para emissão de recibo.');
+        }
+
+        $pedido = $this->pdv->findWithItems($id);
+        if ($pedido === null) {
+            throw new InvalidArgumentException('Pedido não encontrado.');
+        }
+
+        $this->render('pdv/recibo', [
+            'title' => 'Recibo #' . ($pedido['numero_pedido'] ?? $id),
+            'pedido' => $pedido,
+            'empresa' => $this->empresa->empresa(),
+        ], null);
     }
 
     public function adicionarItens(array $params = []): void

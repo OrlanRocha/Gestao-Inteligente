@@ -45,9 +45,12 @@ use App\Models\PerfilModel;
             <?php endif; ?>
             <?php if (Auth::can('dashboard')): ?><a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a><?php endif; ?>
             <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a><?php endif; ?>
+            <?php if (Auth::can('caixa')): ?><a href="/caixa"><li class="btn-nav <?= $path === '/caixa' ? 'ativo' : ''; ?>">Caixa</li></a><?php endif; ?>
             <?php if (Auth::can('delivery')): ?><a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a><?php endif; ?>
             <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a><?php endif; ?>
             <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a><?php endif; ?>
+            <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
+            <a href="/loja" target="_blank"><li class="btn-nav">Cardápio Online</li></a>
             <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
             <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
             <?php if (Auth::can('relatorios')): ?><a href="/relatorios"><li class="btn-nav <?= $path === '/relatorios' ? 'ativo' : ''; ?>">Relatórios</li></a><?php endif; ?>
@@ -179,6 +182,14 @@ use App\Models\PerfilModel;
                                 </div>
                             </a>
                         <?php endif; ?>
+                        <?php if (Auth::can('caixa')): ?>
+                            <a href="/caixa" title="Abertura e Fechamento de Caixa">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/caixa' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('wallet'); ?><span class="tooltiptext">Caixa</span></span>
+                                    <p class="txt-menu">Caixa</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
                         <?php if (Auth::can('delivery')): ?>
                             <a href="/delivery" title="Delivery — Kanban">
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
@@ -203,6 +214,20 @@ use App\Models\PerfilModel;
                                 </div>
                             </a>
                         <?php endif; ?>
+                        <?php if (Auth::can('fornecedores')): ?>
+                            <a href="/fornecedores" title="Fornecedores">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('building'); ?><span class="tooltiptext">Fornecedores</span></span>
+                                    <p class="txt-menu">Fornecedores</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <a href="/loja" target="_blank" title="Abrir Cardápio Online Público">
+                            <div class="btn btn-default m-t-1 defaul-color-bg-2">
+                                <span class="icon-menu"><?= Icon::svg('store'); ?><span class="tooltiptext">Cardápio Online</span></span>
+                                <p class="txt-menu">Cardápio Online</p>
+                            </div>
+                        </a>
                         <?php if (Auth::can('ponto')): ?>
                             <a href="/ponto" title="Marcação de Ponto">
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/ponto' ? 'ativo' : ''; ?>">

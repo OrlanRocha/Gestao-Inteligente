@@ -1,0 +1,245 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Core\Model;
+use DomainException;
+use PDO;
+use PDOException;
+
+class CaixaModel extends Model
+{
+    public function sessaoAberta(): ?array
+    {
+        try {
+            $row = $this->db->query(
+                "SELECT * FROM caixa_sessoes WHERE status = 'aberto' ORDER BY id DESC LIMIT 1"
+            )->fetch(PDO::FETCH_ASSOC);
+
+            if (!$row) {
+                return null;
+            }
+
+            return $this->enriquecerResumoSessao($row);
+        } catch (PDOException) {
+            return null;
+        }
+    }
+
+    public function historico(int $limit = 15): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT * FROM caixa_sessoes WHERE status = 'fechado' ORDER BY fechado_em DESC LIMIT :limit"
+            );
+            $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    public function movimentacoes(int $caixaId): array
+    {
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT m.*, u.nome AS usuario_nome
+                 FROM caixa_movimentacoes m
+                 LEFT JOIN usuarios u ON u.id = m.usuario_id
+                 WHERE m.caixa_id = :caixa_id
+                 ORDER BY m.created_at DESC'
+            );
+            $stmt->bindValue(':caixa_id', $caixaId, PDO::PARAM_INT);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    public function abrir(float $valorAbertura, string $operadorNome, ?int $usuarioId, ?string $observacao = null): int
+    {
+        if ($this->sessaoAberta() !== null) {
+            throw new DomainException('Já existe um caixa aberto. Feche o caixa atual antes de abrir outro.');
+        }
+        if ($valorAbertura < 0) {
+            throw new DomainException('O valor de abertura (fundo de troco) não pode ser negativo.');
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO caixa_sessoes
+                (usuario_abertura_id, operador_nome, status, valor_abertura, valor_esperado_gaveta, observacao_abertura, aberto_em)
+             VALUES
+                (:uid, :operador, "aberto", :abertura, :abertura2, :obs, NOW())'
+        );
+        $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':operador', trim($operadorNome) ?: 'Operador');
+        $stmt->bindValue(':abertura', round($valorAbertura, 2));
+        $stmt->bindValue(':abertura2', round($valorAbertura, 2));
+        $stmt->bindValue(':obs', $observacao !== null && trim($observacao) !== '' ? trim($observacao) : null);
+        $stmt->execute();
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    public function registrarMovimentacao(int $caixaId, string $tipo, float $valor, string $motivo, ?int $usuarioId): void
+    {
+        if (!in_array($tipo, ['suprimento', 'sangria'], true)) {
+            throw new DomainException('Tipo de movimentação inválido. Use suprimento ou sangria.');
+        }
+        if ($valor <= 0) {
+            throw new DomainException('Informe um valor maior que zero.');
+        }
+        $motivoLimpo = trim($motivo);
+        if ($motivoLimpo === '') {
+            throw new DomainException('Informe o motivo da movimentação.');
+        }
+
+        $sessao = $this->sessaoAberta();
+        if ($sessao === null || (int) $sessao['id'] !== $caixaId) {
+            throw new DomainException('Não há caixa aberto correspondente para lançar esta movimentação.');
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO caixa_movimentacoes (caixa_id, usuario_id, tipo, valor, motivo, created_at)
+             VALUES (:caixa_id, :uid, :tipo, :valor, :motivo, NOW())'
+        );
+        $stmt->bindValue(':caixa_id', $caixaId, PDO::PARAM_INT);
+        $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':tipo', $tipo);
+        $stmt->bindValue(':valor', round($valor, 2));
+        $stmt->bindValue(':motivo', $motivoLimpo);
+        $stmt->execute();
+    }
+
+    public function fechar(int $caixaId, float $valorInformadoGaveta, ?int $usuarioId, ?string $observacao = null): array
+    {
+        $sessao = $this->sessaoAberta();
+        if ($sessao === null || (int) $sessao['id'] !== $caixaId) {
+            throw new DomainException('Caixa não encontrado ou já fechado.');
+        }
+        if ($valorInformadoGaveta < 0) {
+            throw new DomainException('O valor conferido em gaveta não pode ser negativo.');
+        }
+
+        $resumo = $sessao['resumo'];
+        $esperadoGaveta = (float) $resumo['esperado_gaveta'];
+        $diferenca = round($valorInformadoGaveta - $esperadoGaveta, 2);
+
+        $stmt = $this->db->prepare(
+            "UPDATE caixa_sessoes
+             SET status = 'fechado',
+                 usuario_fechamento_id = :uid,
+                 total_vendas_dinheiro = :dinheiro,
+                 total_vendas_pix = :pix,
+                 total_vendas_debito = :debito,
+                 total_vendas_credito = :credito,
+                 total_suprimentos = :suprimentos,
+                 total_sangrias = :sangrias,
+                 valor_esperado_gaveta = :esperado,
+                 valor_fechamento_informado = :informado,
+                 diferenca = :diferenca,
+                 observacao_fechamento = :obs,
+                 fechado_em = NOW()
+             WHERE id = :id"
+        );
+        $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':dinheiro', $resumo['vendas_dinheiro']);
+        $stmt->bindValue(':pix', $resumo['vendas_pix']);
+        $stmt->bindValue(':debito', $resumo['vendas_debito']);
+        $stmt->bindValue(':credito', $resumo['vendas_credito']);
+        $stmt->bindValue(':suprimentos', $resumo['suprimentos']);
+        $stmt->bindValue(':sangrias', $resumo['sangrias']);
+        $stmt->bindValue(':esperado', $esperadoGaveta);
+        $stmt->bindValue(':informado', round($valorInformadoGaveta, 2));
+        $stmt->bindValue(':diferenca', $diferenca);
+        $stmt->bindValue(':obs', $observacao !== null && trim($observacao) !== '' ? trim($observacao) : null);
+        $stmt->bindValue(':id', $caixaId, PDO::PARAM_INT);
+        $stmt->execute();
+
+        return [
+            'id' => $caixaId,
+            'esperado_gaveta' => $esperadoGaveta,
+            'informado_gaveta' => round($valorInformadoGaveta, 2),
+            'diferenca' => $diferenca,
+            'total_geral' => $resumo['total_vendas'],
+        ];
+    }
+
+    private function enriquecerResumoSessao(array $sessao): array
+    {
+        $abertoEm = (string) $sessao['aberto_em'];
+        $caixaId = (int) $sessao['id'];
+
+        $vendasStmt = $this->db->prepare(
+            "SELECT forma_pagamento, COALESCE(SUM(total), 0) AS total, COUNT(*) AS qtd
+             FROM pedidoloja
+             WHERE status <> 'cancelado' AND created_at >= :aberto_em
+             GROUP BY forma_pagamento"
+        );
+        $vendasStmt->bindValue(':aberto_em', $abertoEm);
+        $vendasStmt->execute();
+        $vendasPorForma = $vendasStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $dinheiro = 0.0;
+        $pix = 0.0;
+        $debito = 0.0;
+        $credito = 0.0;
+        $qtdVendas = 0;
+
+        foreach ($vendasPorForma as $row) {
+            $forma = (string) ($row['forma_pagamento'] ?? '');
+            $val = (float) ($row['total'] ?? 0);
+            $qtdVendas += (int) ($row['qtd'] ?? 0);
+            match ($forma) {
+                'dinheiro' => $dinheiro = $val,
+                'pix' => $pix = $val,
+                'cartao_debito' => $debito = $val,
+                'cartao_credito' => $credito = $val,
+                default => null,
+            };
+        }
+
+        $movStmt = $this->db->prepare(
+            'SELECT tipo, COALESCE(SUM(valor), 0) AS total
+             FROM caixa_movimentacoes
+             WHERE caixa_id = :caixa_id
+             GROUP BY tipo'
+        );
+        $movStmt->bindValue(':caixa_id', $caixaId, PDO::PARAM_INT);
+        $movStmt->execute();
+        $movs = $movStmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        $suprimentos = 0.0;
+        $sangrias = 0.0;
+        foreach ($movs as $m) {
+            if (($m['tipo'] ?? '') === 'suprimento') {
+                $suprimentos = (float) $m['total'];
+            } elseif (($m['tipo'] ?? '') === 'sangria') {
+                $sangrias = (float) $m['total'];
+            }
+        }
+
+        $abertura = (float) ($sessao['valor_abertura'] ?? 0);
+        $esperadoGaveta = round($abertura + $dinheiro + $suprimentos - $sangrias, 2);
+        $totalVendas = round($dinheiro + $pix + $debito + $credito, 2);
+
+        $sessao['resumo'] = [
+            'abertura' => $abertura,
+            'vendas_dinheiro' => $dinheiro,
+            'vendas_pix' => $pix,
+            'vendas_debito' => $debito,
+            'vendas_credito' => $credito,
+            'total_vendas' => $totalVendas,
+            'qtd_vendas' => $qtdVendas,
+            'suprimentos' => $suprimentos,
+            'sangrias' => $sangrias,
+            'esperado_gaveta' => $esperadoGaveta,
+        ];
+
+        return $sessao;
+    }
+}

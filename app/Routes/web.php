@@ -9,6 +9,8 @@ return static function (Router $router): void {
     $router->add('GET', '/', 'HomeController@index');
     $router->add('GET', '/inicio', 'HomeController@index');
     $router->add('GET', '/planos', 'PlanoController@index');
+    $router->add('GET', '/loja', 'LojaController@index');
+    $router->add('POST', '/loja/pedido', 'LojaController@pedir');
     $router->add('POST', '/contato', 'MensagemController@enviarContato');
 
     // Autenticação
@@ -34,14 +36,22 @@ return static function (Router $router): void {
     $router->add('GET', '/pos', 'PdvController@index', auth: true, permission: 'pos');
     $router->add('POST', '/pos', 'PdvController@store', auth: true, permission: 'pos');
     $router->add('GET', '/pos/comandas', 'PdvController@comandas', auth: true, permission: 'pos');
+    $router->add('GET', '/pos/{id}/recibo', 'PdvController@recibo', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/itens', 'PdvController@adicionarItens', auth: true, permission: 'pos');
     $router->add('PUT', '/pos/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
 
     $router->add('GET', '/pdv', 'PdvController@index', auth: true, permission: 'pos');
     $router->add('POST', '/pdv', 'PdvController@store', auth: true, permission: 'pos');
+    $router->add('GET', '/pdv/{id}/recibo', 'PdvController@recibo', auth: true, permission: 'pos');
     $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
     $router->add('POST', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
+
+    // Abertura e Fechamento de Caixa (permissão: caixa)
+    $router->add('GET', '/caixa', 'CaixaController@index', auth: true, permission: 'caixa');
+    $router->add('POST', '/caixa/abrir', 'CaixaController@abrir', auth: true, permission: 'caixa');
+    $router->add('POST', '/caixa/{id}/movimentar', 'CaixaController@movimentar', auth: true, permission: 'caixa');
+    $router->add('POST', '/caixa/{id}/fechar', 'CaixaController@fechar', auth: true, permission: 'caixa');
 
     // KDS — Monitor de Cozinha (permissão: kds)
     $router->add('GET', '/kds', 'KdsController@index', auth: true, permission: 'kds');
@@ -62,6 +72,12 @@ return static function (Router $router): void {
     $router->add('PUT', '/estoque/{id}', 'EstoqueController@update', auth: true, permission: 'estoque');
     $router->add('DELETE', '/estoque/{id}', 'EstoqueController@destroy', auth: true, permission: 'estoque');
     $router->add('POST', '/estoque/{id}/movimentar', 'EstoqueController@movimentar', auth: true, permission: 'estoque');
+
+    // Fornecedores (permissão: fornecedores)
+    $router->add('GET', '/fornecedores', 'FornecedorController@index', auth: true, permission: 'fornecedores');
+    $router->add('POST', '/fornecedores', 'FornecedorController@store', auth: true, permission: 'fornecedores');
+    $router->add('PUT', '/fornecedores/{id}', 'FornecedorController@update', auth: true, permission: 'fornecedores');
+    $router->add('DELETE', '/fornecedores/{id}', 'FornecedorController@destroy', auth: true, permission: 'fornecedores');
 
     // Marcação de Ponto (permissão: ponto)
     $router->add('GET', '/ponto', 'PontoController@index', auth: true, permission: 'ponto');

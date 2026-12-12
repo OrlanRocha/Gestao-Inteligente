@@ -98,7 +98,13 @@
                                 </select>
                                 <input type="number" name="quantidade" min="1" value="1" style="width:65px;" required>
                                 <input type="hidden" name="valor_unitario" value="<?= htmlspecialchars((string) $item['custo_medio'], ENT_QUOTES, 'UTF-8'); ?>">
-                                <input type="text" name="observacao" placeholder="Motivo" style="width:110px;">
+                                <select name="fornecedor_id" style="max-width:140px;" title="Fornecedor (opcional)">
+                                    <option value="">Fornecedor...</option>
+                                    <?php foreach (($fornecedores ?? []) as $forn): ?>
+                                        <option value="<?= (int) $forn['id']; ?>"><?= htmlspecialchars((string) ($forn['nome_fantasia'] ?: $forn['razao_social']), ENT_QUOTES, 'UTF-8'); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <input type="text" name="observacao" placeholder="Motivo" style="width:105px;">
                                 <button type="submit" class="gein-btn sm success">Aplicar</button>
                             </form>
                         </td>
@@ -149,6 +155,7 @@
                         <th>Tipo</th>
                         <th>Quantidade</th>
                         <th>Valor Unit.</th>
+                        <th>Fornecedor</th>
                         <th>Observação</th>
                         <th>Data</th>
                     </tr>
@@ -167,6 +174,7 @@
                         </td>
                         <td><?= (int) $mov['quantidade']; ?></td>
                         <td>R$ <?= number_format((float) $mov['valor_unitario'], 2, ',', '.'); ?></td>
+                        <td><?= htmlspecialchars((string) ($mov['fornecedor_nome'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?= htmlspecialchars($mov['observacao'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><small><?= htmlspecialchars($mov['created_at'], ENT_QUOTES, 'UTF-8'); ?></small></td>
                     </tr>

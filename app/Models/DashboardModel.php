@@ -56,6 +56,87 @@ class DashboardModel extends Model
         }
     }
 
+    public function faturamentoUltimos7Dias(): array
+    {
+        $mapa = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $ts = strtotime("-{$i} days");
+            $key = date('Y-m-d', $ts);
+            $mapa[$key] = [
+                'dia' => $key,
+                'label' => date('d/m', $ts),
+                'total' => 0.0,
+                'pedidos' => 0,
+            ];
+        }
+
+        try {
+            $rows = $this->db->query(
+                "SELECT DATE(created_at) AS dia, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
+                 FROM pedidoloja
+                 WHERE status <> 'cancelado'
+                   AND DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                 GROUP BY DATE(created_at)"
+            )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            foreach ($rows as $row) {
+                $k = (string) ($row['dia'] ?? '');
+                if (isset($mapa[$k])) {
+                    $mapa[$k]['total'] = round((float) $row['total'], 2);
+                    $mapa[$k]['pedidos'] = (int) $row['pedidos'];
+                }
+            }
+        } catch (PDOException) {
+            // mantém zeros
+        }
+
+        return array_values($mapa);
+    }
+
+    public function vendasPorCanal(): array
+    {
+        $canais = [
+            'balcao'   => ['label' => 'Balcão', 'cor' => '#3DBFA7', 'total' => 0.0, 'pedidos' => 0, 'pct' => 0.0],
+            'mesa'     => ['label' => 'Mesa / Comanda', 'cor' => '#3b82f6', 'total' => 0.0, 'pedidos' => 0, 'pct' => 0.0],
+            'delivery' => ['label' => 'Delivery', 'cor' => '#f59e0b', 'total' => 0.0, 'pedidos' => 0, 'pct' => 0.0],
+        ];
+
+        try {
+            $rows = $this->db->query(
+                "SELECT tipo, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
+                 FROM pedidoloja
+                 WHERE status <> 'cancelado'
+                   AND DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                 GROUP BY tipo"
+            )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+            foreach ($rows as $row) {
+                $tipo = (string) ($row['tipo'] ?? 'balcao');
+                $bucket = match ($tipo) {
+                    'mesa', 'comanda' => 'mesa',
+                    'delivery' => 'delivery',
+                    default => 'balcao',
+                };
+                $canais[$bucket]['total'] += (float) $row['total'];
+                $canais[$bucket]['pedidos'] += (int) $row['pedidos'];
+            }
+        } catch (PDOException) {
+            // mantém zeros
+        }
+
+        $soma = array_sum(array_column($canais, 'total'));
+        foreach ($canais as &$c) {
+            $c['total'] = round($c['total'], 2);
+            $c['pct'] = $soma > 0 ? round(($c['total'] / $soma) * 100, 1) : 0.0;
+        }
+        unset($c);
+
+        return [
+            'total_geral' => round($soma, 2),
+            'itens' => array_values($canais),
+        ];
+    }
+
     private function count(string $table, ?string $condition = null): int
     {
         try {

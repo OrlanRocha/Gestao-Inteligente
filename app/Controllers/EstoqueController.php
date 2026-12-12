@@ -7,12 +7,15 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\EstoqueModel;
+use App\Models\FornecedorModel;
 use InvalidArgumentException;
 
 class EstoqueController extends Controller
 {
-    public function __construct(private readonly EstoqueModel $estoque = new EstoqueModel())
-    {
+    public function __construct(
+        private readonly EstoqueModel $estoque = new EstoqueModel(),
+        private readonly FornecedorModel $fornecedores = new FornecedorModel()
+    ) {
     }
 
     public function index(): void
@@ -33,6 +36,7 @@ class EstoqueController extends Controller
             'title' => 'Controle de Estoque',
             'itens' => $itens,
             'movimentacoes' => $movimentacoes,
+            'fornecedores' => $this->fornecedores->ativos(),
             'search' => $search ?? '',
         ]);
     }
@@ -83,8 +87,17 @@ class EstoqueController extends Controller
         $quantidade = (int) ($input['quantidade'] ?? 0);
         $valorUnitario = (float) ($input['valor_unitario'] ?? 0);
         $observacao = trim((string) ($input['observacao'] ?? 'Movimentação manual'));
+        $fornecedorId = (int) ($input['fornecedor_id'] ?? 0);
 
-        $this->estoque->movimentar($id, $tipo, $quantidade, $valorUnitario, $observacao, Auth::id());
+        $this->estoque->movimentar(
+            $id,
+            $tipo,
+            $quantidade,
+            $valorUnitario,
+            $observacao,
+            Auth::id(),
+            $fornecedorId > 0 ? $fornecedorId : null
+        );
 
         if ($this->wantsJson()) {
             $this->json(['message' => 'Movimentação registrada com sucesso.']);

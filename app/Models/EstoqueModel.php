@@ -161,7 +161,8 @@ class EstoqueModel extends Model
         int $quantidade,
         float $valorUnitario,
         string $observacao,
-        ?int $usuarioId = null
+        ?int $usuarioId = null,
+        ?int $fornecedorId = null
     ): void {
         if (!in_array($tipo, ['entrada', 'saida', 'ajuste'], true)) {
             throw new DomainException('Tipo de movimentação inválido.');
@@ -196,7 +197,7 @@ class EstoqueModel extends Model
             $stmt->bindValue(':id', $produtoId, PDO::PARAM_INT);
             $stmt->execute();
 
-            $this->registrarMovimentacao($produtoId, $tipo, $quantidade, $valorUnitario, $observacao, $usuarioId);
+            $this->registrarMovimentacao($produtoId, $tipo, $quantidade, $valorUnitario, $observacao, $usuarioId, $fornecedorId);
             $this->db->commit();
         } catch (\Throwable $exception) {
             if ($this->db->inTransaction()) {
@@ -217,9 +218,11 @@ class EstoqueModel extends Model
     {
         try {
             $sql = 'SELECT m.id, m.produto_id, e.sku, e.descricao AS produto_descricao,
+                           m.fornecedor_id, COALESCE(f.nome_fantasia, f.razao_social) AS fornecedor_nome,
                            m.tipo, m.quantidade, m.valor_unitario, m.observacao, m.created_at
                     FROM estoque_movimentacoes m
                     LEFT JOIN estoque e ON e.id = m.produto_id
+                    LEFT JOIN fornecedores f ON f.id = m.fornecedor_id
                     ORDER BY m.created_at DESC, m.id DESC
                     LIMIT :limit';
             $stmt = $this->db->prepare($sql);
@@ -237,13 +240,15 @@ class EstoqueModel extends Model
         int $quantidade,
         float $valor,
         string $observacao,
-        ?int $usuarioId = null
+        ?int $usuarioId = null,
+        ?int $fornecedorId = null
     ): void {
-        $sql = 'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
-                VALUES (:produto_id, :usuario_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())';
+        $sql = 'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, fornecedor_id, tipo, quantidade, valor_unitario, observacao, created_at)
+                VALUES (:produto_id, :usuario_id, :fornecedor_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())';
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':produto_id', $produtoId, PDO::PARAM_INT);
         $stmt->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
+        $stmt->bindValue(':fornecedor_id', $fornecedorId && $fornecedorId > 0 ? $fornecedorId : null, $fornecedorId && $fornecedorId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
         $stmt->bindValue(':tipo', $tipo);
         $stmt->bindValue(':quantidade', $quantidade, PDO::PARAM_INT);
         $stmt->bindValue(':valor_unitario', $valor);

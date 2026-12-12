@@ -245,6 +245,19 @@ $categoriasLista = array_keys($categorias);
 </div>
 
 <!-- Pedidos em Andamento (inclui Comandas/Mesas e Delivery) -->
+<?php if (!empty($_GET['recibo']) && (int) $_GET['recibo'] > 0): ?>
+    <div class="gein-card" style="margin-top:1.25rem; border-left: 4px solid #3DBFA7;">
+        <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <strong>Venda registrada com sucesso!</strong> Deseja imprimir o comprovante térmico 80mm agora?
+            </div>
+            <a href="/pos/<?= (int) $_GET['recibo']; ?>/recibo" target="_blank" class="gein-btn sm">
+                <?= Icon::svg('printer'); ?> Imprimir Recibo 80mm
+            </a>
+        </div>
+    </div>
+<?php endif; ?>
+
 <section class="gein-card" id="pos-pedidos-abertos" style="margin-top: 1.25rem;">
     <h3>Pedidos e Comandas em Aberto (<?= count($abertas ?? []); ?>)</h3>
     <?php if (empty($abertas)): ?>
@@ -298,14 +311,59 @@ $categoriasLista = array_keys($categorias);
                         <td><strong>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></strong></td>
                         <td><span class="gein-badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
-                            <form method="post" action="/pos/<?= (int) $venda['id']; ?>/status" class="gein-inline">
-                                <select name="status">
-                                    <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
-                                    <option value="concluido">Concluir / Fechar</option>
-                                    <option value="cancelado">Cancelar (estornar)</option>
-                                </select>
-                                <button type="submit" class="gein-btn sm">Salvar</button>
-                            </form>
+                            <div class="gein-inline">
+                                <form method="post" action="/pos/<?= (int) $venda['id']; ?>/status" class="gein-inline">
+                                    <select name="status">
+                                        <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
+                                        <option value="concluido">Concluir / Fechar</option>
+                                        <option value="cancelado">Cancelar (estornar)</option>
+                                    </select>
+                                    <button type="submit" class="gein-btn sm">Salvar</button>
+                                </form>
+                                <a href="/pos/<?= (int) $venda['id']; ?>/recibo" target="_blank" class="gein-icon-btn edit" title="Imprimir recibo 80mm" aria-label="Imprimir recibo">
+                                    <?= Icon::svg('printer'); ?>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<section class="gein-card" style="margin-top: 1.25rem;">
+    <h3>Histórico Recente de Vendas (<?= count($historico ?? []); ?>)</h3>
+    <?php if (empty($historico)): ?>
+        <p class="gein-muted">Nenhuma venda finalizada ainda.</p>
+    <?php else: ?>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
+                <thead>
+                    <tr>
+                        <th>Pedido</th>
+                        <th>Cliente</th>
+                        <th>Canal</th>
+                        <th>Pagamento</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Recibo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($historico as $h): ?>
+                    <tr>
+                        <td><strong><?= htmlspecialchars((string) $h['numero_pedido'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                        <td><?= htmlspecialchars((string) $h['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><span class="gein-badge info"><?= htmlspecialchars((string) $h['tipo'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><?= htmlspecialchars((string) $h['forma_pagamento'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><strong>R$ <?= number_format((float) $h['total'], 2, ',', '.'); ?></strong></td>
+                        <td><span class="gein-badge <?= $h['status'] === 'concluido' ? 'success' : 'danger'; ?>"><?= htmlspecialchars((string) $h['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td>
+                            <a href="/pos/<?= (int) $h['id']; ?>/recibo" target="_blank" class="gein-btn sm secondary" title="Imprimir recibo 80mm">
+                                <?= Icon::svg('printer'); ?> 80mm
+                            </a>
                         </td>
                     </tr>
                 <?php endforeach; ?>

@@ -16,9 +16,11 @@ class PerfilModel extends Model
     public const array CATALOGO_PERMISSOES = [
         'dashboard'     => ['label' => 'Dashboard Operacional', 'grupo' => 'Operação'],
         'pos'           => ['label' => 'POS (Ponto de Venda / Comandas)', 'grupo' => 'Operação'],
+        'caixa'         => ['label' => 'Abertura e Fechamento de Caixa', 'grupo' => 'Operação'],
         'delivery'      => ['label' => 'Delivery Kanban', 'grupo' => 'Operação'],
         'kds'           => ['label' => 'KDS (Monitor de Cozinha)', 'grupo' => 'Operação'],
         'estoque'       => ['label' => 'Controle de Estoque', 'grupo' => 'Operação'],
+        'fornecedores'  => ['label' => 'Gestão de Fornecedores', 'grupo' => 'Operação'],
         'ponto'         => ['label' => 'Marcação de Ponto', 'grupo' => 'Operação'],
         'clientes'      => ['label' => 'Gestão de Clientes', 'grupo' => 'Operação'],
         'relatorios'    => ['label' => 'Relatórios e Exportação CSV', 'grupo' => 'Gestão do Comércio'],

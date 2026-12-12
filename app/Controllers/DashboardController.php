@@ -31,6 +31,8 @@ class DashboardController extends Controller
             'recentStock' => $this->estoque->movimentacoesRecentes(6),
             'openShifts' => $this->ponto->abertos(),
             'openOrders' => $this->pdv->vendasAbertas(5),
+            'chart7Days' => $this->dashboard->faturamentoUltimos7Dias(),
+            'chartCanais' => $this->dashboard->vendasPorCanal(),
         ];
 
         if ($this->wantsJson()) {

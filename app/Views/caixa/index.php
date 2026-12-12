@@ -1,0 +1,298 @@
+<?php use App\Core\Icon; ?>
+<?php if (empty($sessao)): ?>
+    <section class="gein-card">
+        <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+                <h3 style="margin:0;">Abrir Novo Caixa</h3>
+                <p class="gein-muted" style="margin:0.25rem 0 0;">Nenhum caixa está aberto no momento. Informe o fundo de troco inicial para iniciar o expediente.</p>
+            </div>
+            <span class="gein-badge danger">Caixa Fechado</span>
+        </div>
+
+        <form method="post" action="/caixa/abrir" class="gein-form-grid">
+            <div>
+                <label for="caixa-abertura">Fundo de Troco (R$) *</label>
+                <input id="caixa-abertura" type="number" step="0.01" min="0" name="valor_abertura" value="150.00" required>
+            </div>
+            <div>
+                <label for="caixa-obs-abertura">Observação de Abertura</label>
+                <input id="caixa-obs-abertura" type="text" name="observacao" placeholder="Ex: Turno manhã — notas trocadas">
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+                <button type="submit" class="gein-btn"><?= Icon::svg('wallet'); ?> Abrir Caixa</button>
+            </div>
+        </form>
+    </section>
+<?php else: ?>
+    <?php $r = $sessao['resumo']; ?>
+    <section class="gein-card">
+        <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <h3 style="margin:0;">Caixa #<?= (int) $sessao['id']; ?> em Operação</h3>
+                <p class="gein-muted" style="margin:0.25rem 0 0;">
+                    Operador: <strong><?= htmlspecialchars((string) $sessao['operador_nome'], ENT_QUOTES, 'UTF-8'); ?></strong> •
+                    Aberto em <?= htmlspecialchars((string) $sessao['aberto_em'], ENT_QUOTES, 'UTF-8'); ?>
+                    <?php if (!empty($sessao['observacao_abertura'])): ?>
+                        • <em><?= htmlspecialchars((string) $sessao['observacao_abertura'], ENT_QUOTES, 'UTF-8'); ?></em>
+                    <?php endif; ?>
+                </p>
+            </div>
+            <div class="gein-inline">
+                <a href="/pos" class="gein-btn sm secondary"><?= Icon::svg('cash-register'); ?> Ir para o POS</a>
+                <span class="gein-badge success">Caixa Aberto</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="grid-5" style="margin-bottom: 1.25rem;">
+        <div class="card-s card-status cor-azul">
+            <h4 class="color-ft-1">Fundo de Troco</h4>
+            <div class="status-row">
+                <?= Icon::svg('wallet'); ?>
+                <h1>R$ <?= number_format((float) $r['abertura'], 2, ',', '.'); ?></h1>
+            </div>
+        </div>
+        <div class="card-s card-status cor-verde">
+            <h4 class="color-ft-1">Esperado em Gaveta</h4>
+            <div class="status-row">
+                <?= Icon::svg('cash'); ?>
+                <h1>R$ <?= number_format((float) $r['esperado_gaveta'], 2, ',', '.'); ?></h1>
+            </div>
+        </div>
+        <div class="card-s card-status cor-laranja">
+            <h4 class="color-ft-1">Total Vendas (<?= (int) $r['qtd_vendas']; ?>)</h4>
+            <div class="status-row">
+                <?= Icon::svg('chart-line'); ?>
+                <h1>R$ <?= number_format((float) $r['total_vendas'], 2, ',', '.'); ?></h1>
+            </div>
+        </div>
+        <div class="card-s card-status cor-amarelo">
+            <h4 class="color-ft-1">Suprimentos</h4>
+            <div class="status-row">
+                <?= Icon::svg('plus'); ?>
+                <h1>R$ <?= number_format((float) $r['suprimentos'], 2, ',', '.'); ?></h1>
+            </div>
+        </div>
+        <div class="card-s card-status cor-vermelho">
+            <h4 class="color-ft-1">Sangrias</h4>
+            <div class="status-row">
+                <?= Icon::svg('logout'); ?>
+                <h1>R$ <?= number_format((float) $r['sangrias'], 2, ',', '.'); ?></h1>
+            </div>
+        </div>
+    </section>
+
+    <section class="gein-grid-two">
+        <div class="gein-card">
+            <h3>Conferência por Forma de Pagamento</h3>
+            <div class="gein-table-wrap">
+                <table class="gein-table">
+                    <thead>
+                        <tr>
+                            <th>Forma de Pagamento</th>
+                            <th style="text-align:right;">Total Apurado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><?= Icon::svg('cash'); ?> Dinheiro (entra na gaveta)</td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_dinheiro'], 2, ',', '.'); ?></strong></td>
+                        </tr>
+                        <tr>
+                            <td><?= Icon::svg('pix'); ?> PIX</td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_pix'], 2, ',', '.'); ?></strong></td>
+                        </tr>
+                        <tr>
+                            <td><?= Icon::svg('card'); ?> Cartão de Débito</td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_debito'], 2, ',', '.'); ?></strong></td>
+                        </tr>
+                        <tr>
+                            <td><?= Icon::svg('card'); ?> Cartão de Crédito</td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_credito'], 2, ',', '.'); ?></strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total Geral de Vendas</strong></td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['total_vendas'], 2, ',', '.'); ?></strong></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--gein-border);">
+
+            <h3>Lançar Sangria ou Suprimento</h3>
+            <form method="post" action="/caixa/<?= (int) $sessao['id']; ?>/movimentar" class="gein-form-grid">
+                <div>
+                    <label for="mov-tipo">Tipo *</label>
+                    <select id="mov-tipo" name="tipo" required>
+                        <option value="sangria">Sangria (retirada da gaveta)</option>
+                        <option value="suprimento">Suprimento (reforço de troco)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="mov-valor">Valor (R$) *</label>
+                    <input id="mov-valor" type="number" step="0.01" min="0.01" name="valor" required placeholder="0,00">
+                </div>
+                <div style="grid-column: 1 / -1;">
+                    <label for="mov-motivo">Motivo *</label>
+                    <input id="mov-motivo" type="text" name="motivo" required placeholder="Ex: Pagamento motoboy / Reforço de moedas">
+                </div>
+                <div>
+                    <button type="submit" class="gein-btn secondary">Registrar Lançamento</button>
+                </div>
+            </form>
+        </div>
+
+        <div class="gein-card">
+            <h3>Fechar Caixa e Conferir Gaveta</h3>
+            <p class="gein-muted" style="margin-bottom:1rem;">
+                Cálculo esperado em dinheiro na gaveta:
+                <strong>Fundo (R$ <?= number_format((float) $r['abertura'], 2, ',', '.'); ?>)</strong>
+                + <strong>Dinheiro (R$ <?= number_format((float) $r['vendas_dinheiro'], 2, ',', '.'); ?>)</strong>
+                + <strong>Suprimentos (R$ <?= number_format((float) $r['suprimentos'], 2, ',', '.'); ?>)</strong>
+                − <strong>Sangrias (R$ <?= number_format((float) $r['sangrias'], 2, ',', '.'); ?>)</strong>
+                = <strong>R$ <?= number_format((float) $r['esperado_gaveta'], 2, ',', '.'); ?></strong>
+            </p>
+
+            <form
+                method="post"
+                action="/caixa/<?= (int) $sessao['id']; ?>/fechar"
+                class="gein-form-stack"
+                data-confirm="Confirmar o fechamento definitivo deste caixa com os valores informados?"
+                data-confirm-title="Fechar caixa #<?= (int) $sessao['id']; ?>?"
+                data-confirm-btn="Fechar Caixa"
+            >
+                <div>
+                    <label for="fechamento-valor">Valor Contado em Gaveta (R$) *</label>
+                    <input
+                        id="fechamento-valor"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        name="valor_fechamento"
+                        value="<?= number_format((float) $r['esperado_gaveta'], 2, '.', ''); ?>"
+                        data-esperado="<?= number_format((float) $r['esperado_gaveta'], 2, '.', ''); ?>"
+                        required
+                    >
+                </div>
+                <div id="fechamento-diff-box" class="gein-hint">
+                    Diferença prevista: <strong id="fechamento-diff-val">R$ 0,00 (Bateu exatamente)</strong>
+                </div>
+                <div>
+                    <label for="fechamento-obs">Observações do Fechamento</label>
+                    <textarea id="fechamento-obs" name="observacao" rows="3" placeholder="Ex: Conferido por gerente, envelope lacrado #12"></textarea>
+                </div>
+                <div>
+                    <button type="submit" class="gein-btn danger"><?= Icon::svg('check-square'); ?> Encerrar e Fechar Caixa</button>
+                </div>
+            </form>
+
+            <?php if (!empty($movimentacoes)): ?>
+                <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--gein-border);">
+                <h4>Movimentações desta Sessão (<?= count($movimentacoes); ?>)</h4>
+                <div class="gein-table-wrap">
+                    <table class="gein-table">
+                        <thead>
+                            <tr><th>Tipo</th><th>Valor</th><th>Motivo</th><th>Hora</th></tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach ($movimentacoes as $m): ?>
+                            <tr>
+                                <td>
+                                    <span class="gein-badge <?= $m['tipo'] === 'suprimento' ? 'success' : 'danger'; ?>">
+                                        <?= $m['tipo'] === 'suprimento' ? 'Suprimento' : 'Sangria'; ?>
+                                    </span>
+                                </td>
+                                <td><strong>R$ <?= number_format((float) $m['valor'], 2, ',', '.'); ?></strong></td>
+                                <td><?= htmlspecialchars((string) $m['motivo'], ENT_QUOTES, 'UTF-8'); ?></td>
+                                <td><small><?= htmlspecialchars((string) $m['created_at'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <script>
+    (() => {
+        const input = document.getElementById('fechamento-valor');
+        const diffEl = document.getElementById('fechamento-diff-val');
+        if (!input || !diffEl) return;
+        const esperado = parseFloat(input.dataset.esperado || '0');
+        const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        const atualizar = () => {
+            const informado = parseFloat((input.value || '0').replace(',', '.')) || 0;
+            const diff = Math.round((informado - esperado) * 100) / 100;
+            if (diff === 0) {
+                diffEl.textContent = 'R$ 0,00 (Bateu exatamente)';
+                diffEl.style.color = '#10b981';
+            } else if (diff > 0) {
+                diffEl.textContent = `+${fmt(diff)} (Sobra em gaveta)`;
+                diffEl.style.color = '#3b82f6';
+            } else {
+                diffEl.textContent = `${fmt(diff)} (Falta em gaveta)`;
+                diffEl.style.color = '#ef4444';
+            }
+        };
+        input.addEventListener('input', atualizar);
+        atualizar();
+    })();
+    </script>
+<?php endif; ?>
+
+<section class="gein-card">
+    <h3>Histórico de Fechamentos (<?= count($historico ?? []); ?>)</h3>
+    <?php if (empty($historico)): ?>
+        <p class="gein-muted">Nenhum fechamento de caixa registrado ainda.</p>
+    <?php else: ?>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Operador</th>
+                        <th>Período</th>
+                        <th>Vendas (Din / PIX / Cartão)</th>
+                        <th>Esperado Gaveta</th>
+                        <th>Conferido</th>
+                        <th>Diferença</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($historico as $h): ?>
+                    <?php
+                        $cartao = (float) $h['total_vendas_debito'] + (float) $h['total_vendas_credito'];
+                        $diff = (float) $h['diferenca'];
+                        $diffBadge = $diff == 0.0 ? 'success' : ($diff > 0 ? 'info' : 'danger');
+                    ?>
+                    <tr>
+                        <td><strong>#<?= (int) $h['id']; ?></strong></td>
+                        <td><?= htmlspecialchars((string) $h['operador_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>
+                            <small><?= htmlspecialchars((string) $h['aberto_em'], ENT_QUOTES, 'UTF-8'); ?></small><br>
+                            <small class="gein-muted">até <?= htmlspecialchars((string) ($h['fechado_em'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></small>
+                        </td>
+                        <td>
+                            <small>
+                                Din: R$ <?= number_format((float) $h['total_vendas_dinheiro'], 2, ',', '.'); ?> •
+                                PIX: R$ <?= number_format((float) $h['total_vendas_pix'], 2, ',', '.'); ?> •
+                                Cartão: R$ <?= number_format($cartao, 2, ',', '.'); ?>
+                            </small>
+                        </td>
+                        <td>R$ <?= number_format((float) $h['valor_esperado_gaveta'], 2, ',', '.'); ?></td>
+                        <td><strong>R$ <?= number_format((float) ($h['valor_fechamento_informado'] ?? 0), 2, ',', '.'); ?></strong></td>
+                        <td>
+                            <span class="gein-badge <?= $diffBadge; ?>">
+                                <?= ($diff > 0 ? '+' : '') . 'R$ ' . number_format($diff, 2, ',', '.'); ?>
+                            </span>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>

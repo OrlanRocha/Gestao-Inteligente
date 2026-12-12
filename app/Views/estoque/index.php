@@ -4,54 +4,18 @@
         <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Controle de Estoque', ENT_QUOTES, 'UTF-8'); ?></h2>
         <p class="gein-muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saídas.</p>
     </div>
-    <form method="get" action="/estoque" class="gein-inline">
-        <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por SKU, nome ou categoria">
-        <button type="submit" class="gein-btn secondary sm">Buscar</button>
-        <?php if (!empty($search)): ?>
-            <a class="gein-btn sm secondary" href="/estoque">Limpar</a>
+    <div class="gein-inline" style="flex-wrap:wrap;">
+        <form method="get" action="/estoque" class="gein-inline">
+            <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por SKU, nome ou categoria">
+            <button type="submit" class="gein-btn secondary sm">Buscar</button>
+            <?php if (!empty($search)): ?>
+                <a class="gein-btn sm secondary" href="/estoque">Limpar</a>
+            <?php endif; ?>
+        </form>
+        <?php if (\App\Core\Auth::canEdit('estoque')): ?>
+            <button type="button" class="gein-btn sm" id="btn-novo-produto"><?= Icon::svg('plus'); ?> Novo Produto</button>
         <?php endif; ?>
-    </form>
-</section>
-
-<section class="gein-card">
-    <h3>Cadastrar Novo Produto</h3>
-    <form method="post" action="/estoque" class="gein-form">
-        <div class="gein-fields four">
-            <div>
-                <label for="sku">SKU</label>
-                <input type="text" id="sku" name="sku" placeholder="Ex.: BEB-002" required>
-            </div>
-            <div>
-                <label for="descricao">Descrição</label>
-                <input type="text" id="descricao" name="descricao" placeholder="Nome do produto" required>
-            </div>
-            <div>
-                <label for="categoria">Categoria</label>
-                <input type="text" id="categoria" name="categoria" value="Geral">
-            </div>
-            <div>
-                <label for="quantidade">Quantidade inicial</label>
-                <input type="number" id="quantidade" name="quantidade" min="0" value="0" required>
-            </div>
-        </div>
-        <div class="gein-fields three">
-            <div>
-                <label for="estoque_minimo">Estoque mínimo</label>
-                <input type="number" id="estoque_minimo" name="estoque_minimo" min="0" value="5" required>
-            </div>
-            <div>
-                <label for="custo_medio">Custo médio (R$)</label>
-                <input type="number" id="custo_medio" name="custo_medio" step="0.01" min="0" value="0.00" required>
-            </div>
-            <div>
-                <label for="preco_venda">Preço de venda (R$)</label>
-                <input type="number" id="preco_venda" name="preco_venda" step="0.01" min="0" value="0.00" required>
-            </div>
-        </div>
-        <div>
-            <button type="submit" class="gein-btn">Cadastrar Produto</button>
-        </div>
-    </form>
+    </div>
 </section>
 
 <section class="gein-card">
@@ -195,6 +159,55 @@
 <script>
 (() => {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.getElementById('btn-novo-produto')?.addEventListener('click', () => {
+        window.GeinSideModal.open({
+            title: 'Cadastrar Novo Produto',
+            subtitle: 'Adicione um item ao estoque e ao catálogo de vendas',
+            html: `
+                <form method="post" action="/estoque" class="gein-form-stack">
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="np-sku">SKU *</label>
+                            <input id="np-sku" type="text" name="sku" placeholder="Ex.: BEB-002" required>
+                        </div>
+                        <div>
+                            <label for="np-cat">Categoria</label>
+                            <input id="np-cat" type="text" name="categoria" value="Geral">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="np-desc">Descrição do Produto *</label>
+                        <input id="np-desc" type="text" name="descricao" placeholder="Nome do produto" required>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="np-qtd">Quantidade inicial *</label>
+                            <input id="np-qtd" type="number" name="quantidade" min="0" value="0" required>
+                        </div>
+                        <div>
+                            <label for="np-min">Estoque mínimo *</label>
+                            <input id="np-min" type="number" name="estoque_minimo" min="0" value="5" required>
+                        </div>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="np-custo">Custo médio (R$) *</label>
+                            <input id="np-custo" type="number" step="0.01" min="0" name="custo_medio" value="0.00" required>
+                        </div>
+                        <div>
+                            <label for="np-preco">Preço de venda (R$) *</label>
+                            <input id="np-preco" type="number" step="0.01" min="0" name="preco_venda" value="0.00" required>
+                        </div>
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Cadastrar Produto</button>
+                    </div>
+                </form>
+            `
+        });
+    });
 
     document.querySelectorAll('.btn-edit-produto').forEach((btn) => {
         btn.addEventListener('click', () => {

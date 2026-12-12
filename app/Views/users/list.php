@@ -15,8 +15,11 @@ $perfisLista = $perfisAtribuiveis ?? [];
         </p>
     </div>
     <div class="gein-inline">
+        <?php if (\App\Core\Auth::canEdit('usuarios')): ?>
+            <button type="button" class="gein-btn sm" id="btn-novo-usuario"><?= Icon::svg('plus'); ?> Novo Usuário</button>
+        <?php endif; ?>
         <?php if (!empty($isAdmin)): ?>
-            <a href="/perfis" class="gein-btn sm"><?= Icon::svg('shield'); ?> Configurar Perfis e Permissões</a>
+            <a href="/perfis" class="gein-btn sm secondary"><?= Icon::svg('shield'); ?> Configurar Perfis</a>
         <?php endif; ?>
         <a href="/meu-plano" class="gein-btn sm secondary"><?= Icon::svg('card'); ?> Meu Plano / Upgrade</a>
     </div>
@@ -28,11 +31,6 @@ $perfisLista = $perfisAtribuiveis ?? [];
         <?= Icon::svg('users'); ?> Equipe Cadastrada
         <span class="gein-tab-count"><?= count($users ?? []); ?></span>
     </button>
-    <?php if (\App\Core\Auth::canEdit('usuarios')): ?>
-        <button type="button" class="gein-tab-btn" role="tab" data-tab-target="tab-novo-usuario">
-            <?= Icon::svg('plus'); ?> Novo Usuário / Licença
-        </button>
-    <?php endif; ?>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="tab-perfis-resumo">
         <?= Icon::svg('shield'); ?> Perfis &amp; Permissões
         <span class="gein-tab-count"><?= count($perfisLista); ?></span>
@@ -119,51 +117,7 @@ $perfisLista = $perfisAtribuiveis ?? [];
     <?php endif; ?>
 </section>
 
-<!-- Aba 2: Novo Usuário / Licença -->
-<?php if (\App\Core\Auth::canEdit('usuarios')): ?>
-<section class="gein-card gein-tab-panel" id="tab-novo-usuario">
-    <h3>Cadastrar Novo Usuário / Atribuir Licença</h3>
-    <form method="post" action="/usuarios" class="gein-form">
-        <div class="gein-fields two">
-            <div>
-                <label for="nome">Nome completo *</label>
-                <input type="text" id="nome" name="nome" required placeholder="Ex: Maria Oliveira">
-            </div>
-            <div>
-                <label for="cpf">CPF (opcional)</label>
-                <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00">
-            </div>
-        </div>
-        <div class="gein-fields two">
-            <div>
-                <label for="email">E-mail *</label>
-                <input type="email" id="email" name="email" required placeholder="usuario@empresa.com.br">
-            </div>
-            <div>
-                <label for="perfil">Perfil (Hierarquia) *</label>
-                <select id="perfil" name="perfil" required>
-                    <?php foreach ($perfisLista as $pf): ?>
-                        <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>">
-                            <?= htmlspecialchars((string) $pf['nome'] . ' (Nível ' . (int) $pf['nivel'] . ')', ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </div>
-        <div class="gein-fields two" style="align-items:end;">
-            <div>
-                <label for="senha">Senha inicial (mín. 6 caracteres) *</label>
-                <input type="password" id="senha" name="senha" minlength="6" required placeholder="••••••••">
-            </div>
-            <div>
-                <button type="submit" class="gein-btn"><?= Icon::svg('plus'); ?> Cadastrar Usuário</button>
-            </div>
-        </div>
-    </form>
-</section>
-<?php endif; ?>
-
-<!-- Aba 3: Perfis & Permissões -->
+<!-- Aba 2: Perfis & Permissões -->
 <section class="gein-card gein-tab-panel" id="tab-perfis-resumo">
     <h3><?= !empty($isAdmin) ? 'Perfis da Plataforma (Hierarquia)' : 'Perfis Pré-Configurados Disponíveis para sua Equipe'; ?></h3>
     <div class="gein-role-grid">
@@ -208,8 +162,46 @@ $perfisLista = $perfisAtribuiveis ?? [];
         });
     });
 
-    const perfisDisp = <?= json_encode(array_map(static fn(array $pf): array => ['codigo' => $pf['codigo'], 'nome' => $pf['nome']], $perfisLista), JSON_UNESCAPED_UNICODE); ?>;
+    const perfisDisp = <?= json_encode(array_map(static fn(array $pf): array => ['codigo' => $pf['codigo'], 'nome' => $pf['nome'], 'nivel' => (int) ($pf['nivel'] ?? 10)], $perfisLista), JSON_UNESCAPED_UNICODE); ?>;
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    document.getElementById('btn-novo-usuario')?.addEventListener('click', () => {
+        const optionsHtml = perfisDisp.map((pf) =>
+            `<option value="${esc(pf.codigo)}">${esc(pf.nome)} (Nível ${pf.nivel})</option>`
+        ).join('');
+        window.GeinSideModal.open({
+            title: 'Novo Usuário / Atribuir Licença',
+            subtitle: 'Preencha os dados e selecione o perfil hierárquico',
+            html: `
+                <form method="post" action="/usuarios" class="gein-form-stack">
+                    <div>
+                        <label for="nu-nome">Nome completo *</label>
+                        <input id="nu-nome" type="text" name="nome" required placeholder="Ex: Maria Oliveira">
+                    </div>
+                    <div>
+                        <label for="nu-email">E-mail *</label>
+                        <input id="nu-email" type="email" name="email" required placeholder="usuario@empresa.com.br">
+                    </div>
+                    <div>
+                        <label for="nu-cpf">CPF (opcional)</label>
+                        <input id="nu-cpf" type="text" name="cpf" placeholder="000.000.000-00">
+                    </div>
+                    <div>
+                        <label for="nu-perfil">Perfil (Hierarquia) *</label>
+                        <select id="nu-perfil" name="perfil" required>${optionsHtml}</select>
+                    </div>
+                    <div>
+                        <label for="nu-senha">Senha inicial (mín. 6 caracteres) *</label>
+                        <input id="nu-senha" type="password" name="senha" minlength="6" required placeholder="••••••••">
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Cadastrar Usuário</button>
+                    </div>
+                </form>
+            `
+        });
+    });
 
     document.querySelectorAll('.btn-edit-user').forEach((btn) => {
         btn.addEventListener('click', () => {

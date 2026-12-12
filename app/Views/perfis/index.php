@@ -24,11 +24,16 @@
 }
 </style>
 
-<section class="gein-card">
-    <h2>Perfis, Hierarquia e Permissões Granulares</h2>
-    <p class="gein-muted" style="margin:0;">
-        Área exclusiva do <strong>Super Admin</strong>. Selecione um perfil nas abas abaixo e defina para cada módulo se fica <strong>Visível</strong>, se permite <strong>Edição</strong>, <strong>Exclusão</strong> ou se fica <strong>Desabilitado</strong>.
-    </p>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h2 style="margin-bottom:0.25rem;">Perfis, Hierarquia e Permissões Granulares</h2>
+        <p class="gein-muted" style="margin:0;">
+            Área exclusiva do <strong>Super Admin</strong>. Selecione um perfil nas abas abaixo e defina para cada módulo se fica <strong>Visível</strong>, se permite <strong>Edição</strong>, <strong>Exclusão</strong> ou se fica <strong>Desabilitado</strong>.
+        </p>
+    </div>
+    <button type="button" class="gein-btn sm" id="btn-novo-perfil">
+        <?= Icon::svg('plus'); ?> Novo Perfil
+    </button>
 </section>
 
 <div class="gein-tabs" role="tablist" data-tab-group="perfis">
@@ -153,6 +158,49 @@
 
 <script>
 (() => {
+    document.getElementById('btn-novo-perfil')?.addEventListener('click', () => {
+        window.GeinSideModal.open({
+            title: 'Criar Novo Perfil',
+            subtitle: 'Defina hierarquia e disponibilidade para o Lojista',
+            html: `
+                <form method="post" action="/perfis" class="gein-form-stack">
+                    <div>
+                        <label for="np-nome">Nome do Perfil *</label>
+                        <input id="np-nome" type="text" name="nome" required placeholder="Ex: Supervisor de Estoque">
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="np-codigo">Código (slug sem espaços) *</label>
+                            <input id="np-codigo" type="text" name="codigo" required pattern="[a-zA-Z0-9_-]{2,40}" placeholder="Ex: supervisor">
+                        </div>
+                        <div>
+                            <label for="np-nivel">Nível Hierárquico (1 a 79) *</label>
+                            <input id="np-nivel" type="number" name="nivel" min="1" max="79" value="35" required>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="np-desc">Descrição</label>
+                        <textarea id="np-desc" name="descricao" rows="3" placeholder="Ex: Controla entradas, saídas e fornecedores"></textarea>
+                    </div>
+                    <label class="cfg-toggle-item" style="margin:0;">
+                        <div>
+                            <strong style="display:block; font-size:0.85rem;">Atribuível pelo Lojista</strong>
+                            <small class="gein-muted" style="font-size:0.75rem;">Permite ao Lojista atribuir este perfil aos funcionários</small>
+                        </div>
+                        <span class="gein-switch">
+                            <input type="checkbox" name="atribuivel_lojista" value="1" checked>
+                            <span class="gein-switch-slider"></span>
+                        </span>
+                    </label>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Criar Perfil</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+
     document.querySelectorAll('.gein-tabs[data-tab-group="perfis"]').forEach((bar) => {
         const btns = Array.from(bar.querySelectorAll('.gein-tab-btn'));
         btns.forEach((btn) => {

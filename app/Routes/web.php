@@ -130,6 +130,7 @@ return static function (Router $router): void {
 
     // ===== ÁREA EXCLUSIVA DO SUPER ADMIN DA PLATAFORMA =====
     $router->add('GET', '/perfis', 'PermissaoController@index', auth: true, roles: ['admin']);
+    $router->add('POST', '/perfis', 'PermissaoController@store', auth: true, roles: ['admin']);
     $router->add('POST', '/perfis/{codigo}', 'PermissaoController@update', auth: true, roles: ['admin']);
 
     $router->add('GET', '/assinaturas', 'AssinaturaController@index', auth: true, roles: ['admin']);

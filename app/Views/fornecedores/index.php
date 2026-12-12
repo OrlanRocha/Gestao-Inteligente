@@ -1,56 +1,22 @@
 <?php use App\Core\Auth; use App\Core\Icon; ?>
-<?php if (Auth::canEdit('fornecedores')): ?>
-<section class="gein-card">
-    <h3>Cadastrar Novo Fornecedor</h3>
-    <p class="gein-muted" style="margin-bottom:1rem;">Vincule fornecedores às entradas de estoque para manter histórico de compras e reposição.</p>
-    <form method="post" action="/fornecedores" class="gein-form-grid">
-        <div>
-            <label for="forn-razao">Razão Social *</label>
-            <input id="forn-razao" type="text" name="razao_social" required placeholder="Ex: Distribuidora Alimentos Brasil Ltda">
-        </div>
-        <div>
-            <label for="forn-fantasia">Nome Fantasia</label>
-            <input id="forn-fantasia" type="text" name="nome_fantasia" placeholder="Ex: Brasil Food">
-        </div>
-        <div>
-            <label for="forn-cnpj">CNPJ *</label>
-            <input id="forn-cnpj" type="text" name="cnpj" required placeholder="00.000.000/0001-00">
-        </div>
-        <div>
-            <label for="forn-categoria">Categoria</label>
-            <input id="forn-categoria" type="text" name="categoria" value="Geral" placeholder="Alimentos, Bebidas, Embalagens...">
-        </div>
-        <div>
-            <label for="forn-telefone">Telefone / WhatsApp</label>
-            <input id="forn-telefone" type="text" name="telefone" placeholder="(11) 99999-9999">
-        </div>
-        <div>
-            <label for="forn-email">E-mail Comercial</label>
-            <input id="forn-email" type="email" name="email" placeholder="comercial@fornecedor.com.br">
-        </div>
-        <div style="grid-column: 1 / -1;">
-            <label for="forn-endereco">Endereço</label>
-            <input id="forn-endereco" type="text" name="endereco" placeholder="Rua, número, bairro, cidade/UF">
-        </div>
-        <div style="grid-column: 1 / -1;">
-            <label for="forn-obs">Observações (prazo de entrega, pedido mínimo, condições)</label>
-            <input id="forn-obs" type="text" name="observacoes" placeholder="Ex: Entrega terças e sextas • Pedido mínimo R$ 300">
-        </div>
-        <div>
-            <button type="submit" class="gein-btn"><?= Icon::svg('plus'); ?> Cadastrar Fornecedor</button>
-        </div>
-    </form>
-</section>
-<?php endif; ?>
-
-<section class="gein-card">
-    <div class="gein-inline" style="justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
-        <h3 style="margin:0;">Fornecedores Cadastrados (<?= count($fornecedores ?? []); ?>)</h3>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h2 style="margin-bottom:0.25rem;">Gestão de Fornecedores</h2>
+        <p class="gein-muted" style="margin:0;">Vincule fornecedores às entradas de estoque para manter histórico de compras e reposição.</p>
+    </div>
+    <div class="gein-inline" style="flex-wrap:wrap;">
         <form method="get" action="/fornecedores" class="gein-inline">
             <input type="search" name="q" value="<?= htmlspecialchars((string) ($search ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por nome, CNPJ ou categoria...">
             <button type="submit" class="gein-btn sm secondary"><?= Icon::svg('search'); ?> Filtrar</button>
         </form>
+        <?php if (Auth::canEdit('fornecedores')): ?>
+            <button type="button" class="gein-btn sm" id="btn-novo-fornecedor"><?= Icon::svg('plus'); ?> Novo Fornecedor</button>
+        <?php endif; ?>
     </div>
+</section>
+
+<section class="gein-card">
+    <h3 style="margin-top:0;">Fornecedores Cadastrados (<?= count($fornecedores ?? []); ?>)</h3>
 
     <?php if (empty($fornecedores)): ?>
         <p class="gein-muted">Nenhum fornecedor encontrado.</p>
@@ -138,6 +104,57 @@
 <script>
 (() => {
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.getElementById('btn-novo-fornecedor')?.addEventListener('click', () => {
+        window.GeinSideModal.open({
+            title: 'Cadastrar Novo Fornecedor',
+            subtitle: 'Fornecedor para reposição e entradas de estoque',
+            html: `
+                <form method="post" action="/fornecedores" class="gein-form-stack">
+                    <div>
+                        <label for="nf-razao">Razão Social *</label>
+                        <input id="nf-razao" type="text" name="razao_social" required placeholder="Ex: Distribuidora Alimentos Brasil Ltda">
+                    </div>
+                    <div>
+                        <label for="nf-fantasia">Nome Fantasia</label>
+                        <input id="nf-fantasia" type="text" name="nome_fantasia" placeholder="Ex: Brasil Food">
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="nf-cnpj">CNPJ *</label>
+                            <input id="nf-cnpj" type="text" name="cnpj" required placeholder="00.000.000/0001-00">
+                        </div>
+                        <div>
+                            <label for="nf-cat">Categoria</label>
+                            <input id="nf-cat" type="text" name="categoria" value="Geral">
+                        </div>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="nf-tel">Telefone / WhatsApp</label>
+                            <input id="nf-tel" type="text" name="telefone" placeholder="(11) 99999-9999">
+                        </div>
+                        <div>
+                            <label for="nf-email">E-mail Comercial</label>
+                            <input id="nf-email" type="email" name="email" placeholder="comercial@fornecedor.com.br">
+                        </div>
+                    </div>
+                    <div>
+                        <label for="nf-end">Endereço</label>
+                        <input id="nf-end" type="text" name="endereco" placeholder="Rua, número, bairro, cidade/UF">
+                    </div>
+                    <div>
+                        <label for="nf-obs">Observações</label>
+                        <textarea id="nf-obs" name="observacoes" rows="3" placeholder="Prazo de entrega, pedido mínimo, condições"></textarea>
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Cadastrar Fornecedor</button>
+                    </div>
+                </form>
+            `
+        });
+    });
 
     document.querySelectorAll('.btn-edit-fornecedor').forEach((btn) => {
         btn.addEventListener('click', () => {

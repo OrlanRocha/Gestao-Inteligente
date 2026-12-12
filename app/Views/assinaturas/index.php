@@ -1,48 +1,10 @@
 <?php use App\Core\Icon; ?>
-<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'Gestão de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Vincule planos recorrentes aos clientes e controle a vigência e o status de cada contrato.</p>
-</section>
-
-<section class="gein-card">
-    <h3>Nova Assinatura</h3>
-    <form method="post" action="/assinaturas" class="gein-form">
-        <div class="gein-fields four">
-            <div>
-                <label for="cliente_id">Cliente</label>
-                <select name="cliente_id" id="cliente_id" required>
-                    <option value="">Selecione...</option>
-                    <?php foreach (($clientes ?? []) as $cliente): ?>
-                        <option value="<?= (int) $cliente['id']; ?>">
-                            <?= htmlspecialchars($cliente['razao_social'], ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label for="plano_id">Plano</label>
-                <select name="plano_id" id="plano_id" required>
-                    <option value="">Selecione...</option>
-                    <?php foreach (($planos ?? []) as $plano): ?>
-                        <option value="<?= (int) ($plano['id'] ?? 0); ?>">
-                            <?= htmlspecialchars($plano['nome'], ENT_QUOTES, 'UTF-8'); ?> — R$ <?= number_format((float) $plano['valor_mensal'], 2, ',', '.'); ?>/mês
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label for="inicio_vigencia">Início da vigência</label>
-                <input type="date" id="inicio_vigencia" name="inicio_vigencia" value="<?= date('Y-m-d'); ?>" required>
-            </div>
-            <div>
-                <label for="fim_vigencia">Fim da vigência (opcional)</label>
-                <input type="date" id="fim_vigencia" name="fim_vigencia" value="<?= date('Y-m-d', strtotime('+1 year')); ?>">
-            </div>
-        </div>
-        <div>
-            <button type="submit" class="gein-btn">Criar Assinatura</button>
-        </div>
-    </form>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Gestão de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="gein-muted" style="margin:0;">Vincule planos recorrentes aos clientes e controle a vigência e o status de cada contrato.</p>
+    </div>
+    <button type="button" class="gein-btn sm" id="btn-nova-assinatura"><?= Icon::svg('plus'); ?> Nova Assinatura</button>
 </section>
 
 <section class="gein-card">
@@ -104,4 +66,49 @@
         </div>
     <?php endif; ?>
 </section>
+
+<script>
+(() => {
+    const clientes = <?= json_encode(array_map(static fn(array $c): array => ['id' => (int) $c['id'], 'nome' => (string) $c['razao_social']], $clientes ?? []), JSON_UNESCAPED_UNICODE); ?>;
+    const planos = <?= json_encode(array_map(static fn(array $p): array => ['id' => (int) ($p['id'] ?? 0), 'nome' => (string) $p['nome'], 'valor' => number_format((float) $p['valor_mensal'], 2, ',', '.')], $planos ?? []), JSON_UNESCAPED_UNICODE); ?>;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const hoje = <?= json_encode(date('Y-m-d')); ?>;
+    const umAno = <?= json_encode(date('Y-m-d', strtotime('+1 year'))); ?>;
+
+    document.getElementById('btn-nova-assinatura')?.addEventListener('click', () => {
+        const cliOpts = clientes.map((c) => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+        const planOpts = planos.map((p) => `<option value="${p.id}">${esc(p.nome)} — R$ ${esc(p.valor)}/mês</option>`).join('');
+        window.GeinSideModal.open({
+            title: 'Nova Assinatura',
+            subtitle: 'Vincule um plano recorrente a um cliente',
+            html: `
+                <form method="post" action="/assinaturas" class="gein-form-stack">
+                    <div>
+                        <label for="na-cli">Cliente *</label>
+                        <select id="na-cli" name="cliente_id" required><option value="">Selecione...</option>${cliOpts}</select>
+                    </div>
+                    <div>
+                        <label for="na-plan">Plano *</label>
+                        <select id="na-plan" name="plano_id" required><option value="">Selecione...</option>${planOpts}</select>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="na-ini">Início da vigência *</label>
+                            <input id="na-ini" type="date" name="inicio_vigencia" value="${hoje}" required>
+                        </div>
+                        <div>
+                            <label for="na-fim">Fim da vigência</label>
+                            <input id="na-fim" type="date" name="fim_vigencia" value="${umAno}">
+                        </div>
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Criar Assinatura</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+})();
+</script>
 

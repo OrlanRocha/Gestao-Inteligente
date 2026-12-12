@@ -181,6 +181,45 @@ class PerfilModel extends Model
         return $this->db->query('SELECT codigo FROM perfis_permissoes')->fetchAll(PDO::FETCH_COLUMN) ?: [];
     }
 
+    public function criarPerfil(string $codigo, string $nome, string $descricao, int $nivel, bool $atribuivelLojista): void
+    {
+        $slug = strtolower(trim(preg_replace('/[^a-zA-Z0-9_-]/', '', $codigo) ?? ''));
+        $nomeLimpo = trim($nome);
+
+        if ($slug === '' || strlen($slug) < 2 || strlen($slug) > 40) {
+            throw new DomainException('Informe um código válido para o perfil (2 a 40 letras/números sem espaços).');
+        }
+        if (in_array($slug, ['admin', 'dono'], true)) {
+            throw new DomainException('Os códigos "admin" e "dono" são reservados pelo sistema.');
+        }
+        if ($nomeLimpo === '') {
+            throw new DomainException('Informe o nome do perfil.');
+        }
+
+        $nivelSeguro = max(1, min(79, $nivel));
+        $matrizInicial = self::normalizarMatriz(['dashboard', 'ponto'], false);
+
+        try {
+            $stmt = $this->db->prepare(
+                'INSERT INTO perfis_permissoes (codigo, nome, descricao, nivel, atribuivel_lojista, permissoes, updated_at)
+                 VALUES (:codigo, :nome, :descricao, :nivel, :atribuivel, :permissoes, NOW())'
+            );
+            $stmt->bindValue(':codigo', $slug);
+            $stmt->bindValue(':nome', $nomeLimpo);
+            $stmt->bindValue(':descricao', trim($descricao) ?: null);
+            $stmt->bindValue(':nivel', $nivelSeguro, PDO::PARAM_INT);
+            $stmt->bindValue(':atribuivel', $atribuivelLojista ? 1 : 0, PDO::PARAM_INT);
+            $stmt->bindValue(':permissoes', json_encode($matrizInicial, JSON_UNESCAPED_UNICODE));
+            $stmt->execute();
+            self::clearCache();
+        } catch (PDOException $e) {
+            if ((int) $e->getCode() === 23000) {
+                throw new DomainException('Já existe um perfil cadastrado com este código.', 422, $e);
+            }
+            throw $e;
+        }
+    }
+
     public function atualizarPermissoes(string $codigo, array $permissoesInput, bool $atribuivelLojista): void
     {
         if ($codigo === 'admin') {

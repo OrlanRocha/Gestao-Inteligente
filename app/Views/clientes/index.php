@@ -4,46 +4,18 @@
         <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Gestão de Clientes', ENT_QUOTES, 'UTF-8'); ?></h2>
         <p class="gein-muted" style="margin:0;">Cadastre e gerencie a carteira de clientes para vendas, delivery e assinaturas.</p>
     </div>
-    <form method="get" action="/clientes" class="gein-inline">
-        <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por nome, CPF/CNPJ ou e-mail">
-        <button type="submit" class="gein-btn secondary sm">Buscar</button>
-        <?php if (!empty($search)): ?>
-            <a class="gein-btn sm secondary" href="/clientes">Limpar</a>
+    <div class="gein-inline" style="flex-wrap:wrap;">
+        <form method="get" action="/clientes" class="gein-inline">
+            <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por nome, CPF/CNPJ ou e-mail">
+            <button type="submit" class="gein-btn secondary sm">Buscar</button>
+            <?php if (!empty($search)): ?>
+                <a class="gein-btn sm secondary" href="/clientes">Limpar</a>
+            <?php endif; ?>
+        </form>
+        <?php if (\App\Core\Auth::canEdit('clientes')): ?>
+            <button type="button" class="gein-btn sm" id="btn-novo-cliente"><?= Icon::svg('plus'); ?> Novo Cliente</button>
         <?php endif; ?>
-    </form>
-</section>
-
-<section class="gein-card">
-    <h3>Novo Cliente</h3>
-    <form method="post" action="/clientes" class="gein-form">
-        <div class="gein-fields three">
-            <div>
-                <label for="razao_social">Razão Social / Nome</label>
-                <input type="text" id="razao_social" name="razao_social" required>
-            </div>
-            <div>
-                <label for="documento">CPF ou CNPJ</label>
-                <input type="text" id="documento" name="documento" placeholder="Somente números ou formatado" required>
-            </div>
-            <div>
-                <label for="email">E-mail</label>
-                <input type="email" id="email" name="email" placeholder="contato@cliente.com">
-            </div>
-        </div>
-        <div class="gein-fields two">
-            <div>
-                <label for="telefone">Telefone</label>
-                <input type="text" id="telefone" name="telefone" placeholder="(11) 99999-9999">
-            </div>
-            <div>
-                <label for="endereco">Endereço completo</label>
-                <input type="text" id="endereco" name="endereco" placeholder="Rua, número, bairro, cidade/UF">
-            </div>
-        </div>
-        <div>
-            <button type="submit" class="gein-btn">Cadastrar Cliente</button>
-        </div>
-    </form>
+    </div>
 </section>
 
 <section class="gein-card">
@@ -114,6 +86,42 @@
 <script>
 (() => {
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    document.getElementById('btn-novo-cliente')?.addEventListener('click', () => {
+        window.GeinSideModal.open({
+            title: 'Cadastrar Novo Cliente',
+            subtitle: 'Adicione um cliente à sua carteira',
+            html: `
+                <form method="post" action="/clientes" class="gein-form-stack">
+                    <div>
+                        <label for="nc-nome">Razão Social / Nome *</label>
+                        <input id="nc-nome" type="text" name="razao_social" required>
+                    </div>
+                    <div>
+                        <label for="nc-doc">CPF ou CNPJ *</label>
+                        <input id="nc-doc" type="text" name="documento" placeholder="Somente números ou formatado" required>
+                    </div>
+                    <div>
+                        <label for="nc-email">E-mail</label>
+                        <input id="nc-email" type="email" name="email" placeholder="contato@cliente.com">
+                    </div>
+                    <div>
+                        <label for="nc-tel">Telefone</label>
+                        <input id="nc-tel" type="text" name="telefone" placeholder="(11) 99999-9999">
+                    </div>
+                    <div>
+                        <label for="nc-end">Endereço completo</label>
+                        <input id="nc-end" type="text" name="endereco" placeholder="Rua, número, bairro, cidade/UF">
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Cadastrar Cliente</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+
     document.querySelectorAll('.btn-edit-cliente').forEach((btn) => {
         btn.addEventListener('click', () => {
             const c = JSON.parse(btn.dataset.cliente || '{}');

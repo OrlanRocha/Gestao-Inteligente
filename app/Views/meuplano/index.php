@@ -1,0 +1,288 @@
+<?php use App\Core\Icon; ?>
+
+<?php
+$planoAtualId = (int) ($assinatura['plano_id'] ?? 0);
+$valorAtual = (float) ($assinatura['valor_mensal'] ?? 0);
+$diasRestantes = isset($assinatura['dias_restantes']) ? (int) $assinatura['dias_restantes'] : 0;
+$vencimentoFmt = !empty($assinatura['fim_vigencia'])
+    ? date('d/m/Y', strtotime((string) $assinatura['fim_vigencia']))
+    : 'Não definido';
+$statusAssin = (string) ($assinatura['status'] ?? 'ativa');
+$licUsadas = (int) ($licencas['usadas'] ?? 0);
+$licLimite = (int) ($licencas['limite'] ?? 10);
+$licIlimitado = !empty($licencas['ilimitado']);
+?>
+
+<!-- 1. Resumo do Plano Ativo + Vencimento + Custo + Pagar Agora -->
+<section class="gein-card">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+        <div>
+            <span class="gein-badge <?= $statusAssin === 'ativa' ? 'success' : ($statusAssin === 'suspensa' ? 'warning' : 'danger'); ?>">
+                Plano <?= htmlspecialchars(ucfirst($statusAssin), ENT_QUOTES, 'UTF-8'); ?>
+            </span>
+            <h2 style="margin:0.4rem 0 0.2rem 0;">Plano <?= htmlspecialchars((string) ($assinatura['plano'] ?? 'Profissional'), ENT_QUOTES, 'UTF-8'); ?></h2>
+            <p class="gein-muted" style="margin:0;"><?= htmlspecialchars((string) ($assinatura['plano_descricao'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+        </div>
+        <div class="gein-inline">
+            <button type="button" class="gein-btn" id="btn-pagar-agora">
+                <?= Icon::svg('card'); ?> Pagar Agora (PIX / Cartão / Boleto)
+            </button>
+            <a href="/usuarios" class="gein-btn secondary">
+                <?= Icon::svg('users'); ?> Gerenciar Licenças
+            </a>
+        </div>
+    </div>
+
+    <div class="gein-metrics" style="margin-bottom: 1rem;">
+        <div class="gein-metric">
+            <h4>Custo Mensal</h4>
+            <strong>R$ <?= number_format($valorAtual, 2, ',', '.'); ?></strong>
+            <span class="gein-badge info">Cobrança recorrente</span>
+        </div>
+        <div class="gein-metric">
+            <h4>Próximo Vencimento</h4>
+            <strong><?= htmlspecialchars($vencimentoFmt, ENT_QUOTES, 'UTF-8'); ?></strong>
+            <span class="gein-badge <?= $diasRestantes < 0 ? 'danger' : ($diasRestantes <= 7 ? 'warning' : 'success'); ?>">
+                <?= $diasRestantes < 0 ? 'Vencido há ' . abs($diasRestantes) . ' dias' : $diasRestantes . ' dias restantes'; ?>
+            </span>
+        </div>
+        <div class="gein-metric">
+            <h4>Licenças de Funcionários</h4>
+            <strong><?= $licUsadas; ?> / <?= $licIlimitado ? 'Ilimitado' : $licLimite; ?></strong>
+            <span class="gein-badge <?= (!$licIlimitado && $licUsadas >= $licLimite) ? 'danger' : 'info'; ?>">
+                <?= $licIlimitado ? 'Sem limite de usuários' : max(0, $licLimite - $licUsadas) . ' disponíveis'; ?>
+            </span>
+        </div>
+    </div>
+
+    <?php if (!empty($assinatura['recursos_lista'])): ?>
+        <div class="gein-inline" style="gap: 0.5rem;">
+            <?php foreach ($assinatura['recursos_lista'] as $rec): ?>
+                <span class="gein-badge info"><?= Icon::svg('check-square'); ?> <?= htmlspecialchars((string) $rec, ENT_QUOTES, 'UTF-8'); ?></span>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</section>
+
+<!-- 2. Opções de Upgrade disponíveis -->
+<section class="gein-card">
+    <h3>Opções de Upgrade e Planos Disponíveis</h3>
+    <div class="grid-3">
+        <?php foreach (($planos ?? []) as $pl): ?>
+            <?php
+                $isCurrent = ((int) $pl['id'] === $planoAtualId);
+                $isUpgrade = ((float) $pl['valor_mensal'] > $valorAtual);
+                $limPl = (int) ($pl['limite_usuarios'] ?? 3);
+            ?>
+            <div class="card-plano-box color-bg-1 p-5 <?= $isCurrent ? 'plano-ativo' : ''; ?>" style="cursor:default;">
+                <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <h4 class="color-ft-vd" style="margin:0; font-size:1.1rem;"><?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?></h4>
+                        <?php if ($isCurrent): ?>
+                            <span class="gein-badge success">Plano Atual</span>
+                        <?php elseif ($isUpgrade): ?>
+                            <span class="gein-badge info">Upgrade</span>
+                        <?php endif; ?>
+                    </div>
+                    <p class="gein-muted" style="margin:0.4rem 0 0.75rem 0; font-size:0.84rem;"><?= htmlspecialchars((string) ($pl['descricao'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
+                    <div style="font-size:1.65rem; font-weight:800; margin-bottom:0.65rem;">
+                        R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?><small class="gein-muted" style="font-size:0.8rem;">/mês</small>
+                    </div>
+                    <div style="font-size:0.83rem; margin-bottom:0.75rem; font-weight:600; color:#0f766e;">
+                        Licenças: <?= $limPl >= 999 ? 'Funcionários ilimitados' : "Até {$limPl} funcionários"; ?>
+                    </div>
+                    <div style="display:flex; flex-direction:column; gap:0.35rem; font-size:0.84rem; margin-bottom:1rem;">
+                        <?php foreach (($pl['recursos_lista'] ?? []) as $rec): ?>
+                            <div><?= Icon::svg('check-square', 'gein-ico color-ft-vd'); ?> <?= htmlspecialchars((string) $rec, ENT_QUOTES, 'UTF-8'); ?></div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <?php if ($isCurrent): ?>
+                    <button type="button" class="gein-btn secondary" disabled style="width:100%; opacity:0.65;">Seu plano atual</button>
+                <?php else: ?>
+                    <form method="post" action="/meu-plano/upgrade" class="upgrade-form" data-plan-name="<?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?>" data-plan-price="R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?>">
+                        <input type="hidden" name="plano_id" value="<?= (int) $pl['id']; ?>">
+                        <button type="submit" class="gein-btn" style="width:100%;">
+                            <?= $isUpgrade ? 'Fazer Upgrade' : 'Alterar para este plano'; ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</section>
+
+<!-- 3. Informações da Empresa ou Pessoa (CPF/CNPJ) e Logo -->
+<section class="gein-card">
+    <h3>Informações da Empresa / Pessoa (CPF ou CNPJ) e Logo</h3>
+    <form method="post" action="/meu-plano/empresa" enctype="multipart/form-data" class="gein-form">
+        <div class="gein-fields three">
+            <div class="cfg-img-card">
+                <strong style="font-size:0.86rem;">Logo do Comércio</strong>
+                <div class="cfg-img-preview">
+                    <img src="<?= htmlspecialchars((string) ($empresa['logo'] ?? '/assets/images/defaultLoja.png'), ENT_QUOTES, 'UTF-8'); ?>" alt="Logo da Empresa" id="preview-empresa-logo">
+                </div>
+                <input type="hidden" name="logo" value="<?= htmlspecialchars((string) ($empresa['logo'] ?? '/assets/images/defaultLoja.png'), ENT_QUOTES, 'UTF-8'); ?>">
+                <input type="file" name="logo_file" id="empresa-logo-file" accept=".png,.jpg,.jpeg,.webp,.gif,.svg">
+            </div>
+
+            <div style="grid-column: span 2; display:grid; gap:0.85rem;">
+                <div class="gein-fields two">
+                    <div>
+                        <label for="tipo_pessoa">Tipo de Cadastro</label>
+                        <select name="tipo_pessoa" id="tipo_pessoa">
+                            <option value="pj" <?= ($empresa['tipo_pessoa'] ?? 'pj') === 'pj' ? 'selected' : ''; ?>>Pessoa Jurídica (CNPJ)</option>
+                            <option value="pf" <?= ($empresa['tipo_pessoa'] ?? '') === 'pf' ? 'selected' : ''; ?>>Pessoa Física (CPF)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="documento">CPF ou CNPJ</label>
+                        <input type="text" id="documento" name="documento" value="<?= htmlspecialchars((string) ($empresa['documento'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required>
+                    </div>
+                </div>
+
+                <div class="gein-fields two">
+                    <div>
+                        <label for="razao_social">Razão Social / Nome Completo</label>
+                        <input type="text" id="razao_social" name="razao_social" value="<?= htmlspecialchars((string) ($empresa['razao_social'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" required>
+                    </div>
+                    <div>
+                        <label for="nome_fantasia">Nome Fantasia (exibido no painel)</label>
+                        <input type="text" id="nome_fantasia" name="nome_fantasia" value="<?= htmlspecialchars((string) ($empresa['nome_fantasia'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                </div>
+
+                <div class="gein-fields two">
+                    <div>
+                        <label for="email">E-mail Financeiro / Contato</label>
+                        <input type="email" id="email" name="email" value="<?= htmlspecialchars((string) ($empresa['email'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                    <div>
+                        <label for="telefone">Telefone / WhatsApp</label>
+                        <input type="text" id="telefone" name="telefone" value="<?= htmlspecialchars((string) ($empresa['telefone'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="endereco">Endereço Completo</label>
+                    <input type="text" id="endereco" name="endereco" value="<?= htmlspecialchars((string) ($empresa['endereco'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>">
+                </div>
+
+                <div>
+                    <button type="submit" class="gein-btn">Salvar Dados da Empresa e Logo</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- 4. Histórico de Pagamentos -->
+<section class="gein-card">
+    <h3>Histórico de Faturas e Pagamentos</h3>
+    <?php if (empty($pagamentos)): ?>
+        <p class="gein-muted">Nenhum pagamento registrado ainda. Clique em <strong>Pagar Agora</strong> para renovar sua assinatura.</p>
+    <?php else: ?>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
+                <thead>
+                    <tr>
+                        <th>Referência</th>
+                        <th>Forma de Pagamento</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Data do Pagamento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($pagamentos as $pag): ?>
+                    <tr>
+                        <td><code><?= htmlspecialchars((string) $pag['referencia'], ENT_QUOTES, 'UTF-8'); ?></code></td>
+                        <td><?= htmlspecialchars(strtoupper(str_replace('_', ' ', (string) $pag['forma_pagamento'])), ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><strong>R$ <?= number_format((float) $pag['valor'], 2, ',', '.'); ?></strong></td>
+                        <td><span class="gein-badge success"><?= htmlspecialchars(ucfirst((string) $pag['status']), ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><small><?= htmlspecialchars((string) $pag['pago_em'], ENT_QUOTES, 'UTF-8'); ?></small></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<script>
+(() => {
+    // Preview da logo
+    document.getElementById('empresa-logo-file')?.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) {
+            document.getElementById('preview-empresa-logo').src = URL.createObjectURL(file);
+        }
+    });
+
+    // Modal interativo "Pagar Agora" (PIX, Cartão de Crédito, Débito, Boleto)
+    document.getElementById('btn-pagar-agora')?.addEventListener('click', () => {
+        window.GeinModal.custom({
+            title: 'Pagar Mensalidade — Plano <?= htmlspecialchars((string) ($assinatura['plano'] ?? 'Profissional'), ENT_QUOTES, 'UTF-8'); ?>',
+            html: `
+                <form method="post" action="/meu-plano/pagar" id="modal-pay-form" class="gein-form">
+                    <div class="gein-hint">
+                        Valor da fatura: <strong>R$ <?= number_format($valorAtual, 2, ',', '.'); ?></strong><br>
+                        Ao confirmar, seu vencimento será renovado automaticamente por <strong>+30 dias</strong>.
+                    </div>
+                    <div>
+                        <label for="mp-forma">Escolha a forma de pagamento</label>
+                        <select name="forma_pagamento" id="mp-forma">
+                            <option value="pix">PIX (Confirmação imediata)</option>
+                            <option value="cartao_credito">Cartão de Crédito</option>
+                            <option value="cartao_debito">Cartão de Débito</option>
+                            <option value="boleto">Boleto Bancário</option>
+                        </select>
+                    </div>
+                    <div id="mp-pix-info" class="gein-card" style="margin:0; padding:0.85rem;">
+                        <strong style="font-size:0.84rem;">Chave PIX Copia e Cola:</strong>
+                        <code style="display:block; margin-top:0.35rem; word-break:break-all;">00020126360014BR.GOV.BCB.PIX0114GEIN-PLANOS-20265204000053039865802BR</code>
+                    </div>
+                    <div id="mp-card-info" style="display:none; gap:0.6rem;">
+                        <input type="text" placeholder="Número do cartão (0000 0000 0000 0000)">
+                        <div class="gein-fields two">
+                            <input type="text" placeholder="Validade (MM/AA)">
+                            <input type="text" placeholder="CVV">
+                        </div>
+                    </div>
+                </form>
+            `,
+            footerHtml: `
+                <button type="button" class="gein-btn secondary" id="mp-cancel">Cancelar</button>
+                <button type="button" class="gein-btn" id="mp-confirm">Confirmar Pagamento</button>
+            `,
+            onOpen(body, foot, close) {
+                const select = body.querySelector('#mp-forma');
+                const pixInfo = body.querySelector('#mp-pix-info');
+                const cardInfo = body.querySelector('#mp-card-info');
+                select?.addEventListener('change', () => {
+                    const isCard = select.value.startsWith('cartao');
+                    pixInfo.style.display = select.value === 'pix' ? 'block' : 'none';
+                    cardInfo.style.display = isCard ? 'grid' : 'none';
+                });
+                foot.querySelector('#mp-cancel')?.addEventListener('click', close);
+                foot.querySelector('#mp-confirm')?.addEventListener('click', () => {
+                    body.querySelector('#modal-pay-form')?.submit();
+                });
+            }
+        });
+    });
+
+    // Modal interativo para confirmar Upgrade
+    document.querySelectorAll('.upgrade-form').forEach((form) => {
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const ok = await window.GeinModal.confirm(
+                `Mudar para o plano ${form.dataset.planName}?`,
+                `Seu plano será atualizado imediatamente para <strong>${form.dataset.planName} (${form.dataset.planPrice}/mês)</strong> com o novo limite de licenças.`,
+                'Confirmar alteração'
+            );
+            if (ok) form.submit();
+        });
+    });
+})();
+</script>

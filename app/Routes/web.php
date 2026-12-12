@@ -74,28 +74,34 @@ return static function (Router $router): void {
     $router->add('PUT', '/clientes/{id}', 'ClienteController@update', auth: true);
     $router->add('DELETE', '/clientes/{id}', 'ClienteController@destroy', auth: true);
 
-    // Assinaturas (protegido)
-    $router->add('GET', '/assinaturas', 'AssinaturaController@index', auth: true);
-    $router->add('POST', '/assinaturas', 'AssinaturaController@store', auth: true);
-    $router->add('PUT', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true);
-    $router->add('POST', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true);
-    $router->add('DELETE', '/assinaturas/{id}', 'AssinaturaController@destroy', auth: true);
+    // Assinaturas da Plataforma (exclusivo Admin do Sistema)
+    $router->add('GET', '/assinaturas', 'AssinaturaController@index', auth: true, roles: ['admin']);
+    $router->add('POST', '/assinaturas', 'AssinaturaController@store', auth: true, roles: ['admin']);
+    $router->add('PUT', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true, roles: ['admin']);
+    $router->add('POST', '/assinaturas/{id}/status', 'AssinaturaController@updateStatus', auth: true, roles: ['admin']);
+    $router->add('DELETE', '/assinaturas/{id}', 'AssinaturaController@destroy', auth: true, roles: ['admin']);
 
-    // Usuários (protegido — /usuarios principal + /users como alias REST)
-    $router->add('GET', '/usuarios', 'UserController@index', auth: true);
-    $router->add('POST', '/usuarios', 'UserController@store', auth: true);
-    $router->add('GET', '/usuarios/{id}', 'UserController@show', auth: true);
-    $router->add('PUT', '/usuarios/{id}', 'UserController@update', auth: true);
-    $router->add('DELETE', '/usuarios/{id}', 'UserController@destroy', auth: true);
+    // Meu Plano, Faturamento, Dados da Empresa e Upgrade (Dono do Comércio e Admin)
+    $router->add('GET', '/meu-plano', 'MeuPlanoController@index', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/meu-plano/empresa', 'MeuPlanoController@atualizarEmpresa', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/meu-plano/pagar', 'MeuPlanoController@pagar', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/meu-plano/upgrade', 'MeuPlanoController@upgrade', auth: true, roles: ['admin', 'dono']);
 
-    // Configurações da Página Inicial (protegido)
-    $router->add('GET', '/configuracoes', 'ConfiguracaoController@index', auth: true);
-    $router->add('POST', '/configuracoes', 'ConfiguracaoController@update', auth: true);
-    $router->add('POST', '/configuracoes/restaurar', 'ConfiguracaoController@reset', auth: true);
+    // Usuários / Licenças de Funcionários (Dono do Comércio e Admin)
+    $router->add('GET', '/usuarios', 'UserController@index', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/usuarios', 'UserController@store', auth: true, roles: ['admin', 'dono']);
+    $router->add('GET', '/usuarios/{id}', 'UserController@show', auth: true, roles: ['admin', 'dono']);
+    $router->add('PUT', '/usuarios/{id}', 'UserController@update', auth: true, roles: ['admin', 'dono']);
+    $router->add('DELETE', '/usuarios/{id}', 'UserController@destroy', auth: true, roles: ['admin', 'dono']);
 
-    $router->add('GET', '/users', 'UserController@index', auth: true);
-    $router->add('POST', '/users', 'UserController@store', auth: true);
-    $router->add('GET', '/users/{id}', 'UserController@show', auth: true);
-    $router->add('PUT', '/users/{id}', 'UserController@update', auth: true);
-    $router->add('DELETE', '/users/{id}', 'UserController@destroy', auth: true);
+    // Configurações da Página Inicial (exclusivo Admin do Sistema)
+    $router->add('GET', '/configuracoes', 'ConfiguracaoController@index', auth: true, roles: ['admin']);
+    $router->add('POST', '/configuracoes', 'ConfiguracaoController@update', auth: true, roles: ['admin']);
+    $router->add('POST', '/configuracoes/restaurar', 'ConfiguracaoController@reset', auth: true, roles: ['admin']);
+
+    $router->add('GET', '/users', 'UserController@index', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/users', 'UserController@store', auth: true, roles: ['admin', 'dono']);
+    $router->add('GET', '/users/{id}', 'UserController@show', auth: true, roles: ['admin', 'dono']);
+    $router->add('PUT', '/users/{id}', 'UserController@update', auth: true, roles: ['admin', 'dono']);
+    $router->add('DELETE', '/users/{id}', 'UserController@destroy', auth: true, roles: ['admin', 'dono']);
 };

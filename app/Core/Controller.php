@@ -18,8 +18,24 @@ abstract class Controller
             throw new RuntimeException("View {$view} não encontrada");
         }
 
+        $empresaInfo = null;
+        if (Auth::check()) {
+            try {
+                $stmt = Database::connection()->query(
+                    'SELECT e.nome_fantasia, e.razao_social, e.logo, a.plano AS plano_nome
+                     FROM empresa e
+                     LEFT JOIN assinaturas a ON a.id = e.assinatura_id
+                     ORDER BY e.id ASC LIMIT 1'
+                );
+                $empresaInfo = $stmt->fetch() ?: null;
+            } catch (\Throwable) {
+                $empresaInfo = null;
+            }
+        }
+
         $shared = [
             'authUser' => Auth::user(),
+            'empresaInfo' => $empresaInfo,
             'flash' => Session::pullFlash(),
             'csrfToken' => Session::csrfToken(),
             'currentPath' => rtrim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/', '/') ?: '/',

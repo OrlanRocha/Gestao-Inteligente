@@ -6,27 +6,39 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Models\MeuPlanoModel;
 use App\Models\UserModel;
+use DomainException;
 use InvalidArgumentException;
 
 class UserController extends Controller
 {
-    public function __construct(private readonly UserModel $users = new UserModel())
-    {
+    public function __construct(
+        private readonly UserModel $users = new UserModel(),
+        private readonly MeuPlanoModel $meuPlano = new MeuPlanoModel()
+    ) {
     }
 
     public function index(): void
     {
-        $users = $this->users->all();
+        $allUsers = $this->users->all();
+        // Dono do comércio visualiza apenas os funcionários e a si mesmo (não os administradores da plataforma)
+        $users = Auth::isAdmin()
+            ? $allUsers
+            : array_values(array_filter($allUsers, static fn(array $u): bool => ($u['perfil'] ?? '') !== 'admin'));
+
+        $licencas = $this->meuPlano->resumoLicencas();
 
         if ($this->wantsJson()) {
-            $this->json(['data' => $users]);
+            $this->json(['data' => $users, 'licencas' => $licencas]);
             return;
         }
 
         $this->render('users/list', [
-            'title' => 'Gestão de Usuários',
+            'title' => Auth::isAdmin() ? 'Usuários da Plataforma' : 'Licenças de Funcionários',
             'users' => $users,
+            'licencas' => $licencas,
+            'isAdmin' => Auth::isAdmin(),
         ]);
     }
 
@@ -56,6 +68,25 @@ class UserController extends Controller
             throw new InvalidArgumentException('Nome, e-mail e senha (mínimo 6 caracteres) são obrigatórios.');
         }
 
+        // Dono do comércio não pode criar administrador da plataforma
+        if (!Auth::isAdmin() && $perfil === 'admin') {
+            $perfil = 'operador';
+        }
+
+        // Valida limite de licenças do plano para funcionários
+        if ($perfil !== 'admin') {
+            $licencas = $this->meuPlano->resumoLicencas();
+            if (!$licencas['ilimitado'] && $licencas['usadas'] >= $licencas['limite']) {
+                throw new DomainException(
+                    sprintf(
+                        'Limite de %d licenças do plano %s atingido. Faça upgrade em Meu Plano para adicionar mais funcionários.',
+                        $licencas['limite'],
+                        $licencas['plano']
+                    )
+                );
+            }
+        }
+
         $id = $this->users->create([
             'nome' => $nome,
             'cpf' => $cpf,
@@ -72,7 +103,7 @@ class UserController extends Controller
             return;
         }
 
-        $this->redirect('/usuarios', 'success', 'Usuário cadastrado com sucesso!');
+        $this->redirect('/usuarios', 'success', 'Licença de funcionário cadastrada com sucesso!');
     }
 
     public function update(array $params = []): void
@@ -83,6 +114,10 @@ class UserController extends Controller
         }
 
         $input = $this->input();
+        if (!Auth::isAdmin() && (($input['perfil'] ?? '') === 'admin')) {
+            $input['perfil'] = 'operador';
+        }
+
         $this->users->update($id, $input);
 
         if ($this->wantsJson()) {

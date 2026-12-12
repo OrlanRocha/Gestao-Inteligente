@@ -101,7 +101,7 @@ class UserModel extends Model
             ? preg_replace('/\D+/', '', (string) $data['cpf'])
             : null;
 
-        $perfil = in_array($data['perfil'] ?? 'operador', ['admin', 'gerente', 'operador', 'entregador'], true)
+        $perfil = in_array($data['perfil'] ?? 'operador', ['admin', 'dono', 'gerente', 'operador', 'entregador'], true)
             ? (string) $data['perfil']
             : 'operador';
 
@@ -146,7 +146,7 @@ class UserModel extends Model
             ? (trim((string) $data['cpf']) !== '' ? preg_replace('/\D+/', '', (string) $data['cpf']) : null)
             : $existing['cpf'];
 
-        $perfil = in_array($data['perfil'] ?? $existing['perfil'], ['admin', 'gerente', 'operador', 'entregador'], true)
+        $perfil = in_array($data['perfil'] ?? $existing['perfil'], ['admin', 'dono', 'gerente', 'operador', 'entregador'], true)
             ? (string) ($data['perfil'] ?? $existing['perfil'])
             : (string) $existing['perfil'];
 

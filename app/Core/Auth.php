@@ -41,4 +41,29 @@ final class Auth
         $user = self::user();
         return $user ? (int) $user['id'] : null;
     }
+
+    public static function role(): string
+    {
+        $user = self::user();
+        return (string) ($user['perfil'] ?? '');
+    }
+
+    public static function isAdmin(): bool
+    {
+        return self::role() === 'admin';
+    }
+
+    public static function isDono(): bool
+    {
+        return self::role() === 'dono';
+    }
+
+    /** @param array<int, string> $roles */
+    public static function hasRole(array $roles): bool
+    {
+        if (empty($roles)) {
+            return true;
+        }
+        return in_array(self::role(), $roles, true);
+    }
 }

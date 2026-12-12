@@ -11,10 +11,11 @@ use RuntimeException;
 
 class Router
 {
-    /** @var array<int, array{method: string, pattern: string, handler: string|Closure, auth: bool}> */
+    /** @var array<int, array{method: string, pattern: string, handler: string|Closure, auth: bool, roles: array<int, string>}> */
     private array $routes = [];
 
-    public function add(string $method, string $path, string|Closure $handler, bool $auth = false): void
+    /** @param array<int, string> $roles */
+    public function add(string $method, string $path, string|Closure $handler, bool $auth = false, array $roles = []): void
     {
         $normalizedPath = $this->normalizePath($path);
         $pattern = '#^' . preg_replace('#\{([a-zA-Z_][a-zA-Z0-9_-]*)\}#', '(?P<$1>[^/]+)', $normalizedPath) . '$#';
@@ -24,6 +25,7 @@ class Router
             'pattern' => $pattern,
             'handler' => $handler,
             'auth' => $auth,
+            'roles' => $roles,
         ];
     }
 
@@ -40,6 +42,11 @@ class Router
             if (preg_match($route['pattern'], $path, $matches)) {
                 if ($route['auth'] && !Auth::check()) {
                     $this->handleUnauthorized();
+                    return;
+                }
+
+                if (!empty($route['roles']) && !Auth::hasRole($route['roles'])) {
+                    $this->handleForbidden();
                     return;
                 }
 
@@ -121,6 +128,21 @@ class Router
 
         Session::flash('warning', 'Faça login para acessar esta área.');
         header('Location: /login', true, 302);
+    }
+
+    private function handleForbidden(): void
+    {
+        $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
+        $requestedWith = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
+        if (str_contains($accept, 'application/json') || $requestedWith === 'xmlhttprequest') {
+            http_response_code(403);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['erro' => 'Acesso restrito ao seu perfil de usuário.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        Session::flash('warning', 'Você não tem permissão para acessar esta área.');
+        header('Location: /dashboard', true, 302);
     }
 
     private function handleNotFound(string $path): void

@@ -36,8 +36,11 @@
                     <div class="txt-center p-4">
                         <a href="/cadastro" title="Criar conta" class="f-w-6">Ainda não é nosso cliente?<br>Aproveite agora.</a>
                     </div>
-                    <div class="gein-hint" style="margin-top: 0.75rem; text-align:left;">
-                        <strong>Demo:</strong> <code>admin@gestaointeligente.com</code> / <code>admin123</code>
+                    <div class="gein-hint" style="margin-top: 0.75rem; text-align:left; font-size:0.8rem;">
+                        <strong>Acessos Demo:</strong><br>
+                        Admin Plataforma: <code>admin@gestaointeligente.com</code> / <code>admin123</code><br>
+                        Dono do Comércio: <code>dono@gestaointeligente.com</code> / <code>dono123</code><br>
+                        Funcionário: <code>mariana@gestaointeligente.com</code> / <code>operador123</code>
                     </div>
                 </form>
             </div>

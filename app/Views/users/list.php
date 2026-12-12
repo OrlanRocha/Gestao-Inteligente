@@ -1,7 +1,19 @@
 <?php use App\Core\Icon; ?>
-<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'Gestão de Usuários', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Gerencie os acessos da equipe, perfis de permissão e status dos colaboradores.</p>
+<?php
+$licUsadas = (int) ($licencas['usadas'] ?? count($users ?? []));
+$licLimite = (int) ($licencas['limite'] ?? 10);
+$licIlimitado = !empty($licencas['ilimitado']);
+$atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
+?>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h2><?= htmlspecialchars($title ?? 'Licenças de Funcionários', ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="gein-muted" style="margin:0;">
+            Plano atual: <strong><?= htmlspecialchars((string) ($licencas['plano'] ?? 'Profissional'), ENT_QUOTES, 'UTF-8'); ?></strong> &middot;
+            Licenças ativas: <strong><?= $licUsadas; ?> / <?= $licIlimitado ? 'Ilimitado' : $licLimite; ?></strong>
+        </p>
+    </div>
+    <a href="/meu-plano" class="gein-btn sm secondary"><?= Icon::svg('card'); ?> Meu Plano / Upgrade</a>
 </section>
 
 <section class="gein-card">
@@ -23,10 +35,13 @@
             <div>
                 <label for="perfil">Perfil</label>
                 <select id="perfil" name="perfil">
-                    <option value="operador">Operador</option>
-                    <option value="entregador">Entregador</option>
+                    <option value="operador">Operador (Funcionário)</option>
+                    <option value="entregador">Entregador / Motoboy</option>
                     <option value="gerente">Gerente</option>
-                    <option value="admin">Administrador</option>
+                    <option value="dono">Dono do Comércio</option>
+                    <?php if (!empty($isAdmin)): ?>
+                        <option value="admin">Administrador do Sistema</option>
+                    <?php endif; ?>
                 </select>
             </div>
         </div>
@@ -86,7 +101,12 @@
                                         <input type="email" name="email" value="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
                                         <input type="text" name="cpf" value="<?= htmlspecialchars($user['cpf'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF">
                                         <select name="perfil">
-                                            <?php foreach (['operador', 'entregador', 'gerente', 'admin'] as $p): ?>
+                                            <?php
+                                                $perfisDisp = !empty($isAdmin)
+                                                    ? ['operador', 'entregador', 'gerente', 'dono', 'admin']
+                                                    : ['operador', 'entregador', 'gerente', 'dono'];
+                                            ?>
+                                            <?php foreach ($perfisDisp as $p): ?>
                                                 <option value="<?= $p; ?>" <?= ($user['perfil'] ?? '') === $p ? 'selected' : ''; ?>><?= ucfirst($p); ?></option>
                                             <?php endforeach; ?>
                                         </select>

@@ -19,7 +19,20 @@
         $siglaUser = !empty($partesNome)
             ? strtoupper(substr($partesNome[0], 0, 1) . (isset($partesNome[1]) ? substr($partesNome[1], 0, 1) : ''))
             : 'GE';
-        $perfilUser = ucfirst((string) ($authUser['perfil'] ?? 'Operador'));
+        $perfilCode = (string) ($authUser['perfil'] ?? 'operador');
+        $perfilLabels = [
+            'admin' => 'Admin do Sistema',
+            'dono' => 'Dono do Comércio',
+            'gerente' => 'Gerente',
+            'operador' => 'Operador',
+            'entregador' => 'Entregador',
+        ];
+        $perfilUser = $perfilLabels[$perfilCode] ?? ucfirst($perfilCode);
+        $isAdmin = $perfilCode === 'admin';
+        $isDonoOuAdmin = in_array($perfilCode, ['admin', 'dono'], true);
+        $lojaNome = (string) ($empresaInfo['nome_fantasia'] ?? $empresaInfo['razao_social'] ?? 'Gestão Inteligente');
+        $lojaLogo = (string) ($empresaInfo['logo'] ?? '/assets/images/defaultLoja.png');
+        $planoNome = (string) ($empresaInfo['plano_nome'] ?? 'Profissional');
         $path = (string) ($currentPath ?? '/');
         $breadcrumbTitle = (string) ($title ?? 'Dashboard');
     ?>
@@ -34,9 +47,14 @@
             <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
             <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
             <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
-            <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas</li></a>
-            <a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Usuários</li></a>
-            <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Configurações</li></a>
+            <?php if ($isDonoOuAdmin): ?>
+                <a href="/meu-plano"><li class="btn-nav <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</li></a>
+                <a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Licenças / Equipe</li></a>
+            <?php endif; ?>
+            <?php if ($isAdmin): ?>
+                <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Admin)</li></a>
+                <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Config. Home (Admin)</li></a>
+            <?php endif; ?>
             <a href="/logout"><li class="btn-nav at_vermelho">Deslogar</li></a>
         </ul>
     </div>
@@ -53,8 +71,12 @@
                     <a href="/"><img src="/assets/images/icon.png" alt="Gestão Inteligente"></a>
                 </div>
                 <a href="/" title="Início"><span class="btn-nav p-3">Início</span></a>
-                <a href="/planos" title="Meu Plano"><span class="btn-nav p-3">Meu Plano</span></a>
-                <a href="/dashboard" title="Painel"><span class="btn-nav p-3 ativo">Painel</span></a>
+                <?php if ($isDonoOuAdmin): ?>
+                    <a href="/meu-plano" title="Meu Plano"><span class="btn-nav p-3 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</span></a>
+                <?php else: ?>
+                    <a href="/planos" title="Planos"><span class="btn-nav p-3">Planos</span></a>
+                <?php endif; ?>
+                <a href="/dashboard" title="Painel"><span class="btn-nav p-3 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Painel</span></a>
 
                 <div class="header-right">
                     <input type="search" name="busca" class="input-s-nav" id="busca" placeholder="Pesquisar na página..." autocomplete="off">
@@ -88,10 +110,10 @@
                         <div class="txt-center sideDados">
                             <div class="p-1">
                                 <div class="logoIMG-Loja r-circle">
-                                    <img src="/assets/images/defaultLoja.png" alt="Loja">
+                                    <img src="<?= htmlspecialchars($lojaLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>">
                                 </div>
                                 <div class="p p-t-1 p-b-1 f-s-5 b-line f-w-6">
-                                    Gestão Inteligente
+                                    <?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>
                                 </div>
                             </div>
                             <div class="p-b-2">
@@ -102,10 +124,10 @@
                                     </div>
                                 </div>
                                 <div class="card-status p-3 defaul-color-bg-2 txt-left" style="border-radius: 8px;">
-                                    <p class="p f-s-2">Cargo:</p>
+                                    <p class="p f-s-2">Perfil:</p>
                                     <p class="p f-w-6"><?= htmlspecialchars($perfilUser, ENT_QUOTES, 'UTF-8'); ?></p>
-                                    <p class="p m-t-2 f-s-2">Sistema:</p>
-                                    <p class="p f-w-6">GEIN v2.0</p>
+                                    <p class="p m-t-2 f-s-2">Plano:</p>
+                                    <p class="p f-w-6"><?= htmlspecialchars($planoNome, ENT_QUOTES, 'UTF-8'); ?></p>
                                 </div>
                             </div>
                         </div>
@@ -152,30 +174,42 @@
                                 <p class="txt-menu">Clientes</p>
                             </div>
                         </a>
-                        <a href="/assinaturas" title="Assinaturas">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('file-signature'); ?><span class="tooltiptext">Assinaturas</span></span>
-                                <p class="txt-menu">Assinaturas</p>
+
+                        <?php if ($isDonoOuAdmin): ?>
+                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
+                                Meu Comércio
                             </div>
-                        </a>
-                        <a href="/usuarios" title="Usuários">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Usuários</span></span>
-                                <p class="txt-menu">Usuários</p>
+                            <a href="/meu-plano" title="Meu Plano e Empresa">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('card'); ?><span class="tooltiptext">Meu Plano</span></span>
+                                    <p class="txt-menu">Meu Plano</p>
+                                </div>
+                            </a>
+                            <a href="/usuarios" title="Licenças de Funcionários">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Licenças / Equipe</span></span>
+                                    <p class="txt-menu"><?= $isAdmin ? 'Usuários / Licenças' : 'Licenças Equipe'; ?></p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($isAdmin): ?>
+                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
+                                Admin Plataforma
                             </div>
-                        </a>
-                        <a href="/planos" title="Planos">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/planos' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('tags'); ?><span class="tooltiptext">Planos</span></span>
-                                <p class="txt-menu">Planos</p>
-                            </div>
-                        </a>
-                        <a href="/configuracoes" title="Configurações da Home">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('settings'); ?><span class="tooltiptext">Configurações</span></span>
-                                <p class="txt-menu">Configurações</p>
-                            </div>
-                        </a>
+                            <a href="/assinaturas" title="Assinaturas da Plataforma">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('file-signature'); ?><span class="tooltiptext">Assinaturas</span></span>
+                                    <p class="txt-menu">Assinaturas</p>
+                                </div>
+                            </a>
+                            <a href="/configuracoes" title="Configurações da Home">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('settings'); ?><span class="tooltiptext">Config. Home</span></span>
+                                    <p class="txt-menu">Config. Home</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
                     </div>
                 </div>
 

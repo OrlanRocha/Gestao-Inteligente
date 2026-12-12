@@ -18,7 +18,8 @@ class DashboardModel extends Model
             'produtos' => $this->count('estoque', 'ativo = 1'),
             'estoqueBaixo' => $this->count('estoque', 'ativo = 1 AND quantidade <= estoque_minimo'),
             'assinaturasAtivas' => $this->count('assinaturas', "status = 'ativa'"),
-            'pedidosAbertos' => $this->count('pedidoloja', "status IN ('aberto', 'em_andamento', 'saiu_entrega')"),
+            'mensagensNaoLidas' => $this->count('mensagens', 'lida = 0'),
+            'pedidosAbertos' => $this->count('pedidoloja', "status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')"),
             'faturamentoDia' => $this->sum(
                 'pedidoloja',
                 'total',

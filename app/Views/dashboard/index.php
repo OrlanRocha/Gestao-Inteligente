@@ -56,6 +56,13 @@
             <h1><?= count($openShifts ?? []); ?></h1>
         </div>
     </div>
+    <div class="card-s card-status cor-laranja">
+        <h4 class="color-ft-1">Mensagens não lidas</h4>
+        <div class="status-row">
+            <?= Icon::svg('chat'); ?>
+            <h1><?= (int) ($metrics['mensagensNaoLidas'] ?? 0); ?></h1>
+        </div>
+    </div>
 </section>
 
 <div class="gein-inline" style="margin-bottom: 1.25rem;">

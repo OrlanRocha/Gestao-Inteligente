@@ -9,6 +9,7 @@ return static function (Router $router): void {
     $router->add('GET', '/', 'HomeController@index');
     $router->add('GET', '/inicio', 'HomeController@index');
     $router->add('GET', '/planos', 'PlanoController@index');
+    $router->add('POST', '/contato', 'MensagemController@enviarContato');
 
     // Autenticação
     $router->add('GET', '/login', 'AuthController@showLogin');
@@ -98,6 +99,24 @@ return static function (Router $router): void {
     $router->add('GET', '/configuracoes', 'ConfiguracaoController@index', auth: true, roles: ['admin']);
     $router->add('POST', '/configuracoes', 'ConfiguracaoController@update', auth: true, roles: ['admin']);
     $router->add('POST', '/configuracoes/restaurar', 'ConfiguracaoController@reset', auth: true, roles: ['admin']);
+
+    // Perfil e Segurança (todos os usuários autenticados)
+    $router->add('GET', '/perfil', 'PerfilController@index', auth: true);
+    $router->add('POST', '/perfil', 'PerfilController@updateDados', auth: true);
+    $router->add('POST', '/perfil/senha', 'PerfilController@updateSenha', auth: true);
+
+    // Relatórios e Exportação CSV (Admin, Dono e Gerente)
+    $router->add('GET', '/relatorios', 'RelatorioController@index', auth: true, roles: ['admin', 'dono', 'gerente']);
+    $router->add('GET', '/relatorios/exportar', 'RelatorioController@exportar', auth: true, roles: ['admin', 'dono', 'gerente']);
+
+    // Mensagens / Inbox de Contato (Admin e Dono)
+    $router->add('GET', '/mensagens', 'MensagemController@index', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/mensagens/{id}/lida', 'MensagemController@marcarLida', auth: true, roles: ['admin', 'dono']);
+    $router->add('POST', '/mensagens/{id}/responder', 'MensagemController@responder', auth: true, roles: ['admin', 'dono']);
+    $router->add('DELETE', '/mensagens/{id}', 'MensagemController@destroy', auth: true, roles: ['admin', 'dono']);
+
+    // Logs de Auditoria (Admin e Dono)
+    $router->add('GET', '/logs', 'LogController@index', auth: true, roles: ['admin', 'dono']);
 
     $router->add('GET', '/users', 'UserController@index', auth: true, roles: ['admin', 'dono']);
     $router->add('POST', '/users', 'UserController@store', auth: true, roles: ['admin', 'dono']);

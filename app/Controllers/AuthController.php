@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Audit;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\ClienteModel;
@@ -51,6 +52,7 @@ class AuthController extends Controller
         }
 
         Auth::login($user);
+        Audit::log('autenticacao', 'login', 'Acesso realizado por ' . ($user['email'] ?? ''));
 
         if ($this->wantsJson()) {
             $this->json([
@@ -178,6 +180,7 @@ class AuthController extends Controller
             $user = $this->users->find($id);
             if ($user !== null) {
                 Auth::login($user);
+        Audit::log('autenticacao', 'login', 'Acesso realizado por ' . ($user['email'] ?? ''));
             }
 
             $payload = [

@@ -212,7 +212,7 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
 
                         <?php if ($on('mostrar_form_contato')): ?>
                             <div>
-                                <form class="form-contact p-1 txt-left" onsubmit="event.preventDefault(); document.getElementById('resposta').textContent = 'Mensagem recebida! Em breve entraremos em contato.'; this.reset();">
+                                <form class="form-contact p-1 txt-left" id="home-contact-form" method="post" action="/contato">
                                     <div class="p-b-3">
                                         <label for="assunto" class="color-f-3 f-s-3 label-contact">Assunto:</label>
                                         <input type="text" name="assunto" id="assunto" class="input-contact" placeholder="Informe seu assunto" required>
@@ -232,6 +232,21 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
                                         <span id="resposta" class="color-ft-vd f-w-6"></span>
                                     </div>
                                 </form>
+                                <script>
+                                document.getElementById('home-contact-form')?.addEventListener('submit', async function (e) {
+                                    e.preventDefault();
+                                    const out = document.getElementById('resposta');
+                                    const fd = new FormData(this);
+                                    try {
+                                        const res = await fetch('/contato', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } });
+                                        const data = await res.json();
+                                        out.textContent = data.message || data.erro || 'Mensagem enviada!';
+                                        if (res.ok) this.reset();
+                                    } catch (_) {
+                                        out.textContent = 'Não foi possível enviar a mensagem no momento.';
+                                    }
+                                });
+                                </script>
                             </div>
                         <?php endif; ?>
                     </div>

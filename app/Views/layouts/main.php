@@ -92,7 +92,7 @@
                             <span class="btn-nav p-3 r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
                             <span class="drop_user d_hide txt-left">
                                 <a href="/dashboard" class="btn-nav ativo">Dashboard <?= Icon::svg('chart-line'); ?></a>
-                                <a href="/usuarios" class="btn-nav ativo">Usuários <?= Icon::svg('user-cog'); ?></a>
+                                <a href="/perfil" class="btn-nav ativo">Meu Perfil <?= Icon::svg('user-cog'); ?></a>
                                 <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
                             </span>
                         </span>
@@ -179,6 +179,18 @@
                             <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
                                 Meu Comércio
                             </div>
+                            <a href="/relatorios" title="Relatórios Gerenciais">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/relatorios' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Relatórios</span></span>
+                                    <p class="txt-menu">Relatórios</p>
+                                </div>
+                            </a>
+                            <a href="/mensagens" title="Mensagens e Contato">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/mensagens' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('chat'); ?><span class="tooltiptext">Mensagens</span></span>
+                                    <p class="txt-menu">Mensagens</p>
+                                </div>
+                            </a>
                             <a href="/meu-plano" title="Meu Plano e Empresa">
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">
                                     <span class="icon-menu"><?= Icon::svg('card'); ?><span class="tooltiptext">Meu Plano</span></span>
@@ -189,6 +201,12 @@
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
                                     <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Licenças / Equipe</span></span>
                                     <p class="txt-menu"><?= $isAdmin ? 'Usuários / Licenças' : 'Licenças Equipe'; ?></p>
+                                </div>
+                            </a>
+                            <a href="/logs" title="Logs de Auditoria">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/logs' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Logs</span></span>
+                                    <p class="txt-menu">Auditoria / Logs</p>
                                 </div>
                             </a>
                         <?php endif; ?>

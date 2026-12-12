@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Audit;
 use App\Core\Controller;
 use App\Models\MeuPlanoModel;
 use InvalidArgumentException;
@@ -74,6 +75,7 @@ class MeuPlanoController extends Controller
         $input = $this->input();
         $forma = trim((string) ($input['forma_pagamento'] ?? 'pix'));
         $recibo = $this->meuPlano->pagarAgora($forma);
+        Audit::log('meu_plano', 'pagamento_plano', 'Fatura ' . $recibo['referencia'] . ' paga via ' . $forma);
 
         if ($this->wantsJson()) {
             $this->json([
@@ -99,6 +101,7 @@ class MeuPlanoController extends Controller
         }
 
         $plano = $this->meuPlano->fazerUpgrade($planoId);
+        Audit::log('meu_plano', 'upgrade_plano', 'Alteração para plano ' . $plano['nome']);
 
         if ($this->wantsJson()) {
             $this->json([

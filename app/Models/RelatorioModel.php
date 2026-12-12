@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Core\Model;
+use PDO;
+
+class RelatorioModel extends Model
+{
+    public function resumoVendas(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT
+                COUNT(*) AS total_pedidos,
+                COALESCE(SUM(subtotal), 0) AS subtotal,
+                COALESCE(SUM(taxa_entrega), 0) AS taxas_entrega,
+                COALESCE(SUM(desconto), 0) AS descontos,
+                COALESCE(SUM(total), 0) AS faturamento_total,
+                COALESCE(AVG(total), 0) AS ticket_medio
+             FROM pedidoloja
+             WHERE DATE(created_at) BETWEEN :inicio AND :fim
+               AND status <> 'cancelado'"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function porFormaPagamento(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT forma_pagamento, COUNT(*) AS quantidade, COALESCE(SUM(total), 0) AS total
+             FROM pedidoloja
+             WHERE DATE(created_at) BETWEEN :inicio AND :fim
+               AND status <> 'cancelado'
+             GROUP BY forma_pagamento
+             ORDER BY total DESC"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function porModalidade(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(total), 0) AS total
+             FROM pedidoloja
+             WHERE DATE(created_at) BETWEEN :inicio AND :fim
+               AND status <> 'cancelado'
+             GROUP BY tipo
+             ORDER BY total DESC"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function topProdutos(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT i.descricao, SUM(i.quantidade) AS qtd_vendida, COALESCE(SUM(i.subtotal), 0) AS receita
+             FROM pedido_itens i
+             INNER JOIN pedidoloja p ON p.id = i.pedido_id
+             WHERE DATE(p.created_at) BETWEEN :inicio AND :fim
+               AND p.status <> 'cancelado'
+             GROUP BY i.descricao
+             ORDER BY qtd_vendida DESC
+             LIMIT 10"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function desempenhoMotoboys(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COALESCE(u.nome, 'Sem entregador') AS motoboy,
+                    COUNT(*) AS total_entregas,
+                    COALESCE(SUM(p.taxa_entrega), 0) AS total_taxas,
+                    COALESCE(SUM(p.total), 0) AS valor_entregue
+             FROM pedidoloja p
+             LEFT JOIN usuarios u ON u.id = p.motoboy_id
+             WHERE p.tipo = 'delivery'
+               AND DATE(p.created_at) BETWEEN :inicio AND :fim
+               AND p.status <> 'cancelado'
+             GROUP BY COALESCE(u.nome, 'Sem entregador')
+             ORDER BY total_entregas DESC"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function horasTrabalhadas(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COALESCE(u.nome, CONCAT('Colaborador #', r.colaborador_id)) AS colaborador,
+                    COUNT(*) AS turnos,
+                    COALESCE(SUM(TIMESTAMPDIFF(MINUTE, r.inicio, COALESCE(r.fim, NOW()))), 0) AS minutos_totais
+             FROM registros_ponto r
+             LEFT JOIN usuarios u ON u.id = r.colaborador_id
+             WHERE DATE(r.inicio) BETWEEN :inicio AND :fim
+             GROUP BY r.colaborador_id, u.nome
+             ORDER BY minutos_totais DESC"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function vendasDetalhadasCsv(string $inicio, string $fim): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT numero_pedido, cliente_nome, tipo, mesa_comanda, forma_pagamento,
+                    subtotal, taxa_entrega, desconto, total, status, created_at
+             FROM pedidoloja
+             WHERE DATE(created_at) BETWEEN :inicio AND :fim
+             ORDER BY created_at DESC"
+        );
+        $stmt->bindValue(':inicio', $inicio);
+        $stmt->bindValue(':fim', $fim);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+
+    public function estoqueCsv(): array
+    {
+        return $this->db->query(
+            'SELECT sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, updated_at
+             FROM estoque ORDER BY descricao ASC'
+        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+    }
+}

@@ -2792,3 +2792,172 @@ html[data-theme="dark"] .gein-role-badge {
     color: #5eead4;
     border-color: rgba(61, 191, 167, 0.30);
 }
+
+/* ==========================================================================
+   Cabecalho da Sidebar (Perfil, Avatar e Labels de Secao)
+   ========================================================================== */
+.gein-side-profile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 0.45rem 0.25rem 0.85rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px solid var(--gein-border);
+}
+
+.gein-side-avatar-wrap {
+    position: relative;
+    margin-bottom: 0.65rem;
+}
+
+.gein-side-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2.5px solid rgba(61, 191, 167, 0.55);
+    box-shadow: 0 6px 18px rgba(61, 191, 167, 0.22);
+    background: #ffffff;
+}
+
+.gein-side-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.gein-side-avatar.is-brand {
+    background: linear-gradient(135deg, #0f3d35 0%, #1d6f61 100%);
+    padding: 12px;
+}
+
+.gein-side-avatar.is-brand img {
+    object-fit: contain;
+}
+
+.gein-side-avatar.is-initials {
+    background: linear-gradient(135deg, #3DBFA7 0%, #249480 100%);
+    color: #ffffff;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.gein-side-status-dot {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2.5px solid var(--gein-surface);
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.25);
+}
+
+.gein-side-brand {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--gein-text-dark);
+    line-height: 1.25;
+}
+
+.gein-side-greeting {
+    font-size: 0.82rem;
+    color: var(--gein-muted);
+    margin-top: 0.15rem;
+    margin-bottom: 0.7rem;
+}
+
+.gein-side-greeting strong {
+    color: var(--gein-text-dark);
+    font-weight: 600;
+}
+
+.gein-side-meta {
+    width: 100%;
+    background: rgba(61, 191, 167, 0.08);
+    border: 1px solid rgba(61, 191, 167, 0.22);
+    border-radius: 10px;
+    padding: 0.55rem 0.7rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+}
+
+html[data-theme="dark"] .gein-side-meta {
+    background: rgba(61, 191, 167, 0.09);
+    border-color: rgba(61, 191, 167, 0.22);
+}
+
+.gein-side-meta-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+}
+
+.gein-side-meta-row + .gein-side-meta-row {
+    padding-top: 0.42rem;
+    border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.gein-side-meta-label {
+    color: var(--gein-muted);
+    font-weight: 500;
+}
+
+.gein-side-meta-val {
+    color: var(--gein-text-dark);
+    font-weight: 600;
+    text-align: right;
+}
+
+.gein-side-meta-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.52rem;
+    border-radius: 999px;
+    font-size: 0.71rem;
+    font-weight: 700;
+    background: rgba(61, 191, 167, 0.18);
+    color: var(--gein-green-active);
+}
+
+.gein-side-meta-pill.is-super {
+    background: rgba(139, 92, 246, 0.18);
+    color: #7c3aed;
+}
+
+html[data-theme="dark"] .gein-side-meta-pill {
+    background: rgba(61, 191, 167, 0.22);
+    color: #5eead4;
+}
+
+html[data-theme="dark"] .gein-side-meta-pill.is-super {
+    background: rgba(167, 139, 250, 0.20);
+    color: #c4b5fd;
+}
+
+.gein-side-section-label {
+    margin: 0.85rem 0 0.3rem;
+    padding: 0 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gein-muted);
+}
+
+.gein-side-section-label.is-super {
+    color: #7c3aed;
+}
+
+html[data-theme="dark"] .gein-side-section-label.is-super {
+    color: #a78bfa;
+}

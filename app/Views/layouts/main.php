@@ -113,33 +113,50 @@ use App\Models\PerfilModel;
             <div class="g-p grid-panel">
                 <div class="sbar-1">
                     <div class="color-bg-1 card sidebar-min">
-                        <div class="txt-center sideDados">
-                            <div class="p-1">
-                                <div class="logoIMG-Loja r-circle">
-                                    <img src="<?= htmlspecialchars($lojaLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>">
-                                </div>
-                                <div class="p p-t-1 p-b-1 f-s-5 b-line f-w-6">
-                                    <?= htmlspecialchars($isSuperAdmin ? 'GEIN Plataforma' : $lojaNome, ENT_QUOTES, 'UTF-8'); ?>
-                                </div>
-                            </div>
-                            <div class="p-b-2">
-                                <div class="p-t-3 txt-left">
-                                    <div class="p-b-2">
-                                        <span class="p f-s-3">Olá,</span>
-                                        <span class="p f-s-4 f-w-6"><?= htmlspecialchars($primeiroNome, ENT_QUOTES, 'UTF-8'); ?></span>
+                        <?php
+                            $temLogoCustom = !$isSuperAdmin && $lojaLogo !== '' && !str_contains($lojaLogo, 'defaultLoja');
+                            $siglaLoja = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $lojaNome) ?: 'GE', 0, 2));
+                            $perfilCurto = $isSuperAdmin ? 'Super Admin' : preg_replace('/\s*\(.*?\)\s*/', '', $perfilUser);
+                        ?>
+                        <div class="gein-side-profile sideDados">
+                            <div class="gein-side-avatar-wrap">
+                                <?php if ($isSuperAdmin): ?>
+                                    <div class="gein-side-avatar is-brand" title="GEIN Plataforma">
+                                        <img src="/assets/images/logo-icone.png" alt="GEIN">
                                     </div>
+                                <?php elseif ($temLogoCustom): ?>
+                                    <div class="gein-side-avatar">
+                                        <img src="<?= htmlspecialchars($lojaLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>">
+                                    </div>
+                                <?php else: ?>
+                                    <div class="gein-side-avatar is-initials" title="<?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>">
+                                        <?= htmlspecialchars($siglaLoja, ENT_QUOTES, 'UTF-8'); ?>
+                                    </div>
+                                <?php endif; ?>
+                                <span class="gein-side-status-dot" title="Online"></span>
+                            </div>
+
+                            <div class="gein-side-brand">
+                                <?= htmlspecialchars($isSuperAdmin ? 'GEIN Plataforma' : $lojaNome, ENT_QUOTES, 'UTF-8'); ?>
+                            </div>
+                            <div class="gein-side-greeting">
+                                Olá, <strong><?= htmlspecialchars($primeiroNome, ENT_QUOTES, 'UTF-8'); ?></strong>
+                            </div>
+
+                            <div class="gein-side-meta">
+                                <div class="gein-side-meta-row">
+                                    <span class="gein-side-meta-label">Perfil</span>
+                                    <span class="gein-side-meta-pill <?= $isSuperAdmin ? 'is-super' : ''; ?>"><?= htmlspecialchars((string) $perfilCurto, ENT_QUOTES, 'UTF-8'); ?></span>
                                 </div>
-                                <div class="card-status p-3 defaul-color-bg-2 txt-left" style="border-radius: 8px;">
-                                    <p class="p f-s-2">Perfil:</p>
-                                    <p class="p f-w-6"><?= htmlspecialchars($perfilUser, ENT_QUOTES, 'UTF-8'); ?></p>
-                                    <p class="p m-t-2 f-s-2"><?= $isSuperAdmin ? 'Ambiente:' : 'Plano:'; ?></p>
-                                    <p class="p f-w-6"><?= htmlspecialchars($isSuperAdmin ? 'Super Admin' : $planoNome, ENT_QUOTES, 'UTF-8'); ?></p>
+                                <div class="gein-side-meta-row">
+                                    <span class="gein-side-meta-label"><?= $isSuperAdmin ? 'Acesso' : 'Plano'; ?></span>
+                                    <span class="gein-side-meta-val"><?= htmlspecialchars($isSuperAdmin ? 'Controle Total' : $planoNome, ENT_QUOTES, 'UTF-8'); ?></span>
                                 </div>
                             </div>
                         </div>
 
                         <?php if ($isSuperAdmin): ?>
-                            <div class="sideDados" style="margin:0.5rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#7c3aed; letter-spacing:0.06em;">
+                            <div class="sideDados gein-side-section-label is-super">
                                 Super Admin
                             </div>
                             <a href="/perfis" title="Perfis e Permissões">
@@ -162,7 +179,7 @@ use App\Models\PerfilModel;
                             </a>
                         <?php endif; ?>
 
-                        <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
+                        <div class="sideDados gein-side-section-label">
                             <?= $isSuperAdmin ? 'Operação (Comércio)' : 'Operação'; ?>
                         </div>
 

@@ -159,6 +159,58 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Side Modal Global (gaveta lateral para edições em tabelas e formulários)
+    const sideBackdrop = document.getElementById('gein-side-backdrop');
+    const sideModal = document.getElementById('gein-side-modal');
+    const sideTitle = document.getElementById('gein-side-title');
+    const sideSubtitle = document.getElementById('gein-side-subtitle');
+    const sideBody = document.getElementById('gein-side-body');
+    const sideCloseBtn = document.getElementById('gein-side-close');
+
+    function closeSideModalGlobal() {
+        if (!sideModal) return;
+        sideModal.classList.remove('open');
+        sideBackdrop?.classList.remove('open');
+        sideModal.setAttribute('aria-hidden', 'true');
+    }
+
+    sideCloseBtn?.addEventListener('click', closeSideModalGlobal);
+    sideBackdrop?.addEventListener('click', closeSideModalGlobal);
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sideModal?.classList.contains('open')) {
+            closeSideModalGlobal();
+        }
+    });
+
+    window.GeinSideModal = {
+        close: closeSideModalGlobal,
+        open({ title = 'Editar', subtitle = '', html = '', onOpen = null }) {
+            if (!sideModal || !sideBody) return;
+            sideTitle.textContent = title;
+            sideSubtitle.textContent = subtitle;
+            sideSubtitle.style.display = subtitle ? 'block' : 'none';
+            sideBody.innerHTML = html;
+            sideModal.classList.add('open');
+            sideBackdrop?.classList.add('open');
+            sideModal.setAttribute('aria-hidden', 'false');
+            if (typeof onOpen === 'function') onOpen(sideBody, closeSideModalGlobal);
+        }
+    };
+
+    // Interceptador global para formularios com data-confirm (substitui confirm() nativo)
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ok = await window.GeinModal.confirm(
+                form.dataset.confirmTitle || 'Confirmar ação',
+                form.dataset.confirm,
+                form.dataset.confirmBtn || 'Confirmar',
+                true
+            );
+            if (ok) form.submit();
+        });
+    });
+
     window.GeinModal = {
         close: closeGlobalModal,
         alert(title, message, okLabel = 'Entendi') {

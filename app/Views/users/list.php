@@ -123,30 +123,24 @@ $perfisLista = $perfisAtribuiveis ?? [];
                         <td>
                             <?php if ($podeGerenciar): ?>
                                 <div class="gein-inline">
-                                    <details class="gein-edit-details">
-                                        <summary class="gein-icon-btn edit" title="Editar usuário" aria-label="Editar usuário"><?= Icon::svg('pencil'); ?></summary>
-                                        <form method="post" action="/usuarios/<?= $uId; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
-                                            <input type="hidden" name="_method" value="PUT">
-                                            <input type="text" name="nome" value="<?= htmlspecialchars((string) $user['nome'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                            <input type="email" name="email" value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                            <input type="text" name="cpf" value="<?= htmlspecialchars((string) ($user['cpf'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF">
-                                            <select name="perfil">
-                                                <?php foreach ($perfisLista as $pf): ?>
-                                                    <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>" <?= $uPerfil === $pf['codigo'] ? 'selected' : ''; ?>>
-                                                        <?= htmlspecialchars((string) $pf['nome'], ENT_QUOTES, 'UTF-8'); ?>
-                                                    </option>
-                                                <?php endforeach; ?>
-                                            </select>
-                                            <select name="ativo">
-                                                <option value="1" <?= !empty($user['ativo']) ? 'selected' : ''; ?>>Ativo</option>
-                                                <option value="0" <?= empty($user['ativo']) ? 'selected' : ''; ?>>Inativo</option>
-                                            </select>
-                                            <input type="password" name="senha" placeholder="Nova senha (opcional)" minlength="6">
-                                            <button type="submit" class="gein-btn sm">Salvar</button>
-                                        </form>
-                                    </details>
+                                    <button
+                                        type="button"
+                                        class="gein-icon-btn edit btn-edit-user"
+                                        title="Editar usuário"
+                                        aria-label="Editar usuário"
+                                        data-user="<?= htmlspecialchars(json_encode([
+                                            'id' => $uId,
+                                            'nome' => (string) $user['nome'],
+                                            'email' => (string) $user['email'],
+                                            'cpf' => (string) ($user['cpf'] ?? ''),
+                                            'perfil' => $uPerfil,
+                                            'ativo' => !empty($user['ativo']) ? 1 : 0,
+                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                    >
+                                        <?= Icon::svg('pencil'); ?>
+                                    </button>
                                     <?php if ($uId !== (int) ($authUser['id'] ?? 0)): ?>
-                                        <form method="post" action="/usuarios/<?= $uId; ?>" class="usr-del-form">
+                                        <form method="post" action="/usuarios/<?= $uId; ?>" data-confirm="Deseja remover esta licença de acesso permanentemente?" data-confirm-title="Excluir usuário?" data-confirm-btn="Excluir">
                                             <input type="hidden" name="_method" value="DELETE">
                                             <button type="submit" class="gein-icon-btn delete" title="Excluir usuário" aria-label="Excluir usuário"><?= Icon::svg('trash'); ?></button>
                                         </form>
@@ -165,11 +159,58 @@ $perfisLista = $perfisAtribuiveis ?? [];
 </section>
 
 <script>
-document.querySelectorAll('.usr-del-form').forEach((form) => {
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const ok = await window.GeinModal.confirm('Excluir usuário?', 'Deseja remover esta licença de acesso permanentemente?', 'Excluir', true);
-        if (ok) form.submit();
+(() => {
+    const perfisDisp = <?= json_encode(array_map(static fn(array $pf): array => ['codigo' => $pf['codigo'], 'nome' => $pf['nome']], $perfisLista), JSON_UNESCAPED_UNICODE); ?>;
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+
+    document.querySelectorAll('.btn-edit-user').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const u = JSON.parse(btn.dataset.user || '{}');
+            const optionsHtml = perfisDisp.map((pf) =>
+                `<option value="${esc(pf.codigo)}" ${u.perfil === pf.codigo ? 'selected' : ''}>${esc(pf.nome)}</option>`
+            ).join('');
+
+            window.GeinSideModal.open({
+                title: `Editar Usuário #${u.id}`,
+                subtitle: u.email,
+                html: `
+                    <form method="post" action="/usuarios/${u.id}" class="gein-form">
+                        <input type="hidden" name="_method" value="PUT">
+                        <div>
+                            <label>Nome completo</label>
+                            <input type="text" name="nome" value="${esc(u.nome)}" required>
+                        </div>
+                        <div>
+                            <label>E-mail</label>
+                            <input type="email" name="email" value="${esc(u.email)}" required>
+                        </div>
+                        <div>
+                            <label>CPF</label>
+                            <input type="text" name="cpf" value="${esc(u.cpf)}" placeholder="000.000.000-00">
+                        </div>
+                        <div>
+                            <label>Perfil (Hierarquia)</label>
+                            <select name="perfil">${optionsHtml}</select>
+                        </div>
+                        <div>
+                            <label>Status</label>
+                            <select name="ativo">
+                                <option value="1" ${u.ativo ? 'selected' : ''}>Ativo</option>
+                                <option value="0" ${!u.ativo ? 'selected' : ''}>Inativo</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Nova senha (opcional)</label>
+                            <input type="password" name="senha" placeholder="Deixe em branco para manter" minlength="6">
+                        </div>
+                        <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                            <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                            <button type="submit" class="gein-btn">Salvar Alterações</button>
+                        </div>
+                    </form>
+                `
+            });
+        });
     });
-});
+})();
 </script>

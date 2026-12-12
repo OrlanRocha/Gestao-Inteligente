@@ -58,25 +58,59 @@
                 </div>
             <?php endif; ?>
 
-            <details class="gein-edit-details">
-                <summary class="gein-btn sm"><?= Icon::svg('chat'); ?> <?= empty($msg['resposta']) ? 'Responder' : 'Editar resposta'; ?></summary>
-                <form method="post" action="/mensagens/<?= (int) $msg['id']; ?>/responder" class="gein-form" style="margin-top:0.65rem;">
-                    <textarea name="resposta" rows="3" placeholder="Escreva sua resposta..." required><?= htmlspecialchars((string) ($msg['resposta'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></textarea>
-                    <div>
-                        <button type="submit" class="gein-btn sm">Salvar Resposta</button>
-                    </div>
-                </form>
-            </details>
+            <button
+                type="button"
+                class="gein-btn sm btn-reply-msg"
+                data-msg="<?= htmlspecialchars(json_encode([
+                    'id' => (int) $msg['id'],
+                    'assunto' => (string) $msg['assunto'],
+                    'remetente' => (string) $msg['remetente_nome'] . ' <' . (string) $msg['remetente_email'] . '>',
+                    'mensagem' => (string) $msg['mensagem'],
+                    'resposta' => (string) ($msg['resposta'] ?? ''),
+                ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+            >
+                <?= Icon::svg('chat'); ?> <?= empty($msg['resposta']) ? 'Responder' : 'Editar resposta'; ?>
+            </button>
         </section>
     <?php endforeach; ?>
 <?php endif; ?>
 
 <script>
-document.querySelectorAll('.msg-del-form').forEach((form) => {
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const ok = await window.GeinModal.confirm('Excluir mensagem?', 'Deseja remover permanentemente esta mensagem?', 'Excluir', true);
-        if (ok) form.submit();
+(() => {
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.querySelectorAll('.btn-reply-msg').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const m = JSON.parse(btn.dataset.msg || '{}');
+            const html = `
+                <div class="gein-hint" style="margin-bottom:1rem; white-space:pre-line;">
+                    <strong>Mensagem original:</strong><br>${esc(m.mensagem)}
+                </div>
+                <form method="post" action="/mensagens/${m.id}/responder" class="gein-form-stack">
+                    <div>
+                        <label for="side-resposta">Sua resposta</label>
+                        <textarea id="side-resposta" name="resposta" rows="6" required placeholder="Escreva a resposta para o cliente...">${esc(m.resposta)}</textarea>
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Enviar resposta</button>
+                    </div>
+                </form>
+            `;
+            window.GeinSideModal.open({
+                title: m.resposta ? 'Editar Resposta' : 'Responder Mensagem',
+                subtitle: `${m.assunto} • ${m.remetente}`,
+                html
+            });
+        });
     });
-});
+
+    document.querySelectorAll('.msg-del-form').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const ok = await window.GeinModal.confirm('Excluir mensagem?', 'Deseja remover permanentemente esta mensagem?', 'Excluir', true);
+            if (ok) form.submit();
+        });
+    });
+})();
 </script>

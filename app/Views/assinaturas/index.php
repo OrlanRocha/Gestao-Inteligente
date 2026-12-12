@@ -91,7 +91,7 @@
                                     </select>
                                     <button type="submit" class="gein-btn sm">Atualizar</button>
                                 </form>
-                                <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>" onsubmit="return confirm('Remover esta assinatura?');">
+                                <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>" data-confirm="Deseja remover esta assinatura?" data-confirm-title="Remover assinatura?" data-confirm-btn="Remover">
                                     <input type="hidden" name="_method" value="DELETE">
                                     <button type="submit" class="gein-icon-btn delete" title="Excluir assinatura" aria-label="Excluir assinatura"><?= Icon::svg('trash'); ?></button>
                                 </form>

@@ -294,6 +294,19 @@ use App\Models\PerfilModel;
 
         <button type="button" class="btn btn-top" title="Voltar ao topo">&#8593;</button>
 
+        <!-- Side Modal Global (para edições em tabelas e detalhes) -->
+        <div class="side-modal-backdrop" id="gein-side-backdrop"></div>
+        <aside class="side-modal" id="gein-side-modal" aria-hidden="true">
+            <div class="side-modal-header">
+                <div>
+                    <h3 id="gein-side-title">Editar</h3>
+                    <small class="gein-muted" id="gein-side-subtitle"></small>
+                </div>
+                <button type="button" class="side-modal-close" id="gein-side-close" aria-label="Fechar"><?= Icon::svg('close'); ?></button>
+            </div>
+            <div class="side-modal-body" id="gein-side-body"></div>
+        </aside>
+
         <!-- Modal Interativo Global -->
         <div class="gein-modal-backdrop" id="gein-modal-backdrop" role="dialog" aria-modal="true">
             <div class="gein-modal" id="gein-modal-box">

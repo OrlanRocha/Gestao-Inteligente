@@ -74,19 +74,23 @@
                         <td><small><?= htmlspecialchars($cliente['endereco'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></small></td>
                         <td>
                             <div class="gein-inline">
-                                <details class="gein-edit-details">
-                                    <summary class="gein-icon-btn edit" title="Editar cliente" aria-label="Editar cliente"><?= Icon::svg('pencil'); ?></summary>
-                                    <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
-                                        <input type="hidden" name="_method" value="PUT">
-                                        <input type="text" name="razao_social" value="<?= htmlspecialchars($cliente['razao_social'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="text" name="documento" value="<?= htmlspecialchars($cliente['documento'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="email" name="email" value="<?= htmlspecialchars($cliente['email'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-                                        <input type="text" name="telefone" value="<?= htmlspecialchars($cliente['telefone'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-                                        <input type="text" name="endereco" value="<?= htmlspecialchars($cliente['endereco'] ?? '', ENT_QUOTES, 'UTF-8'); ?>">
-                                        <button type="submit" class="gein-btn sm">Salvar</button>
-                                    </form>
-                                </details>
-                                <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" onsubmit="return confirm('Excluir este cliente?');">
+                                <button
+                                    type="button"
+                                    class="gein-icon-btn edit btn-edit-cliente"
+                                    title="Editar cliente"
+                                    aria-label="Editar cliente"
+                                    data-cliente="<?= htmlspecialchars(json_encode([
+                                        'id' => (int) $cliente['id'],
+                                        'razao_social' => (string) $cliente['razao_social'],
+                                        'documento' => (string) $cliente['documento'],
+                                        'email' => (string) ($cliente['email'] ?? ''),
+                                        'telefone' => (string) ($cliente['telefone'] ?? ''),
+                                        'endereco' => (string) ($cliente['endereco'] ?? ''),
+                                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                >
+                                    <?= Icon::svg('pencil'); ?>
+                                </button>
+                                <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" data-confirm="Deseja excluir este cliente permanentemente?" data-confirm-title="Excluir cliente?" data-confirm-btn="Excluir">
                                     <input type="hidden" name="_method" value="DELETE">
                                     <button type="submit" class="gein-icon-btn delete" title="Excluir cliente" aria-label="Excluir cliente"><?= Icon::svg('trash'); ?></button>
                                 </form>
@@ -99,4 +103,48 @@
         </div>
     <?php endif; ?>
 </section>
+
+<script>
+(() => {
+    const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    document.querySelectorAll('.btn-edit-cliente').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const c = JSON.parse(btn.dataset.cliente || '{}');
+            window.GeinSideModal.open({
+                title: 'Editar Cliente',
+                subtitle: c.documento,
+                html: `
+                    <form method="post" action="/clientes/${c.id}" class="gein-form">
+                        <input type="hidden" name="_method" value="PUT">
+                        <div>
+                            <label>Razão Social / Nome</label>
+                            <input type="text" name="razao_social" value="${esc(c.razao_social)}" required>
+                        </div>
+                        <div>
+                            <label>CPF / CNPJ</label>
+                            <input type="text" name="documento" value="${esc(c.documento)}" required>
+                        </div>
+                        <div>
+                            <label>E-mail</label>
+                            <input type="email" name="email" value="${esc(c.email)}">
+                        </div>
+                        <div>
+                            <label>Telefone</label>
+                            <input type="text" name="telefone" value="${esc(c.telefone)}">
+                        </div>
+                        <div>
+                            <label>Endereço Completo</label>
+                            <input type="text" name="endereco" value="${esc(c.endereco)}">
+                        </div>
+                        <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                            <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                            <button type="submit" class="gein-btn">Salvar Cliente</button>
+                        </div>
+                    </form>
+                `
+            });
+        });
+    });
+})();
+</script>
 

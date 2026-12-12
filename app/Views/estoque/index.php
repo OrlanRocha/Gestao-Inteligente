@@ -104,21 +104,25 @@
                         </td>
                         <td>
                             <div class="gein-inline">
-                                <details class="gein-edit-details">
-                                    <summary class="gein-icon-btn edit" title="Editar produto" aria-label="Editar produto"><?= Icon::svg('pencil'); ?></summary>
-                                    <form method="post" action="/estoque/<?= (int) $item['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
-                                        <input type="hidden" name="_method" value="PUT">
-                                        <input type="text" name="sku" value="<?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="text" name="descricao" value="<?= htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="text" name="categoria" value="<?= htmlspecialchars($item['categoria'] ?? 'Geral', ENT_QUOTES, 'UTF-8'); ?>">
-                                        <input type="number" name="quantidade" value="<?= (int) $item['quantidade']; ?>" min="0" required>
-                                        <input type="number" name="estoque_minimo" value="<?= (int) $item['estoque_minimo']; ?>" min="0" required>
-                                        <input type="number" name="custo_medio" step="0.01" value="<?= htmlspecialchars((string) $item['custo_medio'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="number" name="preco_venda" step="0.01" value="<?= htmlspecialchars((string) $item['preco_venda'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <button type="submit" class="gein-btn sm">Salvar</button>
-                                    </form>
-                                </details>
-                                <form method="post" action="/estoque/<?= (int) $item['id']; ?>" onsubmit="return confirm('Remover este produto?');">
+                                <button
+                                    type="button"
+                                    class="gein-icon-btn edit btn-edit-produto"
+                                    title="Editar produto"
+                                    aria-label="Editar produto"
+                                    data-produto="<?= htmlspecialchars(json_encode([
+                                        'id' => (int) $item['id'],
+                                        'sku' => (string) $item['sku'],
+                                        'descricao' => (string) $item['descricao'],
+                                        'categoria' => (string) ($item['categoria'] ?? 'Geral'),
+                                        'quantidade' => (int) $item['quantidade'],
+                                        'estoque_minimo' => (int) $item['estoque_minimo'],
+                                        'custo_medio' => (string) $item['custo_medio'],
+                                        'preco_venda' => (string) $item['preco_venda'],
+                                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                >
+                                    <?= Icon::svg('pencil'); ?>
+                                </button>
+                                <form method="post" action="/estoque/<?= (int) $item['id']; ?>" data-confirm="Deseja remover este produto do estoque?" data-confirm-title="Remover produto?" data-confirm-btn="Remover">
                                     <input type="hidden" name="_method" value="DELETE">
                                     <button type="submit" class="gein-icon-btn delete" title="Excluir produto" aria-label="Excluir produto"><?= Icon::svg('trash'); ?></button>
                                 </form>
@@ -172,4 +176,62 @@
         </div>
     <?php endif; ?>
 </section>
+
+<script>
+(() => {
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.querySelectorAll('.btn-edit-produto').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const p = JSON.parse(btn.dataset.produto || '{}');
+            const html = `
+                <form method="post" action="/estoque/${p.id}" class="gein-form-stack">
+                    <input type="hidden" name="_method" value="PUT">
+                    <div>
+                        <label for="side-sku">SKU</label>
+                        <input id="side-sku" type="text" name="sku" value="${esc(p.sku)}" required>
+                    </div>
+                    <div>
+                        <label for="side-descricao">Descrição do Produto</label>
+                        <input id="side-descricao" type="text" name="descricao" value="${esc(p.descricao)}" required>
+                    </div>
+                    <div>
+                        <label for="side-categoria">Categoria</label>
+                        <input id="side-categoria" type="text" name="categoria" value="${esc(p.categoria || 'Geral')}" required>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="side-qtd">Quantidade Atual</label>
+                            <input id="side-qtd" type="number" name="quantidade" min="0" value="${Number(p.quantidade || 0)}" required>
+                        </div>
+                        <div>
+                            <label for="side-min">Estoque Mínimo</label>
+                            <input id="side-min" type="number" name="estoque_minimo" min="0" value="${Number(p.estoque_minimo || 0)}" required>
+                        </div>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label for="side-custo">Custo Médio (R$)</label>
+                            <input id="side-custo" type="number" step="0.01" min="0" name="custo_medio" value="${esc(p.custo_medio)}" required>
+                        </div>
+                        <div>
+                            <label for="side-preco">Preço de Venda (R$)</label>
+                            <input id="side-preco" type="number" step="0.01" min="0" name="preco_venda" value="${esc(p.preco_venda)}" required>
+                        </div>
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Salvar alterações</button>
+                    </div>
+                </form>
+            `;
+            window.GeinSideModal.open({
+                title: 'Editar Produto',
+                subtitle: `${p.sku} — ${p.descricao}`,
+                html
+            });
+        });
+    });
+})();
+</script>
 

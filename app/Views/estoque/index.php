@@ -18,7 +18,18 @@
     </div>
 </section>
 
-<section class="gein-card">
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="est-tab-produtos">
+        <?= Icon::svg('boxes'); ?> Produtos Cadastrados
+        <span class="gein-tab-count"><?= count($itens ?? []); ?></span>
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-movs">
+        <?= Icon::svg('list'); ?> Movimentações Recentes
+        <span class="gein-tab-count"><?= count($movimentacoes ?? []); ?></span>
+    </button>
+</div>
+
+<section class="gein-card gein-tab-panel active" id="est-tab-produtos">
     <h3>Produtos Cadastrados (<?= count($itens ?? []); ?>)</h3>
     <?php if (empty($itens)): ?>
         <p class="gein-muted">Nenhum produto encontrado.</p>
@@ -113,7 +124,7 @@
     <?php endif; ?>
 </section>
 
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="est-tab-movs">
     <h3>Movimentações Recentes</h3>
     <?php if (empty($movimentacoes)): ?>
         <p class="gein-muted">Nenhuma movimentação registrada.</p>

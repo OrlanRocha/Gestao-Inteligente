@@ -13,8 +13,24 @@ $licLimite = (int) ($licencas['limite'] ?? 10);
 $licIlimitado = !empty($licencas['ilimitado']);
 ?>
 
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="mp-tab-resumo">
+        <?= Icon::svg('card'); ?> Meu Plano
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-upgrade">
+        <?= Icon::svg('chart-line'); ?> Planos &amp; Upgrade
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-empresa">
+        <?= Icon::svg('building'); ?> Empresa &amp; Logo
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-faturas">
+        <?= Icon::svg('list'); ?> Faturas e Pagamentos
+        <span class="gein-tab-count"><?= count($pagamentos ?? []); ?></span>
+    </button>
+</div>
+
 <!-- 1. Resumo do Plano Ativo + Vencimento + Custo + Pagar Agora -->
-<section class="gein-card">
+<section class="gein-card gein-tab-panel active" id="mp-tab-resumo">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
         <div>
             <span class="gein-badge <?= $statusAssin === 'ativa' ? 'success' : ($statusAssin === 'suspensa' ? 'warning' : 'danger'); ?>">
@@ -65,7 +81,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
 </section>
 
 <!-- 2. Opções de Upgrade disponíveis -->
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="mp-tab-upgrade">
     <h3>Opções de Upgrade e Planos Disponíveis</h3>
     <div class="grid-3">
         <?php foreach (($planos ?? []) as $pl): ?>
@@ -113,7 +129,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
 </section>
 
 <!-- 3. Informações da Empresa ou Pessoa (CPF/CNPJ) e Logo -->
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="mp-tab-empresa">
     <h3>Informações da Empresa / Pessoa (CPF ou CNPJ) e Logo</h3>
     <form method="post" action="/meu-plano/empresa" enctype="multipart/form-data" class="gein-form">
         <div class="gein-fields three">
@@ -177,7 +193,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
 </section>
 
 <!-- 4. Histórico de Pagamentos -->
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="mp-tab-faturas">
     <h3>Histórico de Faturas e Pagamentos</h3>
     <?php if (empty($pagamentos)): ?>
         <p class="gein-muted">Nenhum pagamento registrado ainda. Clique em <strong>Pagar Agora</strong> para renovar sua assinatura.</p>

@@ -1,38 +1,24 @@
-<section class="gein-card">
-    <h2><?= htmlspecialchars($title ?? 'Marcação de Ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
-    <p class="gein-muted">Registre entradas e saídas dos colaboradores com cálculo automático de jornada.</p>
+<?php use App\Core\Icon; ?>
+<section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Marcação de Ponto', ENT_QUOTES, 'UTF-8'); ?></h2>
+        <p class="gein-muted" style="margin:0;">Registre entradas e saídas dos colaboradores com cálculo automático de jornada.</p>
+    </div>
+    <button type="button" class="gein-btn sm" id="btn-novo-turno"><?= Icon::svg('plus'); ?> Abrir Novo Turno</button>
 </section>
 
-<section class="gein-card">
-    <h3>Abrir Novo Turno</h3>
-    <form method="post" action="/ponto" class="gein-form">
-        <div class="gein-fields three">
-            <div>
-                <label for="colaborador_id">Colaborador</label>
-                <select name="colaborador_id" id="colaborador_id" required>
-                    <?php foreach (($colaboradores ?? []) as $col): ?>
-                        <option value="<?= (int) $col['id']; ?>" <?= ((int) ($authUser['id'] ?? 0) === (int) $col['id']) ? 'selected' : ''; ?>>
-                            <?= htmlspecialchars($col['nome'] . ' (' . $col['perfil'] . ')', ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div>
-                <label for="inicio">Data e hora de início</label>
-                <input type="datetime-local" name="inicio" id="inicio" value="<?= date('Y-m-d\TH:i'); ?>" required>
-            </div>
-            <div>
-                <label for="observacao">Observação (opcional)</label>
-                <input type="text" name="observacao" id="observacao" placeholder="Ex.: Turno manhã / plantão">
-            </div>
-        </div>
-        <div>
-            <button type="submit" class="gein-btn">Registrar Entrada</button>
-        </div>
-    </form>
-</section>
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="ponto-tab-abertos">
+        <?= Icon::svg('clock'); ?> Turnos em Aberto
+        <span class="gein-tab-count"><?= count($abertos ?? []); ?></span>
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="ponto-tab-historico">
+        <?= Icon::svg('list'); ?> Histórico Completo
+        <span class="gein-tab-count"><?= count($registros ?? []); ?></span>
+    </button>
+</div>
 
-<section class="gein-card">
+<section class="gein-card gein-tab-panel active" id="ponto-tab-abertos">
     <h3>Turnos em Aberto (<?= count($abertos ?? []); ?>)</h3>
     <?php if (empty($abertos)): ?>
         <p class="gein-muted">Nenhum turno aberto no momento.</p>
@@ -72,7 +58,7 @@
     <?php endif; ?>
 </section>
 
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="ponto-tab-historico">
     <h3>Histórico Completo de Marcações</h3>
     <?php if (empty($registros)): ?>
         <p class="gein-muted">Nenhum registro encontrado.</p>
@@ -113,4 +99,43 @@
         </div>
     <?php endif; ?>
 </section>
+
+<script>
+(() => {
+    const colaboradores = <?= json_encode(array_map(static fn(array $c): array => ['id' => (int) $c['id'], 'nome' => (string) $c['nome'], 'perfil' => (string) $c['perfil']], $colaboradores ?? []), JSON_UNESCAPED_UNICODE); ?>;
+    const authId = <?= (int) ($authUser['id'] ?? 0); ?>;
+    const agora = <?= json_encode(date('Y-m-d\TH:i')); ?>;
+    const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.getElementById('btn-novo-turno')?.addEventListener('click', () => {
+        const opts = colaboradores.map((c) =>
+            `<option value="${c.id}" ${c.id === authId ? 'selected' : ''}>${esc(c.nome)} (${esc(c.perfil)})</option>`
+        ).join('');
+        window.GeinSideModal.open({
+            title: 'Abrir Novo Turno',
+            subtitle: 'Registre a entrada de um colaborador',
+            html: `
+                <form method="post" action="/ponto" class="gein-form-stack">
+                    <div>
+                        <label for="pt-col">Colaborador *</label>
+                        <select id="pt-col" name="colaborador_id" required>${opts}</select>
+                    </div>
+                    <div>
+                        <label for="pt-ini">Data e hora de início *</label>
+                        <input id="pt-ini" type="datetime-local" name="inicio" value="${agora}" required>
+                    </div>
+                    <div>
+                        <label for="pt-obs">Observação (opcional)</label>
+                        <input id="pt-obs" type="text" name="observacao" placeholder="Ex.: Turno manhã / plantão">
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Registrar Entrada</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+})();
+</script>
 

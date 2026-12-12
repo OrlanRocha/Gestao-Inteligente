@@ -1,4 +1,16 @@
 <?php use App\Core\Icon; ?>
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="caixa-tab-operacao">
+        <?= Icon::svg('wallet'); ?> Operação do Caixa
+        <span class="gein-tab-count"><?= empty($sessao) ? 'Fechado' : 'Aberto'; ?></span>
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="caixa-tab-historico">
+        <?= Icon::svg('list'); ?> Histórico de Fechamentos
+        <span class="gein-tab-count"><?= count($historico ?? []); ?></span>
+    </button>
+</div>
+
+<div class="gein-tab-panel active" id="caixa-tab-operacao">
 <?php if (empty($sessao)): ?>
     <section class="gein-card">
         <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
@@ -243,7 +255,9 @@
     </script>
 <?php endif; ?>
 
-<section class="gein-card">
+</div>
+
+<section class="gein-card gein-tab-panel" id="caixa-tab-historico">
     <h3>Histórico de Fechamentos (<?= count($historico ?? []); ?>)</h3>
     <?php if (empty($historico)): ?>
         <p class="gein-muted">Nenhum fechamento de caixa registrado ainda.</p>

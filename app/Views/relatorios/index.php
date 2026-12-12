@@ -53,6 +53,19 @@
     </div>
 </section>
 
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="rel-tab-vendas">
+        <?= Icon::svg('chart-line'); ?> Vendas &amp; Pagamentos
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="rel-tab-prod-deliv">
+        <?= Icon::svg('truck'); ?> Top Produtos &amp; Delivery
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="rel-tab-ponto">
+        <?= Icon::svg('clock'); ?> Horas Trabalhadas (Ponto)
+    </button>
+</div>
+
+<div class="gein-tab-panel active" id="rel-tab-vendas">
 <section class="gein-grid-two">
     <div class="gein-card">
         <h3>Vendas por Forma de Pagamento</h3>
@@ -97,7 +110,11 @@
             </div>
         <?php endif; ?>
     </div>
+</section>
+</div>
 
+<div class="gein-tab-panel" id="rel-tab-prod-deliv">
+<section class="gein-grid-two">
     <div class="gein-card">
         <h3>Top 10 Produtos Mais Vendidos</h3>
         <?php if (empty($topProdutos)): ?>
@@ -143,8 +160,9 @@
         <?php endif; ?>
     </div>
 </section>
+</div>
 
-<section class="gein-card">
+<section class="gein-card gein-tab-panel" id="rel-tab-ponto">
     <h3>Horas Trabalhadas por Colaborador (Ponto)</h3>
     <?php if (empty($horasPonto)): ?>
         <p class="gein-muted">Nenhum turno registrado no período.</p>

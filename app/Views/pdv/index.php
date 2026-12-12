@@ -9,6 +9,34 @@ foreach (($produtos ?? []) as $p) {
 $categoriasLista = array_keys($categorias);
 ?>
 
+<div class="gein-tabs" role="tablist">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="pos-tab-terminal">
+        <?= Icon::svg('cash-register'); ?> Frente de Caixa (POS)
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-abertos">
+        <?= Icon::svg('clock'); ?> Pedidos e Comandas Abertas
+        <span class="gein-tab-count"><?= count($abertas ?? []); ?></span>
+    </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-historico">
+        <?= Icon::svg('list'); ?> Histórico de Vendas
+        <span class="gein-tab-count"><?= count($historico ?? []); ?></span>
+    </button>
+</div>
+
+<?php if (!empty($_GET['recibo']) && (int) $_GET['recibo'] > 0): ?>
+    <div class="gein-card" style="margin-bottom:1rem; border-left: 4px solid #3DBFA7;">
+        <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+                <strong>Venda registrada com sucesso!</strong> Deseja imprimir o comprovante térmico 80mm agora?
+            </div>
+            <a href="/pos/<?= (int) $_GET['recibo']; ?>/recibo" target="_blank" class="gein-btn sm">
+                <?= Icon::svg('printer'); ?> Imprimir Recibo 80mm
+            </a>
+        </div>
+    </div>
+<?php endif; ?>
+
+<div class="gein-tab-panel active" id="pos-tab-terminal">
 <div class="pos-shell" id="pos-shell">
     <!-- Barra superior do POS -->
     <div class="pos-topbar">
@@ -243,22 +271,10 @@ $categoriasLista = array_keys($categorias);
         </aside>
     </div>
 </div>
+</div>
 
 <!-- Pedidos em Andamento (inclui Comandas/Mesas e Delivery) -->
-<?php if (!empty($_GET['recibo']) && (int) $_GET['recibo'] > 0): ?>
-    <div class="gein-card" style="margin-top:1.25rem; border-left: 4px solid #3DBFA7;">
-        <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
-            <div>
-                <strong>Venda registrada com sucesso!</strong> Deseja imprimir o comprovante térmico 80mm agora?
-            </div>
-            <a href="/pos/<?= (int) $_GET['recibo']; ?>/recibo" target="_blank" class="gein-btn sm">
-                <?= Icon::svg('printer'); ?> Imprimir Recibo 80mm
-            </a>
-        </div>
-    </div>
-<?php endif; ?>
-
-<section class="gein-card" id="pos-pedidos-abertos" style="margin-top: 1.25rem;">
+<section class="gein-card gein-tab-panel" id="pos-tab-abertos">
     <h3>Pedidos e Comandas em Aberto (<?= count($abertas ?? []); ?>)</h3>
     <?php if (empty($abertas)): ?>
         <p class="gein-muted">Nenhuma venda ou comanda aberta no momento.</p>
@@ -333,7 +349,7 @@ $categoriasLista = array_keys($categorias);
     <?php endif; ?>
 </section>
 
-<section class="gein-card" style="margin-top: 1.25rem;">
+<section class="gein-card gein-tab-panel" id="pos-tab-historico">
     <h3>Histórico Recente de Vendas (<?= count($historico ?? []); ?>)</h3>
     <?php if (empty($historico)): ?>
         <p class="gein-muted">Nenhuma venda finalizada ainda.</p>

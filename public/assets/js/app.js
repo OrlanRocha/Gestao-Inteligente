@@ -197,6 +197,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    // Interceptador global de Abas (.gein-tabs -> .gein-tab-btn[data-tab-target])
+    document.querySelectorAll('.gein-tabs').forEach((bar) => {
+        if (bar.dataset.tabsBound === '1') return;
+        bar.dataset.tabsBound = '1';
+        const btns = Array.from(bar.querySelectorAll('.gein-tab-btn[data-tab-target]'));
+        btns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.tabTarget;
+                btns.forEach((b) => {
+                    const isActive = b === btn;
+                    b.classList.toggle('active', isActive);
+                    b.setAttribute('aria-selected', isActive ? 'true' : 'false');
+                    const panel = document.getElementById(b.dataset.tabTarget);
+                    if (panel) panel.classList.toggle('active', b.dataset.tabTarget === targetId);
+                });
+            });
+        });
+    });
+
     // Interceptador global para formularios com data-confirm (substitui confirm() nativo)
     document.querySelectorAll('form[data-confirm]').forEach((form) => {
         form.addEventListener('submit', async (e) => {

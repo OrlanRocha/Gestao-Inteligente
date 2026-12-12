@@ -22,66 +22,25 @@ $perfisLista = $perfisAtribuiveis ?? [];
     </div>
 </section>
 
-<!-- Resumo dos perfis pré-configurados disponíveis para atribuição -->
-<section class="gein-card">
-    <h3><?= !empty($isAdmin) ? 'Perfis da Plataforma (Hierarquia)' : 'Perfis Pré-Configurados Disponíveis para sua Equipe'; ?></h3>
-    <div class="gein-metrics" style="margin-bottom:0;">
-        <?php foreach ($perfisLista as $pf): ?>
-            <div class="gein-metric" style="padding:0.85rem 1rem;">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
-                    <strong style="font-size:0.95rem; margin:0;"><?= htmlspecialchars((string) $pf['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
-                    <span class="gein-badge info">Nível <?= (int) $pf['nivel']; ?></span>
-                </div>
-                <div style="margin-top:0.45rem; display:flex; flex-wrap:wrap; gap:0.25rem;">
-                    <?php foreach (($pf['permissoes_lista'] ?? []) as $pk): ?>
-                        <span class="gein-badge success" style="font-size:0.68rem;"><?= htmlspecialchars((string) ($catalogoPermissoes[$pk]['label'] ?? $pk), ENT_QUOTES, 'UTF-8'); ?></span>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-        <?php endforeach; ?>
-    </div>
-</section>
+<!-- Navegação em Abas -->
+<div class="gein-tabs" role="tablist" data-tab-group="usuarios">
+    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="tab-equipe">
+        <?= Icon::svg('users'); ?> Equipe Cadastrada
+        <span class="gein-tab-count"><?= count($users ?? []); ?></span>
+    </button>
+    <?php if (\App\Core\Auth::canEdit('usuarios')): ?>
+        <button type="button" class="gein-tab-btn" role="tab" data-tab-target="tab-novo-usuario">
+            <?= Icon::svg('plus'); ?> Novo Usuário / Licença
+        </button>
+    <?php endif; ?>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="tab-perfis-resumo">
+        <?= Icon::svg('shield'); ?> Perfis &amp; Permissões
+        <span class="gein-tab-count"><?= count($perfisLista); ?></span>
+    </button>
+</div>
 
-<section class="gein-card">
-    <h3>Cadastrar Novo Usuário / Atribuir Licença</h3>
-    <form method="post" action="/usuarios" class="gein-form">
-        <div class="gein-fields four">
-            <div>
-                <label for="nome">Nome completo</label>
-                <input type="text" id="nome" name="nome" required>
-            </div>
-            <div>
-                <label for="cpf">CPF (opcional)</label>
-                <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00">
-            </div>
-            <div>
-                <label for="email">E-mail</label>
-                <input type="email" id="email" name="email" required>
-            </div>
-            <div>
-                <label for="perfil">Perfil (Hierarquia)</label>
-                <select id="perfil" name="perfil" required>
-                    <?php foreach ($perfisLista as $pf): ?>
-                        <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>">
-                            <?= htmlspecialchars((string) $pf['nome'] . ' (Nível ' . (int) $pf['nivel'] . ')', ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-        </div>
-        <div class="gein-fields two">
-            <div>
-                <label for="senha">Senha inicial (mín. 6 caracteres)</label>
-                <input type="password" id="senha" name="senha" minlength="6" required>
-            </div>
-            <div style="display:flex; align-items:flex-end;">
-                <button type="submit" class="gein-btn">Cadastrar Usuário</button>
-            </div>
-        </div>
-    </form>
-</section>
-
-<section class="gein-card">
+<!-- Aba 1: Equipe Cadastrada -->
+<section class="gein-card gein-tab-panel active" id="tab-equipe">
     <h3>Equipe Cadastrada (<?= count($users ?? []); ?>)</h3>
     <?php if (empty($users)): ?>
         <p class="gein-muted">Nenhum usuário cadastrado.</p>
@@ -160,8 +119,95 @@ $perfisLista = $perfisAtribuiveis ?? [];
     <?php endif; ?>
 </section>
 
+<!-- Aba 2: Novo Usuário / Licença -->
+<?php if (\App\Core\Auth::canEdit('usuarios')): ?>
+<section class="gein-card gein-tab-panel" id="tab-novo-usuario">
+    <h3>Cadastrar Novo Usuário / Atribuir Licença</h3>
+    <form method="post" action="/usuarios" class="gein-form">
+        <div class="gein-fields two">
+            <div>
+                <label for="nome">Nome completo *</label>
+                <input type="text" id="nome" name="nome" required placeholder="Ex: Maria Oliveira">
+            </div>
+            <div>
+                <label for="cpf">CPF (opcional)</label>
+                <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00">
+            </div>
+        </div>
+        <div class="gein-fields two">
+            <div>
+                <label for="email">E-mail *</label>
+                <input type="email" id="email" name="email" required placeholder="usuario@empresa.com.br">
+            </div>
+            <div>
+                <label for="perfil">Perfil (Hierarquia) *</label>
+                <select id="perfil" name="perfil" required>
+                    <?php foreach ($perfisLista as $pf): ?>
+                        <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <?= htmlspecialchars((string) $pf['nome'] . ' (Nível ' . (int) $pf['nivel'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+        <div class="gein-fields two" style="align-items:end;">
+            <div>
+                <label for="senha">Senha inicial (mín. 6 caracteres) *</label>
+                <input type="password" id="senha" name="senha" minlength="6" required placeholder="••••••••">
+            </div>
+            <div>
+                <button type="submit" class="gein-btn"><?= Icon::svg('plus'); ?> Cadastrar Usuário</button>
+            </div>
+        </div>
+    </form>
+</section>
+<?php endif; ?>
+
+<!-- Aba 3: Perfis & Permissões -->
+<section class="gein-card gein-tab-panel" id="tab-perfis-resumo">
+    <h3><?= !empty($isAdmin) ? 'Perfis da Plataforma (Hierarquia)' : 'Perfis Pré-Configurados Disponíveis para sua Equipe'; ?></h3>
+    <div class="gein-role-grid">
+        <?php foreach ($perfisLista as $pf): ?>
+            <article class="gein-role-card">
+                <div class="gein-role-head">
+                    <strong><?= htmlspecialchars((string) $pf['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                    <span class="gein-badge info" style="flex-shrink:0;">Nível <?= (int) $pf['nivel']; ?></span>
+                </div>
+                <?php if (!empty($pf['descricao'])): ?>
+                    <p class="gein-muted" style="margin:0; font-size:0.82rem; line-height:1.4;">
+                        <?= htmlspecialchars((string) $pf['descricao'], ENT_QUOTES, 'UTF-8'); ?>
+                    </p>
+                <?php endif; ?>
+                <div class="gein-role-badges">
+                    <?php foreach (($pf['permissoes_lista'] ?? []) as $pk): ?>
+                        <span class="gein-role-badge"><?= htmlspecialchars((string) ($catalogoPermissoes[$pk]['label'] ?? $pk), ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php endforeach; ?>
+                    <?php if (empty($pf['permissoes_lista'])): ?>
+                        <span class="gein-muted" style="font-size:0.8rem;">Nenhum módulo visível.</span>
+                    <?php endif; ?>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+</section>
+
 <script>
 (() => {
+    // Controle de Abas
+    document.querySelectorAll('.gein-tabs[data-tab-group="usuarios"]').forEach((bar) => {
+        const btns = Array.from(bar.querySelectorAll('.gein-tab-btn'));
+        btns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.tabTarget;
+                btns.forEach((b) => b.classList.toggle('active', b === btn));
+                btns.forEach((b) => {
+                    const panel = document.getElementById(b.dataset.tabTarget);
+                    if (panel) panel.classList.toggle('active', b.dataset.tabTarget === targetId);
+                });
+            });
+        });
+    });
+
     const perfisDisp = <?= json_encode(array_map(static fn(array $pf): array => ['codigo' => $pf['codigo'], 'nome' => $pf['nome']], $perfisLista), JSON_UNESCAPED_UNICODE); ?>;
     const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 

@@ -27,18 +27,28 @@
 <section class="gein-card">
     <h2>Perfis, Hierarquia e Permissões Granulares</h2>
     <p class="gein-muted" style="margin:0;">
-        Área exclusiva do <strong>Super Admin</strong>. Para cada módulo/tela, defina individualmente se fica <strong>Visível</strong>, se permite <strong>Edição</strong> (criar/alterar), se permite <strong>Exclusão</strong>, ou se o módulo fica totalmente <strong>Desabilitado</strong> para o perfil.
+        Área exclusiva do <strong>Super Admin</strong>. Selecione um perfil nas abas abaixo e defina para cada módulo se fica <strong>Visível</strong>, se permite <strong>Edição</strong>, <strong>Exclusão</strong> ou se fica <strong>Desabilitado</strong>.
     </p>
 </section>
 
-<?php foreach (($perfis ?? []) as $perfil): ?>
+<div class="gein-tabs" role="tablist" data-tab-group="perfis">
+    <?php foreach (($perfis ?? []) as $idx => $perfil): ?>
+        <?php $codTab = (string) $perfil['codigo']; ?>
+        <button type="button" class="gein-tab-btn <?= $idx === 0 ? 'active' : ''; ?>" role="tab" data-tab-target="perfil-tab-<?= htmlspecialchars($codTab, ENT_QUOTES, 'UTF-8'); ?>">
+            <?= htmlspecialchars((string) $perfil['nome'], ENT_QUOTES, 'UTF-8'); ?>
+            <span class="gein-tab-count">Nv <?= (int) $perfil['nivel']; ?></span>
+        </button>
+    <?php endforeach; ?>
+</div>
+
+<?php foreach (($perfis ?? []) as $idx => $perfil): ?>
     <?php
         $codigo = (string) $perfil['codigo'];
         $isSuper = $codigo === 'admin';
         $isLojista = $codigo === 'dono';
         $matriz = $perfil['permissoes_matriz'] ?? [];
     ?>
-    <section class="gein-card" style="border-left: 4px solid <?= $isSuper ? '#7c3aed' : ($isLojista ? '#3DBFA7' : '#3b82f6'); ?>;">
+    <section class="gein-card gein-tab-panel <?= $idx === 0 ? 'active' : ''; ?>" id="perfil-tab-<?= htmlspecialchars($codigo, ENT_QUOTES, 'UTF-8'); ?>" style="border-left: 4px solid <?= $isSuper ? '#7c3aed' : ($isLojista ? '#3DBFA7' : '#3b82f6'); ?>;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
             <div>
                 <strong style="font-size:1.08rem;"><?= htmlspecialchars((string) $perfil['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
@@ -143,6 +153,20 @@
 
 <script>
 (() => {
+    document.querySelectorAll('.gein-tabs[data-tab-group="perfis"]').forEach((bar) => {
+        const btns = Array.from(bar.querySelectorAll('.gein-tab-btn'));
+        btns.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.dataset.tabTarget;
+                btns.forEach((b) => b.classList.toggle('active', b === btn));
+                btns.forEach((b) => {
+                    const panel = document.getElementById(b.dataset.tabTarget);
+                    if (panel) panel.classList.toggle('active', b.dataset.tabTarget === targetId);
+                });
+            });
+        });
+    });
+
     document.querySelectorAll('.perm-profile-form').forEach((form) => {
         const rows = Array.from(form.querySelectorAll('.perm-row'));
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Models\PerfilModel;
+
 final class Auth
 {
     private const string SESSION_KEY = '_auth_user';
@@ -48,14 +50,50 @@ final class Auth
         return (string) ($user['perfil'] ?? '');
     }
 
-    public static function isAdmin(): bool
+    public static function isSuperAdmin(): bool
     {
         return self::role() === 'admin';
     }
 
-    public static function isDono(): bool
+    public static function isAdmin(): bool
+    {
+        return self::isSuperAdmin();
+    }
+
+    public static function isLojista(): bool
     {
         return self::role() === 'dono';
+    }
+
+    public static function isDono(): bool
+    {
+        return self::isLojista();
+    }
+
+    public static function level(): int
+    {
+        if (!self::check()) {
+            return 0;
+        }
+        $perfil = PerfilModel::getByCodigoCached(self::role());
+        return (int) ($perfil['nivel'] ?? 10);
+    }
+
+    public static function can(string $permission): bool
+    {
+        if (!self::check()) {
+            return false;
+        }
+        if (self::isSuperAdmin()) {
+            return true;
+        }
+
+        $perfil = PerfilModel::getByCodigoCached(self::role());
+        if ($perfil === null) {
+            return false;
+        }
+
+        return in_array($permission, $perfil['permissoes_lista'] ?? [], true);
     }
 
     /** @param array<int, string> $roles */

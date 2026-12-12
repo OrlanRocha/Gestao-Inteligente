@@ -1,4 +1,8 @@
-<?php use App\Core\Icon; ?>
+<?php
+use App\Core\Auth;
+use App\Core\Icon;
+use App\Models\PerfilModel;
+?>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -20,16 +24,10 @@
             ? strtoupper(substr($partesNome[0], 0, 1) . (isset($partesNome[1]) ? substr($partesNome[1], 0, 1) : ''))
             : 'GE';
         $perfilCode = (string) ($authUser['perfil'] ?? 'operador');
-        $perfilLabels = [
-            'admin' => 'Admin do Sistema',
-            'dono' => 'Dono do Comércio',
-            'gerente' => 'Gerente',
-            'operador' => 'Operador',
-            'entregador' => 'Entregador',
-        ];
-        $perfilUser = $perfilLabels[$perfilCode] ?? ucfirst($perfilCode);
-        $isAdmin = $perfilCode === 'admin';
-        $isDonoOuAdmin = in_array($perfilCode, ['admin', 'dono'], true);
+        $perfilInfo = PerfilModel::getByCodigoCached($perfilCode);
+        $perfilUser = (string) ($perfilInfo['nome'] ?? ucfirst($perfilCode));
+        $isSuperAdmin = Auth::isSuperAdmin();
+        $isLojista = Auth::isLojista();
         $lojaNome = (string) ($empresaInfo['nome_fantasia'] ?? $empresaInfo['razao_social'] ?? 'Gestão Inteligente');
         $lojaLogo = (string) ($empresaInfo['logo'] ?? '/assets/images/defaultLoja.png');
         $planoNome = (string) ($empresaInfo['plano_nome'] ?? 'Profissional');
@@ -40,21 +38,23 @@
     <div class="nav-mobile">
         <ul class="nav">
             <a href="/"><li class="btn-nav">Início</li></a>
-            <a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a>
-            <a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a>
-            <a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a>
-            <a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a>
-            <a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a>
-            <a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Marcação de Ponto</li></a>
-            <a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a>
-            <?php if ($isDonoOuAdmin): ?>
-                <a href="/meu-plano"><li class="btn-nav <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</li></a>
-                <a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Licenças / Equipe</li></a>
+            <?php if ($isSuperAdmin): ?>
+                <a href="/perfis"><li class="btn-nav <?= $path === '/perfis' ? 'ativo' : ''; ?>">Perfis e Permissões</li></a>
+                <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Plataforma)</li></a>
+                <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Config. Home</li></a>
             <?php endif; ?>
-            <?php if ($isAdmin): ?>
-                <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Admin)</li></a>
-                <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Config. Home (Admin)</li></a>
-            <?php endif; ?>
+            <?php if (Auth::can('dashboard')): ?><a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a><?php endif; ?>
+            <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a><?php endif; ?>
+            <?php if (Auth::can('delivery')): ?><a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a><?php endif; ?>
+            <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a><?php endif; ?>
+            <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a><?php endif; ?>
+            <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
+            <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
+            <?php if (Auth::can('relatorios')): ?><a href="/relatorios"><li class="btn-nav <?= $path === '/relatorios' ? 'ativo' : ''; ?>">Relatórios</li></a><?php endif; ?>
+            <?php if (Auth::can('mensagens')): ?><a href="/mensagens"><li class="btn-nav <?= $path === '/mensagens' ? 'ativo' : ''; ?>">Mensagens</li></a><?php endif; ?>
+            <?php if (Auth::can('meu_plano')): ?><a href="/meu-plano"><li class="btn-nav <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</li></a><?php endif; ?>
+            <?php if (Auth::can('usuarios')): ?><a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Equipe / Licenças</li></a><?php endif; ?>
+            <?php if (Auth::can('logs')): ?><a href="/logs"><li class="btn-nav <?= $path === '/logs' ? 'ativo' : ''; ?>">Auditoria / Logs</li></a><?php endif; ?>
             <a href="/logout"><li class="btn-nav at_vermelho">Deslogar</li></a>
         </ul>
     </div>
@@ -71,10 +71,10 @@
                     <a href="/"><img src="/assets/images/icon.png" alt="Gestão Inteligente"></a>
                 </div>
                 <a href="/" title="Início"><span class="btn-nav p-3">Início</span></a>
-                <?php if ($isDonoOuAdmin): ?>
+                <?php if ($isSuperAdmin): ?>
+                    <a href="/perfis" title="Super Admin"><span class="btn-nav p-3 <?= in_array($path, ['/perfis', '/assinaturas', '/configuracoes'], true) ? 'ativo' : ''; ?>">Super Admin</span></a>
+                <?php elseif (Auth::can('meu_plano')): ?>
                     <a href="/meu-plano" title="Meu Plano"><span class="btn-nav p-3 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</span></a>
-                <?php else: ?>
-                    <a href="/planos" title="Planos"><span class="btn-nav p-3">Planos</span></a>
                 <?php endif; ?>
                 <a href="/dashboard" title="Painel"><span class="btn-nav p-3 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Painel</span></a>
 
@@ -93,6 +93,9 @@
                             <span class="drop_user d_hide txt-left">
                                 <a href="/dashboard" class="btn-nav">Dashboard <?= Icon::svg('chart-line'); ?></a>
                                 <a href="/perfil" class="btn-nav">Meu Perfil <?= Icon::svg('user-cog'); ?></a>
+                                <?php if ($isSuperAdmin): ?>
+                                    <a href="/perfis" class="btn-nav">Perfis &amp; Permissões <?= Icon::svg('shield'); ?></a>
+                                <?php endif; ?>
                                 <a href="/logout" class="btn-nav at_vermelho">Sair <?= Icon::svg('logout'); ?></a>
                             </span>
                         </span>
@@ -113,7 +116,7 @@
                                     <img src="<?= htmlspecialchars($lojaLogo, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>">
                                 </div>
                                 <div class="p p-t-1 p-b-1 f-s-5 b-line f-w-6">
-                                    <?= htmlspecialchars($lojaNome, ENT_QUOTES, 'UTF-8'); ?>
+                                    <?= htmlspecialchars($isSuperAdmin ? 'GEIN Plataforma' : $lojaNome, ENT_QUOTES, 'UTF-8'); ?>
                                 </div>
                             </div>
                             <div class="p-b-2">
@@ -126,95 +129,22 @@
                                 <div class="card-status p-3 defaul-color-bg-2 txt-left" style="border-radius: 8px;">
                                     <p class="p f-s-2">Perfil:</p>
                                     <p class="p f-w-6"><?= htmlspecialchars($perfilUser, ENT_QUOTES, 'UTF-8'); ?></p>
-                                    <p class="p m-t-2 f-s-2">Plano:</p>
-                                    <p class="p f-w-6"><?= htmlspecialchars($planoNome, ENT_QUOTES, 'UTF-8'); ?></p>
+                                    <p class="p m-t-2 f-s-2"><?= $isSuperAdmin ? 'Ambiente:' : 'Plano:'; ?></p>
+                                    <p class="p f-w-6"><?= htmlspecialchars($isSuperAdmin ? 'Super Admin' : $planoNome, ENT_QUOTES, 'UTF-8'); ?></p>
                                 </div>
                             </div>
                         </div>
 
-                        <a href="/dashboard" title="Dashboard">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Dashboard</span></span>
-                                <p class="txt-menu">Dashboard</p>
+                        <?php if ($isSuperAdmin): ?>
+                            <div class="sideDados" style="margin:0.5rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#7c3aed; letter-spacing:0.06em;">
+                                Super Admin
                             </div>
-                        </a>
-                        <a href="/pos" title="POS — Ponto de Venda">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">POS</span></span>
-                                <p class="txt-menu">POS</p>
-                            </div>
-                        </a>
-                        <a href="/delivery" title="Delivery — Kanban">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Delivery</span></span>
-                                <p class="txt-menu">Delivery</p>
-                            </div>
-                        </a>
-                        <a href="/kds" title="KDS — Monitor de Cozinha">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/kds' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('utensils'); ?><span class="tooltiptext">KDS (Cozinha)</span></span>
-                                <p class="txt-menu">KDS (Cozinha)</p>
-                            </div>
-                        </a>
-                        <a href="/estoque" title="Estoque">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/estoque' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('boxes'); ?><span class="tooltiptext">Estoque</span></span>
-                                <p class="txt-menu">Estoque</p>
-                            </div>
-                        </a>
-                        <a href="/ponto" title="Marcação de Ponto">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/ponto' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('clock'); ?><span class="tooltiptext">Marcação de Ponto</span></span>
-                                <p class="txt-menu">Marcação de Ponto</p>
-                            </div>
-                        </a>
-                        <a href="/clientes" title="Clientes">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/clientes' ? 'ativo' : ''; ?>">
-                                <span class="icon-menu"><?= Icon::svg('user-friends'); ?><span class="tooltiptext">Clientes</span></span>
-                                <p class="txt-menu">Clientes</p>
-                            </div>
-                        </a>
-
-                        <?php if ($isDonoOuAdmin): ?>
-                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
-                                Meu Comércio
-                            </div>
-                            <a href="/relatorios" title="Relatórios Gerenciais">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/relatorios' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Relatórios</span></span>
-                                    <p class="txt-menu">Relatórios</p>
+                            <a href="/perfis" title="Perfis e Permissões">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/perfis' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Perfis e Permissões</span></span>
+                                    <p class="txt-menu">Perfis &amp; Permissões</p>
                                 </div>
                             </a>
-                            <a href="/mensagens" title="Mensagens e Contato">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/mensagens' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('chat'); ?><span class="tooltiptext">Mensagens</span></span>
-                                    <p class="txt-menu">Mensagens</p>
-                                </div>
-                            </a>
-                            <a href="/meu-plano" title="Meu Plano e Empresa">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('card'); ?><span class="tooltiptext">Meu Plano</span></span>
-                                    <p class="txt-menu">Meu Plano</p>
-                                </div>
-                            </a>
-                            <a href="/usuarios" title="Licenças de Funcionários">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Licenças / Equipe</span></span>
-                                    <p class="txt-menu"><?= $isAdmin ? 'Usuários / Licenças' : 'Licenças Equipe'; ?></p>
-                                </div>
-                            </a>
-                            <a href="/logs" title="Logs de Auditoria">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/logs' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Logs</span></span>
-                                    <p class="txt-menu">Auditoria / Logs</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-
-                        <?php if ($isAdmin): ?>
-                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
-                                Admin Plataforma
-                            </div>
                             <a href="/assinaturas" title="Assinaturas da Plataforma">
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">
                                     <span class="icon-menu"><?= Icon::svg('file-signature'); ?><span class="tooltiptext">Assinaturas</span></span>
@@ -228,6 +158,113 @@
                                 </div>
                             </a>
                         <?php endif; ?>
+
+                        <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
+                            <?= $isSuperAdmin ? 'Operação (Comércio)' : 'Operação'; ?>
+                        </div>
+
+                        <?php if (Auth::can('dashboard')): ?>
+                            <a href="/dashboard" title="Dashboard">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Dashboard</span></span>
+                                    <p class="txt-menu">Dashboard</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('pos')): ?>
+                            <a href="/pos" title="POS — Ponto de Venda">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">POS</span></span>
+                                    <p class="txt-menu">POS</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('delivery')): ?>
+                            <a href="/delivery" title="Delivery — Kanban">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Delivery</span></span>
+                                    <p class="txt-menu">Delivery</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('kds')): ?>
+                            <a href="/kds" title="KDS — Monitor de Cozinha">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/kds' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('utensils'); ?><span class="tooltiptext">KDS (Cozinha)</span></span>
+                                    <p class="txt-menu">KDS (Cozinha)</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('estoque')): ?>
+                            <a href="/estoque" title="Estoque">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/estoque' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('boxes'); ?><span class="tooltiptext">Estoque</span></span>
+                                    <p class="txt-menu">Estoque</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('ponto')): ?>
+                            <a href="/ponto" title="Marcação de Ponto">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/ponto' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('clock'); ?><span class="tooltiptext">Marcação de Ponto</span></span>
+                                    <p class="txt-menu">Marcação de Ponto</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('clientes')): ?>
+                            <a href="/clientes" title="Clientes">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/clientes' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('user-friends'); ?><span class="tooltiptext">Clientes</span></span>
+                                    <p class="txt-menu">Clientes</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if (Auth::can('relatorios') || Auth::can('mensagens') || Auth::can('meu_plano') || Auth::can('usuarios') || Auth::can('logs')): ?>
+                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
+                                <?= $isLojista ? 'Gestão do Lojista' : 'Gestão'; ?>
+                            </div>
+                            <?php if (Auth::can('relatorios')): ?>
+                                <a href="/relatorios" title="Relatórios Gerenciais">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/relatorios' ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Relatórios</span></span>
+                                        <p class="txt-menu">Relatórios</p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                            <?php if (Auth::can('mensagens')): ?>
+                                <a href="/mensagens" title="Mensagens e Contato">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/mensagens' ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('chat'); ?><span class="tooltiptext">Mensagens</span></span>
+                                        <p class="txt-menu">Mensagens</p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                            <?php if (Auth::can('meu_plano')): ?>
+                                <a href="/meu-plano" title="Meu Plano e Empresa">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('card'); ?><span class="tooltiptext">Meu Plano</span></span>
+                                        <p class="txt-menu">Meu Plano</p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                            <?php if (Auth::can('usuarios')): ?>
+                                <a href="/usuarios" title="Equipe e Licenças">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Equipe / Licenças</span></span>
+                                        <p class="txt-menu"><?= $isSuperAdmin ? 'Usuários Globais' : 'Licenças Equipe'; ?></p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                            <?php if (Auth::can('logs')): ?>
+                                <a href="/logs" title="Logs de Auditoria">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/logs' ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Logs</span></span>
+                                        <p class="txt-menu">Auditoria / Logs</p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
 
@@ -238,7 +275,7 @@
                                 <label class="unselect cursor">&#9776;</label>
                             </div>
                             <div class="gein-breadcrumb defaul-color-bg-1">
-                                <span>Sistema / <?= htmlspecialchars($breadcrumbTitle, ENT_QUOTES, 'UTF-8'); ?></span>
+                                <span><?= $isSuperAdmin ? 'Super Admin' : ($isLojista ? 'Lojista' : 'Sistema'); ?> / <?= htmlspecialchars($breadcrumbTitle, ENT_QUOTES, 'UTF-8'); ?></span>
                                 <span class="f-s-3 color-f-1">Hora atual: <strong id="hora" style="color: inherit;">--:--:--</strong></span>
                             </div>
                         </div>

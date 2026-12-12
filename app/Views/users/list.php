@@ -3,8 +3,9 @@
 $licUsadas = (int) ($licencas['usadas'] ?? count($users ?? []));
 $licLimite = (int) ($licencas['limite'] ?? 10);
 $licIlimitado = !empty($licencas['ilimitado']);
-$atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
+$perfisLista = $perfisAtribuiveis ?? [];
 ?>
+
 <section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
         <h2><?= htmlspecialchars($title ?? 'Licenças de Funcionários', ENT_QUOTES, 'UTF-8'); ?></h2>
@@ -13,11 +14,36 @@ $atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
             Licenças ativas: <strong><?= $licUsadas; ?> / <?= $licIlimitado ? 'Ilimitado' : $licLimite; ?></strong>
         </p>
     </div>
-    <a href="/meu-plano" class="gein-btn sm secondary"><?= Icon::svg('card'); ?> Meu Plano / Upgrade</a>
+    <div class="gein-inline">
+        <?php if (!empty($isAdmin)): ?>
+            <a href="/perfis" class="gein-btn sm"><?= Icon::svg('shield'); ?> Configurar Perfis e Permissões</a>
+        <?php endif; ?>
+        <a href="/meu-plano" class="gein-btn sm secondary"><?= Icon::svg('card'); ?> Meu Plano / Upgrade</a>
+    </div>
+</section>
+
+<!-- Resumo dos perfis pré-configurados disponíveis para atribuição -->
+<section class="gein-card">
+    <h3><?= !empty($isAdmin) ? 'Perfis da Plataforma (Hierarquia)' : 'Perfis Pré-Configurados Disponíveis para sua Equipe'; ?></h3>
+    <div class="gein-metrics" style="margin-bottom:0;">
+        <?php foreach ($perfisLista as $pf): ?>
+            <div class="gein-metric" style="padding:0.85rem 1rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem;">
+                    <strong style="font-size:0.95rem; margin:0;"><?= htmlspecialchars((string) $pf['nome'], ENT_QUOTES, 'UTF-8'); ?></strong>
+                    <span class="gein-badge info">Nível <?= (int) $pf['nivel']; ?></span>
+                </div>
+                <div style="margin-top:0.45rem; display:flex; flex-wrap:wrap; gap:0.25rem;">
+                    <?php foreach (($pf['permissoes_lista'] ?? []) as $pk): ?>
+                        <span class="gein-badge success" style="font-size:0.68rem;"><?= htmlspecialchars((string) ($catalogoPermissoes[$pk]['label'] ?? $pk), ENT_QUOTES, 'UTF-8'); ?></span>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
+    </div>
 </section>
 
 <section class="gein-card">
-    <h3>Cadastrar Novo Usuário</h3>
+    <h3>Cadastrar Novo Usuário / Atribuir Licença</h3>
     <form method="post" action="/usuarios" class="gein-form">
         <div class="gein-fields four">
             <div>
@@ -33,15 +59,13 @@ $atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
                 <input type="email" id="email" name="email" required>
             </div>
             <div>
-                <label for="perfil">Perfil</label>
-                <select id="perfil" name="perfil">
-                    <option value="operador">Operador (Funcionário)</option>
-                    <option value="entregador">Entregador / Motoboy</option>
-                    <option value="gerente">Gerente</option>
-                    <option value="dono">Dono do Comércio</option>
-                    <?php if (!empty($isAdmin)): ?>
-                        <option value="admin">Administrador do Sistema</option>
-                    <?php endif; ?>
+                <label for="perfil">Perfil (Hierarquia)</label>
+                <select id="perfil" name="perfil" required>
+                    <?php foreach ($perfisLista as $pf): ?>
+                        <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>">
+                            <?= htmlspecialchars((string) $pf['nome'] . ' (Nível ' . (int) $pf['nivel'] . ')', ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
+                    <?php endforeach; ?>
                 </select>
             </div>
         </div>
@@ -76,55 +100,61 @@ $atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
                 </thead>
                 <tbody>
                 <?php foreach ($users as $user): ?>
+                    <?php
+                        $uId = (int) $user['id'];
+                        $uPerfil = (string) ($user['perfil'] ?? 'operador');
+                        $podeGerenciar = !empty($isAdmin) || ($uPerfil !== 'dono' && $uPerfil !== 'admin');
+                    ?>
                     <tr>
-                        <td><?= (int) $user['id']; ?></td>
-                        <td><strong><?= htmlspecialchars($user['nome'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                        <td><?= $uId; ?></td>
+                        <td><strong><?= htmlspecialchars((string) $user['nome'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
                         <td>
-                            <?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8'); ?>
+                            <?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8'); ?>
                             <?php if (!empty($user['cpf'])): ?>
-                                <br><small class="gein-muted">CPF: <?= htmlspecialchars($user['cpf'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                <br><small class="gein-muted">CPF: <?= htmlspecialchars((string) $user['cpf'], ENT_QUOTES, 'UTF-8'); ?></small>
                             <?php endif; ?>
                         </td>
-                        <td><span class="gein-badge info"><?= htmlspecialchars($user['perfil'] ?? 'operador', ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><span class="gein-badge info"><?= htmlspecialchars($uPerfil, ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
                             <span class="gein-badge <?= !empty($user['ativo']) ? 'success' : 'danger'; ?>">
                                 <?= !empty($user['ativo']) ? 'Ativo' : 'Inativo'; ?>
                             </span>
                         </td>
                         <td>
-                            <div class="gein-inline">
-                                <details class="gein-edit-details">
-                                    <summary class="gein-icon-btn edit" title="Editar usuário" aria-label="Editar usuário"><?= Icon::svg('pencil'); ?></summary>
-                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
-                                        <input type="hidden" name="_method" value="PUT">
-                                        <input type="text" name="nome" value="<?= htmlspecialchars($user['nome'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="email" name="email" value="<?= htmlspecialchars($user['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
-                                        <input type="text" name="cpf" value="<?= htmlspecialchars($user['cpf'] ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF">
-                                        <select name="perfil">
-                                            <?php
-                                                $perfisDisp = !empty($isAdmin)
-                                                    ? ['operador', 'entregador', 'gerente', 'dono', 'admin']
-                                                    : ['operador', 'entregador', 'gerente', 'dono'];
-                                            ?>
-                                            <?php foreach ($perfisDisp as $p): ?>
-                                                <option value="<?= $p; ?>" <?= ($user['perfil'] ?? '') === $p ? 'selected' : ''; ?>><?= ucfirst($p); ?></option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                        <select name="ativo">
-                                            <option value="1" <?= !empty($user['ativo']) ? 'selected' : ''; ?>>Ativo</option>
-                                            <option value="0" <?= empty($user['ativo']) ? 'selected' : ''; ?>>Inativo</option>
-                                        </select>
-                                        <input type="password" name="senha" placeholder="Nova senha (opcional)" minlength="6">
-                                        <button type="submit" class="gein-btn sm">Salvar</button>
-                                    </form>
-                                </details>
-                                <?php if ((int) $user['id'] !== (int) ($authUser['id'] ?? 0)): ?>
-                                    <form method="post" action="/usuarios/<?= (int) $user['id']; ?>" onsubmit="return confirm('Excluir este usuário?');">
-                                        <input type="hidden" name="_method" value="DELETE">
-                                        <button type="submit" class="gein-icon-btn delete" title="Excluir usuário" aria-label="Excluir usuário"><?= Icon::svg('trash'); ?></button>
-                                    </form>
-                                <?php endif; ?>
-                            </div>
+                            <?php if ($podeGerenciar): ?>
+                                <div class="gein-inline">
+                                    <details class="gein-edit-details">
+                                        <summary class="gein-icon-btn edit" title="Editar usuário" aria-label="Editar usuário"><?= Icon::svg('pencil'); ?></summary>
+                                        <form method="post" action="/usuarios/<?= $uId; ?>" class="gein-form" style="margin-top:0.5rem; min-width:220px;">
+                                            <input type="hidden" name="_method" value="PUT">
+                                            <input type="text" name="nome" value="<?= htmlspecialchars((string) $user['nome'], ENT_QUOTES, 'UTF-8'); ?>" required>
+                                            <input type="email" name="email" value="<?= htmlspecialchars((string) $user['email'], ENT_QUOTES, 'UTF-8'); ?>" required>
+                                            <input type="text" name="cpf" value="<?= htmlspecialchars((string) ($user['cpf'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF">
+                                            <select name="perfil">
+                                                <?php foreach ($perfisLista as $pf): ?>
+                                                    <option value="<?= htmlspecialchars((string) $pf['codigo'], ENT_QUOTES, 'UTF-8'); ?>" <?= $uPerfil === $pf['codigo'] ? 'selected' : ''; ?>>
+                                                        <?= htmlspecialchars((string) $pf['nome'], ENT_QUOTES, 'UTF-8'); ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <select name="ativo">
+                                                <option value="1" <?= !empty($user['ativo']) ? 'selected' : ''; ?>>Ativo</option>
+                                                <option value="0" <?= empty($user['ativo']) ? 'selected' : ''; ?>>Inativo</option>
+                                            </select>
+                                            <input type="password" name="senha" placeholder="Nova senha (opcional)" minlength="6">
+                                            <button type="submit" class="gein-btn sm">Salvar</button>
+                                        </form>
+                                    </details>
+                                    <?php if ($uId !== (int) ($authUser['id'] ?? 0)): ?>
+                                        <form method="post" action="/usuarios/<?= $uId; ?>" class="usr-del-form">
+                                            <input type="hidden" name="_method" value="DELETE">
+                                            <button type="submit" class="gein-icon-btn delete" title="Excluir usuário" aria-label="Excluir usuário"><?= Icon::svg('trash'); ?></button>
+                                        </form>
+                                    <?php endif; ?>
+                                </div>
+                            <?php else: ?>
+                                <span class="gein-muted" style="font-size:0.8rem;">Conta principal</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>
@@ -134,3 +164,12 @@ $atingiuLimite = !$licIlimitado && $licUsadas >= $licLimite;
     <?php endif; ?>
 </section>
 
+<script>
+document.querySelectorAll('.usr-del-form').forEach((form) => {
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ok = await window.GeinModal.confirm('Excluir usuário?', 'Deseja remover esta licença de acesso permanentemente?', 'Excluir', true);
+        if (ok) form.submit();
+    });
+});
+</script>

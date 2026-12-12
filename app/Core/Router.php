@@ -11,12 +11,18 @@ use RuntimeException;
 
 class Router
 {
-    /** @var array<int, array{method: string, pattern: string, handler: string|Closure, auth: bool, roles: array<int, string>}> */
+    /** @var array<int, array{method: string, pattern: string, handler: string|Closure, auth: bool, roles: array<int, string>, permission: ?string}> */
     private array $routes = [];
 
     /** @param array<int, string> $roles */
-    public function add(string $method, string $path, string|Closure $handler, bool $auth = false, array $roles = []): void
-    {
+    public function add(
+        string $method,
+        string $path,
+        string|Closure $handler,
+        bool $auth = false,
+        array $roles = [],
+        ?string $permission = null
+    ): void {
         $normalizedPath = $this->normalizePath($path);
         $pattern = '#^' . preg_replace('#\{([a-zA-Z_][a-zA-Z0-9_-]*)\}#', '(?P<$1>[^/]+)', $normalizedPath) . '$#';
 
@@ -26,6 +32,7 @@ class Router
             'handler' => $handler,
             'auth' => $auth,
             'roles' => $roles,
+            'permission' => $permission,
         ];
     }
 
@@ -46,6 +53,11 @@ class Router
                 }
 
                 if (!empty($route['roles']) && !Auth::hasRole($route['roles'])) {
+                    $this->handleForbidden();
+                    return;
+                }
+
+                if ($route['permission'] !== null && !Auth::can($route['permission'])) {
                     $this->handleForbidden();
                     return;
                 }

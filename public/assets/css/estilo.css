@@ -2601,3 +2601,44 @@ html[data-theme="dark"] .drop_user a.btn-nav.at_vermelho:hover {
     background-color: rgba(239, 68, 68, 0.16);
     color: #fca5a5;
 }
+
+/* Links de navegacao superior no header do Painel (Inicio / Meu Plano / Painel) */
+header nav > a > .btn-nav {
+    padding: 0.45rem 0.95rem;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    background-color: transparent;
+    color: var(--gein-text);
+    border: 1px solid transparent;
+}
+
+header nav > a > .btn-nav:hover {
+    background-color: rgba(61, 191, 167, 0.14);
+    border-color: rgba(61, 191, 167, 0.30);
+    color: var(--gein-green-active);
+    transform: translateY(-1px);
+}
+
+header nav > a > .btn-nav.ativo {
+    background-color: rgba(61, 191, 167, 0.16);
+    border-color: rgba(61, 191, 167, 0.45);
+    color: var(--gein-green-active);
+}
+
+html[data-theme="dark"] header nav > a > .btn-nav {
+    background-color: transparent;
+    color: #cbd5e1;
+}
+
+html[data-theme="dark"] header nav > a > .btn-nav:hover {
+    background-color: rgba(61, 191, 167, 0.16);
+    border-color: rgba(61, 191, 167, 0.38);
+    color: #4fd1b9;
+}
+
+html[data-theme="dark"] header nav > a > .btn-nav.ativo {
+    background-color: rgba(61, 191, 167, 0.20);
+    border-color: #3DBFA7;
+    color: #4fd1b9;
+}

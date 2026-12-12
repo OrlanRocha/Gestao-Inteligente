@@ -110,28 +110,35 @@
                         </td>
                         <td>
                             <div class="gein-inline">
-                                <button
-                                    type="button"
-                                    class="gein-icon-btn edit btn-edit-produto"
-                                    title="Editar produto"
-                                    aria-label="Editar produto"
-                                    data-produto="<?= htmlspecialchars(json_encode([
-                                        'id' => (int) $item['id'],
-                                        'sku' => (string) $item['sku'],
-                                        'descricao' => (string) $item['descricao'],
-                                        'categoria' => (string) ($item['categoria'] ?? 'Geral'),
-                                        'quantidade' => (int) $item['quantidade'],
-                                        'estoque_minimo' => (int) $item['estoque_minimo'],
-                                        'custo_medio' => (string) $item['custo_medio'],
-                                        'preco_venda' => (string) $item['preco_venda'],
-                                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                >
-                                    <?= Icon::svg('pencil'); ?>
-                                </button>
-                                <form method="post" action="/estoque/<?= (int) $item['id']; ?>" data-confirm="Deseja remover este produto do estoque?" data-confirm-title="Remover produto?" data-confirm-btn="Remover">
-                                    <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-icon-btn delete" title="Excluir produto" aria-label="Excluir produto"><?= Icon::svg('trash'); ?></button>
-                                </form>
+                                <?php if (\App\Core\Auth::canEdit('estoque')): ?>
+                                    <button
+                                        type="button"
+                                        class="gein-icon-btn edit btn-edit-produto"
+                                        title="Editar produto"
+                                        aria-label="Editar produto"
+                                        data-produto="<?= htmlspecialchars(json_encode([
+                                            'id' => (int) $item['id'],
+                                            'sku' => (string) $item['sku'],
+                                            'descricao' => (string) $item['descricao'],
+                                            'categoria' => (string) ($item['categoria'] ?? 'Geral'),
+                                            'quantidade' => (int) $item['quantidade'],
+                                            'estoque_minimo' => (int) $item['estoque_minimo'],
+                                            'custo_medio' => (string) $item['custo_medio'],
+                                            'preco_venda' => (string) $item['preco_venda'],
+                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                    >
+                                        <?= Icon::svg('pencil'); ?>
+                                    </button>
+                                <?php endif; ?>
+                                <?php if (\App\Core\Auth::canDelete('estoque')): ?>
+                                    <form method="post" action="/estoque/<?= (int) $item['id']; ?>" data-confirm="Deseja remover este produto do estoque?" data-confirm-title="Remover produto?" data-confirm-btn="Remover">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="gein-icon-btn delete" title="Excluir produto" aria-label="Excluir produto"><?= Icon::svg('trash'); ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if (!\App\Core\Auth::canEdit('estoque') && !\App\Core\Auth::canDelete('estoque')): ?>
+                                    <span class="gein-muted">—</span>
+                                <?php endif; ?>
                             </div>
                         </td>
                     </tr>

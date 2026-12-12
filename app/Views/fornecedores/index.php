@@ -1,4 +1,5 @@
-<?php use App\Core\Icon; ?>
+<?php use App\Core\Auth; use App\Core\Icon; ?>
+<?php if (Auth::canEdit('fornecedores')): ?>
 <section class="gein-card">
     <h3>Cadastrar Novo Fornecedor</h3>
     <p class="gein-muted" style="margin-bottom:1rem;">Vincule fornecedores às entradas de estoque para manter histórico de compras e reposição.</p>
@@ -40,6 +41,7 @@
         </div>
     </form>
 </section>
+<?php endif; ?>
 
 <section class="gein-card">
     <div class="gein-inline" style="justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:0.75rem;">
@@ -92,30 +94,37 @@
                         </td>
                         <td>
                             <div class="gein-inline">
-                                <button
-                                    type="button"
-                                    class="gein-icon-btn edit btn-edit-fornecedor"
-                                    title="Editar fornecedor"
-                                    aria-label="Editar fornecedor"
-                                    data-fornecedor="<?= htmlspecialchars(json_encode([
-                                        'id' => (int) $f['id'],
-                                        'razao_social' => (string) $f['razao_social'],
-                                        'nome_fantasia' => (string) ($f['nome_fantasia'] ?? ''),
-                                        'cnpj' => (string) $f['cnpj'],
-                                        'categoria' => (string) ($f['categoria'] ?? 'Geral'),
-                                        'telefone' => (string) ($f['telefone'] ?? ''),
-                                        'email' => (string) ($f['email'] ?? ''),
-                                        'endereco' => (string) ($f['endereco'] ?? ''),
-                                        'observacoes' => (string) ($f['observacoes'] ?? ''),
-                                        'ativo' => (int) ($f['ativo'] ?? 1),
-                                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                >
-                                    <?= Icon::svg('pencil'); ?>
-                                </button>
-                                <form method="post" action="/fornecedores/<?= (int) $f['id']; ?>" data-confirm="Deseja excluir este fornecedor?" data-confirm-title="Excluir fornecedor?" data-confirm-btn="Excluir">
-                                    <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-icon-btn delete" title="Excluir fornecedor" aria-label="Excluir fornecedor"><?= Icon::svg('trash'); ?></button>
-                                </form>
+                                <?php if (Auth::canEdit('fornecedores')): ?>
+                                    <button
+                                        type="button"
+                                        class="gein-icon-btn edit btn-edit-fornecedor"
+                                        title="Editar fornecedor"
+                                        aria-label="Editar fornecedor"
+                                        data-fornecedor="<?= htmlspecialchars(json_encode([
+                                            'id' => (int) $f['id'],
+                                            'razao_social' => (string) $f['razao_social'],
+                                            'nome_fantasia' => (string) ($f['nome_fantasia'] ?? ''),
+                                            'cnpj' => (string) $f['cnpj'],
+                                            'categoria' => (string) ($f['categoria'] ?? 'Geral'),
+                                            'telefone' => (string) ($f['telefone'] ?? ''),
+                                            'email' => (string) ($f['email'] ?? ''),
+                                            'endereco' => (string) ($f['endereco'] ?? ''),
+                                            'observacoes' => (string) ($f['observacoes'] ?? ''),
+                                            'ativo' => (int) ($f['ativo'] ?? 1),
+                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                    >
+                                        <?= Icon::svg('pencil'); ?>
+                                    </button>
+                                <?php endif; ?>
+                                <?php if (Auth::canDelete('fornecedores')): ?>
+                                    <form method="post" action="/fornecedores/<?= (int) $f['id']; ?>" data-confirm="Deseja excluir este fornecedor?" data-confirm-title="Excluir fornecedor?" data-confirm-btn="Excluir">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="gein-icon-btn delete" title="Excluir fornecedor" aria-label="Excluir fornecedor"><?= Icon::svg('trash'); ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if (!Auth::canEdit('fornecedores') && !Auth::canDelete('fornecedores')): ?>
+                                    <span class="gein-muted">—</span>
+                                <?php endif; ?>
                             </div>
                         </td>
                     </tr>

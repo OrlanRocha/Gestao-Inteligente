@@ -79,7 +79,7 @@ final class Auth
         return (int) ($perfil['nivel'] ?? 10);
     }
 
-    public static function can(string $permission): bool
+    public static function can(string $permission, string $action = 'ver'): bool
     {
         if (!self::check()) {
             return false;
@@ -93,7 +93,31 @@ final class Auth
             return false;
         }
 
+        $matriz = $perfil['permissoes_matriz'] ?? null;
+        if (is_array($matriz) && isset($matriz[$permission])) {
+            $entry = $matriz[$permission];
+            if (!empty($entry['desabilitado'])) {
+                return false;
+            }
+            return !empty($entry[$action]);
+        }
+
         return in_array($permission, $perfil['permissoes_lista'] ?? [], true);
+    }
+
+    public static function canView(string $permission): bool
+    {
+        return self::can($permission, 'ver');
+    }
+
+    public static function canEdit(string $permission): bool
+    {
+        return self::can($permission, 'editar');
+    }
+
+    public static function canDelete(string $permission): bool
+    {
+        return self::can($permission, 'excluir');
     }
 
     /** @param array<int, string> $roles */

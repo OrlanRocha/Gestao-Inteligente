@@ -74,26 +74,33 @@
                         <td><small><?= htmlspecialchars($cliente['endereco'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></small></td>
                         <td>
                             <div class="gein-inline">
-                                <button
-                                    type="button"
-                                    class="gein-icon-btn edit btn-edit-cliente"
-                                    title="Editar cliente"
-                                    aria-label="Editar cliente"
-                                    data-cliente="<?= htmlspecialchars(json_encode([
-                                        'id' => (int) $cliente['id'],
-                                        'razao_social' => (string) $cliente['razao_social'],
-                                        'documento' => (string) $cliente['documento'],
-                                        'email' => (string) ($cliente['email'] ?? ''),
-                                        'telefone' => (string) ($cliente['telefone'] ?? ''),
-                                        'endereco' => (string) ($cliente['endereco'] ?? ''),
-                                    ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                >
-                                    <?= Icon::svg('pencil'); ?>
-                                </button>
-                                <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" data-confirm="Deseja excluir este cliente permanentemente?" data-confirm-title="Excluir cliente?" data-confirm-btn="Excluir">
-                                    <input type="hidden" name="_method" value="DELETE">
-                                    <button type="submit" class="gein-icon-btn delete" title="Excluir cliente" aria-label="Excluir cliente"><?= Icon::svg('trash'); ?></button>
-                                </form>
+                                <?php if (\App\Core\Auth::canEdit('clientes')): ?>
+                                    <button
+                                        type="button"
+                                        class="gein-icon-btn edit btn-edit-cliente"
+                                        title="Editar cliente"
+                                        aria-label="Editar cliente"
+                                        data-cliente="<?= htmlspecialchars(json_encode([
+                                            'id' => (int) $cliente['id'],
+                                            'razao_social' => (string) $cliente['razao_social'],
+                                            'documento' => (string) $cliente['documento'],
+                                            'email' => (string) ($cliente['email'] ?? ''),
+                                            'telefone' => (string) ($cliente['telefone'] ?? ''),
+                                            'endereco' => (string) ($cliente['endereco'] ?? ''),
+                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                    >
+                                        <?= Icon::svg('pencil'); ?>
+                                    </button>
+                                <?php endif; ?>
+                                <?php if (\App\Core\Auth::canDelete('clientes')): ?>
+                                    <form method="post" action="/clientes/<?= (int) $cliente['id']; ?>" data-confirm="Deseja excluir este cliente permanentemente?" data-confirm-title="Excluir cliente?" data-confirm-btn="Excluir">
+                                        <input type="hidden" name="_method" value="DELETE">
+                                        <button type="submit" class="gein-icon-btn delete" title="Excluir cliente" aria-label="Excluir cliente"><?= Icon::svg('trash'); ?></button>
+                                    </form>
+                                <?php endif; ?>
+                                <?php if (!\App\Core\Auth::canEdit('clientes') && !\App\Core\Auth::canDelete('clientes')): ?>
+                                    <span class="gein-muted">—</span>
+                                <?php endif; ?>
                             </div>
                         </td>
                     </tr>

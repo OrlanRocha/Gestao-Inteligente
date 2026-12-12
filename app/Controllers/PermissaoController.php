@@ -43,7 +43,7 @@ class PermissaoController extends Controller
 
         $input = $this->input();
         $permissoes = isset($input['permissoes']) && is_array($input['permissoes'])
-            ? array_map('strval', $input['permissoes'])
+            ? $input['permissoes']
             : [];
         $atribuivel = !empty($input['atribuivel_lojista']);
 

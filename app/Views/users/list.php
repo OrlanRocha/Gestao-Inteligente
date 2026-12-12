@@ -123,23 +123,25 @@ $perfisLista = $perfisAtribuiveis ?? [];
                         <td>
                             <?php if ($podeGerenciar): ?>
                                 <div class="gein-inline">
-                                    <button
-                                        type="button"
-                                        class="gein-icon-btn edit btn-edit-user"
-                                        title="Editar usuário"
-                                        aria-label="Editar usuário"
-                                        data-user="<?= htmlspecialchars(json_encode([
-                                            'id' => $uId,
-                                            'nome' => (string) $user['nome'],
-                                            'email' => (string) $user['email'],
-                                            'cpf' => (string) ($user['cpf'] ?? ''),
-                                            'perfil' => $uPerfil,
-                                            'ativo' => !empty($user['ativo']) ? 1 : 0,
-                                        ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                    >
-                                        <?= Icon::svg('pencil'); ?>
-                                    </button>
-                                    <?php if ($uId !== (int) ($authUser['id'] ?? 0)): ?>
+                                    <?php if (\App\Core\Auth::canEdit('usuarios')): ?>
+                                        <button
+                                            type="button"
+                                            class="gein-icon-btn edit btn-edit-user"
+                                            title="Editar usuário"
+                                            aria-label="Editar usuário"
+                                            data-user="<?= htmlspecialchars(json_encode([
+                                                'id' => $uId,
+                                                'nome' => (string) $user['nome'],
+                                                'email' => (string) $user['email'],
+                                                'cpf' => (string) ($user['cpf'] ?? ''),
+                                                'perfil' => $uPerfil,
+                                                'ativo' => !empty($user['ativo']) ? 1 : 0,
+                                            ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                        >
+                                            <?= Icon::svg('pencil'); ?>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if ($uId !== (int) ($authUser['id'] ?? 0) && \App\Core\Auth::canDelete('usuarios')): ?>
                                         <form method="post" action="/usuarios/<?= $uId; ?>" data-confirm="Deseja remover esta licença de acesso permanentemente?" data-confirm-title="Excluir usuário?" data-confirm-btn="Excluir">
                                             <input type="hidden" name="_method" value="DELETE">
                                             <button type="submit" class="gein-icon-btn delete" title="Excluir usuário" aria-label="Excluir usuário"><?= Icon::svg('trash'); ?></button>

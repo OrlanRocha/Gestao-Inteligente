@@ -1,7 +1,33 @@
+<?php use App\Core\Icon; ?>
+<style>
+.perm-matrix-table th.perm-col,
+.perm-matrix-table td.perm-col {
+    text-align: center;
+    width: 112px;
+    white-space: nowrap;
+}
+.perm-matrix-table tr.perm-row-disabled {
+    opacity: 0.56;
+    background: rgba(239, 68, 68, 0.04);
+}
+.perm-matrix-table tr.perm-row-disabled td:first-child strong {
+    text-decoration: line-through;
+}
+.gein-switch.danger input:checked + .gein-switch-slider {
+    background: #ef4444;
+}
+.perm-quick-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.85rem;
+}
+</style>
+
 <section class="gein-card">
-    <h2>Perfis, Hierarquia e Permissões Pré-Configuradas</h2>
+    <h2>Perfis, Hierarquia e Permissões Granulares</h2>
     <p class="gein-muted" style="margin:0;">
-        Área exclusiva do <strong>Super Admin</strong>. Configure quais telas cada perfil pode acessar e quais perfis o <strong>Lojista</strong> pode atribuir aos seus funcionários.
+        Área exclusiva do <strong>Super Admin</strong>. Para cada módulo/tela, defina individualmente se fica <strong>Visível</strong>, se permite <strong>Edição</strong> (criar/alterar), se permite <strong>Exclusão</strong>, ou se o módulo fica totalmente <strong>Desabilitado</strong> para o perfil.
     </p>
 </section>
 
@@ -10,7 +36,7 @@
         $codigo = (string) $perfil['codigo'];
         $isSuper = $codigo === 'admin';
         $isLojista = $codigo === 'dono';
-        $permsAtivas = $perfil['permissoes_lista'] ?? [];
+        $matriz = $perfil['permissoes_matriz'] ?? [];
     ?>
     <section class="gein-card" style="border-left: 4px solid <?= $isSuper ? '#7c3aed' : ($isLojista ? '#3DBFA7' : '#3b82f6'); ?>;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.85rem;">
@@ -31,28 +57,71 @@
 
         <?php if ($isSuper): ?>
             <div class="gein-hint">
-                O <strong>Super Admin</strong> controla todas as telas da plataforma e dos comércios automaticamente (hierarquia máxima: nível 100).
+                O <strong>Super Admin</strong> controla todas as telas da plataforma e dos comércios com permissão total de visualização, edição e exclusão (hierarquia máxima: nível 100).
             </div>
         <?php else: ?>
-            <form method="post" action="/perfis/<?= urlencode($codigo); ?>" class="gein-form">
-                <div class="cfg-toggle-grid">
-                    <?php foreach (($catalogo ?? []) as $permKey => $meta): ?>
-                        <?php if ($meta['grupo'] === 'Super Admin') continue; ?>
-                        <label class="cfg-toggle-item" style="margin:0; padding:0.55rem 0.75rem;">
-                            <div>
-                                <strong style="display:block; font-size:0.84rem;"><?= htmlspecialchars((string) $meta['label'], ENT_QUOTES, 'UTF-8'); ?></strong>
-                                <small class="gein-muted" style="font-size:0.74rem;"><?= htmlspecialchars((string) $meta['grupo'], ENT_QUOTES, 'UTF-8'); ?></small>
-                            </div>
-                            <span class="gein-switch">
-                                <input type="checkbox" name="permissoes[]" value="<?= htmlspecialchars($permKey, ENT_QUOTES, 'UTF-8'); ?>" <?= in_array($permKey, $permsAtivas, true) ? 'checked' : ''; ?>>
-                                <span class="gein-switch-slider"></span>
-                            </span>
-                        </label>
-                    <?php endforeach; ?>
+            <form method="post" action="/perfis/<?= urlencode($codigo); ?>" class="gein-form perm-profile-form">
+                <div class="perm-quick-bar">
+                    <button type="button" class="gein-btn sm secondary perm-bulk-btn" data-bulk="all">Habilitar tudo</button>
+                    <button type="button" class="gein-btn sm secondary perm-bulk-btn" data-bulk="view">Somente visível</button>
+                    <button type="button" class="gein-btn sm secondary perm-bulk-btn" data-bulk="disable">Desabilitar tudo</button>
+                </div>
+
+                <div class="gein-table-wrap">
+                    <table class="gein-table perm-matrix-table">
+                        <thead>
+                            <tr>
+                                <th>Módulo / Tela</th>
+                                <th class="perm-col">Visível</th>
+                                <th class="perm-col">Edição</th>
+                                <th class="perm-col">Exclusão</th>
+                                <th class="perm-col">Desabilitar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        <?php foreach (($catalogo ?? []) as $permKey => $meta): ?>
+                            <?php if ($meta['grupo'] === 'Super Admin') continue; ?>
+                            <?php
+                                $flags = $matriz[$permKey] ?? ['ver' => false, 'editar' => false, 'excluir' => false, 'desabilitado' => true];
+                                $isDisabled = !empty($flags['desabilitado']) || empty($flags['ver']);
+                            ?>
+                            <tr class="perm-row <?= $isDisabled ? 'perm-row-disabled' : ''; ?>">
+                                <td>
+                                    <strong><?= htmlspecialchars((string) $meta['label'], ENT_QUOTES, 'UTF-8'); ?></strong><br>
+                                    <small class="gein-muted"><?= htmlspecialchars((string) $meta['grupo'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                </td>
+                                <td class="perm-col">
+                                    <label class="gein-switch" title="Visível no menu e acesso à tela">
+                                        <input type="checkbox" class="perm-chk-ver" name="permissoes[<?= htmlspecialchars($permKey, ENT_QUOTES, 'UTF-8'); ?>][ver]" value="1" <?= !empty($flags['ver']) && !$isDisabled ? 'checked' : ''; ?>>
+                                        <span class="gein-switch-slider"></span>
+                                    </label>
+                                </td>
+                                <td class="perm-col">
+                                    <label class="gein-switch" title="Permite criar e editar registros">
+                                        <input type="checkbox" class="perm-chk-editar" name="permissoes[<?= htmlspecialchars($permKey, ENT_QUOTES, 'UTF-8'); ?>][editar]" value="1" <?= !empty($flags['editar']) && !$isDisabled ? 'checked' : ''; ?>>
+                                        <span class="gein-switch-slider"></span>
+                                    </label>
+                                </td>
+                                <td class="perm-col">
+                                    <label class="gein-switch" title="Permite excluir registros">
+                                        <input type="checkbox" class="perm-chk-excluir" name="permissoes[<?= htmlspecialchars($permKey, ENT_QUOTES, 'UTF-8'); ?>][excluir]" value="1" <?= !empty($flags['excluir']) && !$isDisabled ? 'checked' : ''; ?>>
+                                        <span class="gein-switch-slider"></span>
+                                    </label>
+                                </td>
+                                <td class="perm-col">
+                                    <label class="gein-switch danger" title="Desabilita totalmente este módulo para o perfil">
+                                        <input type="checkbox" class="perm-chk-disable" name="permissoes[<?= htmlspecialchars($permKey, ENT_QUOTES, 'UTF-8'); ?>][desabilitado]" value="1" <?= $isDisabled ? 'checked' : ''; ?>>
+                                        <span class="gein-switch-slider"></span>
+                                    </label>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
                 </div>
 
                 <?php if (!$isLojista): ?>
-                    <label class="cfg-toggle-item" style="max-width:420px; margin:0.25rem 0 0 0;">
+                    <label class="cfg-toggle-item" style="max-width:460px; margin:0.5rem 0 0 0;">
                         <div>
                             <strong style="display:block; font-size:0.85rem;">Permitir que o Lojista atribua este perfil</strong>
                             <small class="gein-muted" style="font-size:0.76rem;">Disponibiliza este perfil na tela de Equipe/Licenças do Lojista</small>
@@ -64,10 +133,91 @@
                     </label>
                 <?php endif; ?>
 
-                <div>
-                    <button type="submit" class="gein-btn sm">Salvar Permissões de <?= htmlspecialchars((string) $perfil['nome'], ENT_QUOTES, 'UTF-8'); ?></button>
+                <div style="margin-top:0.5rem;">
+                    <button type="submit" class="gein-btn sm"><?= Icon::svg('check-square'); ?> Salvar Permissões de <?= htmlspecialchars((string) $perfil['nome'], ENT_QUOTES, 'UTF-8'); ?></button>
                 </div>
             </form>
         <?php endif; ?>
     </section>
 <?php endforeach; ?>
+
+<script>
+(() => {
+    document.querySelectorAll('.perm-profile-form').forEach((form) => {
+        const rows = Array.from(form.querySelectorAll('.perm-row'));
+
+        const syncRowStyle = (row) => {
+            const dis = row.querySelector('.perm-chk-disable');
+            row.classList.toggle('perm-row-disabled', Boolean(dis && dis.checked));
+        };
+
+        rows.forEach((row) => {
+            const chkVer = row.querySelector('.perm-chk-ver');
+            const chkEdit = row.querySelector('.perm-chk-editar');
+            const chkDel = row.querySelector('.perm-chk-excluir');
+            const chkDis = row.querySelector('.perm-chk-disable');
+
+            chkDis?.addEventListener('change', () => {
+                if (chkDis.checked) {
+                    if (chkVer) chkVer.checked = false;
+                    if (chkEdit) chkEdit.checked = false;
+                    if (chkDel) chkDel.checked = false;
+                } else {
+                    if (chkVer) chkVer.checked = true;
+                }
+                syncRowStyle(row);
+            });
+
+            chkVer?.addEventListener('change', () => {
+                if (chkVer.checked) {
+                    if (chkDis) chkDis.checked = false;
+                } else {
+                    if (chkEdit) chkEdit.checked = false;
+                    if (chkDel) chkDel.checked = false;
+                    if (chkDis) chkDis.checked = true;
+                }
+                syncRowStyle(row);
+            });
+
+            [chkEdit, chkDel].forEach((chk) => {
+                chk?.addEventListener('change', () => {
+                    if (chk.checked) {
+                        if (chkVer) chkVer.checked = true;
+                        if (chkDis) chkDis.checked = false;
+                    }
+                    syncRowStyle(row);
+                });
+            });
+        });
+
+        form.querySelectorAll('.perm-bulk-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const mode = btn.dataset.bulk;
+                rows.forEach((row) => {
+                    const chkVer = row.querySelector('.perm-chk-ver');
+                    const chkEdit = row.querySelector('.perm-chk-editar');
+                    const chkDel = row.querySelector('.perm-chk-excluir');
+                    const chkDis = row.querySelector('.perm-chk-disable');
+                    if (mode === 'all') {
+                        chkVer.checked = true;
+                        chkEdit.checked = true;
+                        chkDel.checked = true;
+                        chkDis.checked = false;
+                    } else if (mode === 'view') {
+                        chkVer.checked = true;
+                        chkEdit.checked = false;
+                        chkDel.checked = false;
+                        chkDis.checked = false;
+                    } else if (mode === 'disable') {
+                        chkVer.checked = false;
+                        chkEdit.checked = false;
+                        chkDel.checked = false;
+                        chkDis.checked = true;
+                    }
+                    syncRowStyle(row);
+                });
+            });
+        });
+    });
+})();
+</script>

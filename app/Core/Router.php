@@ -57,9 +57,16 @@ class Router
                     return;
                 }
 
-                if ($route['permission'] !== null && !Auth::can($route['permission'])) {
-                    $this->handleForbidden();
-                    return;
+                if ($route['permission'] !== null) {
+                    $requiredAction = match ($method) {
+                        'DELETE' => 'excluir',
+                        'POST', 'PUT', 'PATCH' => 'editar',
+                        default => 'ver',
+                    };
+                    if (!Auth::can($route['permission'], $requiredAction)) {
+                        $this->handleForbidden($requiredAction);
+                        return;
+                    }
                 }
 
                 $params = array_filter(
@@ -142,18 +149,24 @@ class Router
         header('Location: /login', true, 302);
     }
 
-    private function handleForbidden(): void
+    private function handleForbidden(string $action = 'ver'): void
     {
+        $msg = match ($action) {
+            'editar' => 'Seu perfil não possui permissão de edição neste módulo.',
+            'excluir' => 'Seu perfil não possui permissão de exclusão neste módulo.',
+            default => 'Você não tem permissão para acessar esta área.',
+        };
+
         $accept = strtolower($_SERVER['HTTP_ACCEPT'] ?? '');
         $requestedWith = strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '');
         if (str_contains($accept, 'application/json') || $requestedWith === 'xmlhttprequest') {
             http_response_code(403);
             header('Content-Type: application/json; charset=utf-8');
-            echo json_encode(['erro' => 'Acesso restrito ao seu perfil de usuário.'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['erro' => $msg], JSON_UNESCAPED_UNICODE);
             return;
         }
 
-        Session::flash('warning', 'Você não tem permissão para acessar esta área.');
+        Session::flash('warning', $msg);
         header('Location: /dashboard', true, 302);
     }
 

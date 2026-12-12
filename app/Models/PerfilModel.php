@@ -41,6 +41,80 @@ class PerfilModel extends Model
         self::$cache = null;
     }
 
+    /**
+     * Normaliza permissões tanto do formato legado (lista de strings)
+     * quanto do formato granular (mapa com ver, editar, excluir, desabilitado).
+     *
+     * @return array<string, array{ver: bool, editar: bool, excluir: bool, desabilitado: bool}>
+     */
+    public static function normalizarMatriz(mixed $raw, bool $isSuperAdmin = false): array
+    {
+        $matriz = [];
+        $chaves = array_keys(self::CATALOGO_PERMISSOES);
+
+        if ($isSuperAdmin) {
+            foreach ($chaves as $k) {
+                $matriz[$k] = ['ver' => true, 'editar' => true, 'excluir' => true, 'desabilitado' => false];
+            }
+            return $matriz;
+        }
+
+        $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
+        if (!is_array($decoded)) {
+            $decoded = [];
+        }
+
+        // Formato legado: ["dashboard", "pos", ...]
+        if (array_is_list($decoded)) {
+            $ativos = array_flip(array_map('strval', $decoded));
+            foreach ($chaves as $k) {
+                $tem = isset($ativos[$k]);
+                $matriz[$k] = [
+                    'ver' => $tem,
+                    'editar' => $tem,
+                    'excluir' => $tem,
+                    'desabilitado' => !$tem,
+                ];
+            }
+            return $matriz;
+        }
+
+        // Formato granular: {"pos": {"ver": true, "editar": true, "excluir": false, "desabilitado": false}}
+        foreach ($chaves as $k) {
+            $item = is_array($decoded[$k] ?? null) ? $decoded[$k] : [];
+            $desabilitado = !empty($item['desabilitado']);
+            if ($desabilitado) {
+                $matriz[$k] = ['ver' => false, 'editar' => false, 'excluir' => false, 'desabilitado' => true];
+                continue;
+            }
+
+            $editar = !empty($item['editar']);
+            $excluir = !empty($item['excluir']);
+            $ver = !empty($item['ver']) || $editar || $excluir;
+
+            $matriz[$k] = [
+                'ver' => $ver,
+                'editar' => $editar,
+                'excluir' => $excluir,
+                'desabilitado' => !$ver,
+            ];
+        }
+
+        return $matriz;
+    }
+
+    /** @param array<string, array{ver: bool, editar: bool, excluir: bool, desabilitado: bool}> $matriz */
+    public static function extrairVisiveis(array $matriz): array
+    {
+        $lista = [];
+        foreach ($matriz as $modulo => $flags) {
+            if (!empty($flags['ver']) && empty($flags['desabilitado'])) {
+                $lista[] = $modulo;
+            }
+        }
+        return $lista;
+    }
+
     public static function getByCodigoCached(string $codigo): ?array
     {
         if (self::$cache === null) {
@@ -50,9 +124,11 @@ class PerfilModel extends Model
                     ->query('SELECT codigo, nome, descricao, nivel, atribuivel_lojista, permissoes FROM perfis_permissoes ORDER BY nivel DESC')
                     ->fetchAll(PDO::FETCH_ASSOC) ?: [];
                 foreach ($rows as $row) {
-                    $perms = json_decode((string) ($row['permissoes'] ?? '[]'), true);
-                    $row['permissoes_lista'] = is_array($perms) ? $perms : [];
-                    self::$cache[(string) $row['codigo']] = $row;
+                    $cod = (string) $row['codigo'];
+                    $matriz = self::normalizarMatriz($row['permissoes'] ?? '[]', $cod === 'admin');
+                    $row['permissoes_matriz'] = $matriz;
+                    $row['permissoes_lista'] = self::extrairVisiveis($matriz);
+                    self::$cache[$cod] = $row;
                 }
             } catch (PDOException) {
                 return null;
@@ -71,8 +147,10 @@ class PerfilModel extends Model
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         foreach ($rows as &$row) {
-            $perms = json_decode((string) ($row['permissoes'] ?? '[]'), true);
-            $row['permissoes_lista'] = is_array($perms) ? $perms : [];
+            $cod = (string) $row['codigo'];
+            $matriz = self::normalizarMatriz($row['permissoes'] ?? '[]', $cod === 'admin');
+            $row['permissoes_matriz'] = $matriz;
+            $row['permissoes_lista'] = self::extrairVisiveis($matriz);
         }
         unset($row);
 
@@ -89,8 +167,9 @@ class PerfilModel extends Model
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
         foreach ($rows as &$row) {
-            $perms = json_decode((string) ($row['permissoes'] ?? '[]'), true);
-            $row['permissoes_lista'] = is_array($perms) ? $perms : [];
+            $matriz = self::normalizarMatriz($row['permissoes'] ?? '[]', false);
+            $row['permissoes_matriz'] = $matriz;
+            $row['permissoes_lista'] = self::extrairVisiveis($matriz);
         }
         unset($row);
 
@@ -102,16 +181,19 @@ class PerfilModel extends Model
         return $this->db->query('SELECT codigo FROM perfis_permissoes')->fetchAll(PDO::FETCH_COLUMN) ?: [];
     }
 
-    public function atualizarPermissoes(string $codigo, array $permissoes, bool $atribuivelLojista): void
+    public function atualizarPermissoes(string $codigo, array $permissoesInput, bool $atribuivelLojista): void
     {
         if ($codigo === 'admin') {
             throw new DomainException('O perfil Super Admin sempre possui controle total e não pode ter permissões restringidas.');
         }
 
-        $validas = array_values(array_intersect(array_keys(self::CATALOGO_PERMISSOES), $permissoes));
-        // Garante que telas exclusivas de Super Admin nunca sejam atribuídas fora do admin
+        $matriz = self::normalizarMatriz($permissoesInput, false);
+
+        // Garante que telas exclusivas de Super Admin nunca sejam habilitadas fora do admin
         $exclusivasSuperAdmin = ['assinaturas', 'configuracoes', 'perfis'];
-        $validas = array_values(array_diff($validas, $exclusivasSuperAdmin));
+        foreach ($exclusivasSuperAdmin as $exc) {
+            $matriz[$exc] = ['ver' => false, 'editar' => false, 'excluir' => false, 'desabilitado' => true];
+        }
 
         $stmt = $this->db->prepare(
             'UPDATE perfis_permissoes
@@ -120,8 +202,8 @@ class PerfilModel extends Model
                  updated_at = NOW()
              WHERE codigo = :codigo'
         );
-        $stmt->bindValue(':permissoes', json_encode($validas, JSON_UNESCAPED_UNICODE));
-        $stmt->bindValue(':atribuivel_lojista', ($codigo === 'dono' ? 0 : ($atribuivelLojista ? 1 : 0)), PDO::PARAM_INT);
+        $stmt->bindValue(':permissoes', json_encode($matriz, JSON_UNESCAPED_UNICODE));
+        $stmt->bindValue(':atribuivel_lojista', $codigo === 'dono' ? 0 : ($atribuivelLojista ? 1 : 0), PDO::PARAM_INT);
         $stmt->bindValue(':codigo', $codigo);
         $stmt->execute();
 

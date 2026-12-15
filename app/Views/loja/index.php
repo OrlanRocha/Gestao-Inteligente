@@ -570,14 +570,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         }
         .wiz-progress-fill {
             height: 100%;
-            width: 25%;
+            width: 20%;
             background: linear-gradient(90deg, var(--loja-secondary), var(--loja-primary));
             transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
         }
         .wiz-steps {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0.35rem;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.3rem;
             padding: 0.7rem 1.15rem;
             background: rgba(148, 163, 184, 0.06);
             border-bottom: 1px solid var(--gein-border);
@@ -942,7 +942,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <div class="wiz-head">
                 <div>
                     <strong id="wiz-title" style="font-size:1.06rem; display:block;">Finalizar Pedido</strong>
-                    <small class="gein-muted" id="wiz-step-caption" style="font-size:0.76rem;">Etapa 1 de 4 • Identificação rápida</small>
+                    <small class="gein-muted" id="wiz-step-caption" style="font-size:0.76rem;">Etapa 1 de 5 • Identificação rápida</small>
                 </div>
                 <button type="button" class="wiz-close-btn" id="wiz-close" aria-label="Fechar">✕</button>
             </div>
@@ -954,8 +954,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <div class="wiz-steps">
                 <div class="wiz-step-pill active" data-step-ind="1"><span class="wiz-step-num">1</span><span>WhatsApp</span></div>
                 <div class="wiz-step-pill" data-step-ind="2"><span class="wiz-step-num">2</span><span>Código</span></div>
-                <div class="wiz-step-pill" data-step-ind="3"><span class="wiz-step-num">3</span><span>Entrega</span></div>
-                <div class="wiz-step-pill" data-step-ind="4"><span class="wiz-step-num">4</span><span>Pagar</span></div>
+                <div class="wiz-step-pill" data-step-ind="3"><span class="wiz-step-num">3</span><span>Dados</span></div>
+                <div class="wiz-step-pill" data-step-ind="4"><span class="wiz-step-num">4</span><span>Endereço</span></div>
+                <div class="wiz-step-pill" data-step-ind="5"><span class="wiz-step-num">5</span><span>Pagar</span></div>
             </div>
 
             <form method="post" action="/loja/pedido" id="loja-checkout-form" class="wiz-body">
@@ -1000,10 +1001,32 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     </div>
                 </div>
 
+                <!-- Etapa 3: Dados do Cliente -->
                 <div class="wiz-pane" data-step-pane="3">
                     <div>
-                        <h3 style="margin:0 0 0.25rem;">Seus Dados &amp; Entrega</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.82rem;" id="wiz-client-badge">Confirme seus dados e o endereço.</p>
+                        <div class="wiz-hero-ico"><?= Icon::svg('user'); ?></div>
+                        <h3 style="margin:0 0 0.25rem; font-size:1.15rem;">Seus Dados</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.83rem;" id="wiz-client-badge">Confirme seu nome e e-mail para continuar.</p>
+                    </div>
+                    <div class="wiz-field">
+                        <label for="wiz-nome">Seu Nome Completo *</label>
+                        <input id="wiz-nome" type="text" name="cliente_nome" required placeholder="Ex: Maria Souza">
+                    </div>
+                    <div class="wiz-field">
+                        <label for="wiz-email">E-mail (opcional)</label>
+                        <input id="wiz-email" type="email" name="cliente_email" placeholder="cliente@email.com">
+                    </div>
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
+                        <button type="button" class="gein-btn secondary" data-go-step="1">← Voltar</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step3">Endereço →</button>
+                    </div>
+                </div>
+
+                <!-- Etapa 4: Endereço & Entrega -->
+                <div class="wiz-pane" data-step-pane="4">
+                    <div>
+                        <h3 style="margin:0 0 0.25rem;">Endereço &amp; Entrega</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.82rem;">Escolha Delivery ou Retirada no Balcão.</p>
                     </div>
                     <div class="wiz-radio-grid">
                         <div class="wiz-radio-card selected" data-entrega-opt="delivery">
@@ -1016,14 +1039,6 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                                 <small class="gein-muted">Sem taxa de frete</small>
                             </div>
                         <?php endif; ?>
-                    </div>
-                    <div class="wiz-field">
-                        <label for="wiz-nome">Seu Nome Completo *</label>
-                        <input id="wiz-nome" type="text" name="cliente_nome" required placeholder="Ex: Maria Souza">
-                    </div>
-                    <div class="wiz-field">
-                        <label for="wiz-email">E-mail (opcional)</label>
-                        <input id="wiz-email" type="email" name="cliente_email" placeholder="cliente@email.com">
                     </div>
                     <div id="wiz-delivery-fields" style="display:flex; flex-direction:column; gap:0.65rem;">
                         <!-- Seletor de modo de endereço: Manual / Por CEP / Por GPS -->
@@ -1109,12 +1124,13 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         </div>
                     </div>
                     <div class="gein-inline" style="justify-content:space-between; margin-top:0.2rem;">
-                        <button type="button" class="gein-btn secondary" data-go-step="1">← Voltar</button>
-                        <button type="button" class="gein-btn" id="wiz-btn-step3">Pagamento →</button>
+                        <button type="button" class="gein-btn secondary" data-go-step="3">← Dados</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step4">Pagamento →</button>
                     </div>
                 </div>
 
-                <div class="wiz-pane" data-step-pane="4">
+                <!-- Etapa 5: Pagamento & Observações -->
+                <div class="wiz-pane" data-step-pane="5">
                     <div>
                         <h3 style="margin:0 0 0.25rem;">Forma de Pagamento</h3>
                         <p class="gein-muted" style="margin:0; font-size:0.82rem;">Escolha como prefere pagar.</p>
@@ -1157,7 +1173,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         <div class="loja-tot-row grand"><span>Total a Pagar</span><span id="wiz-sum-total">R$ 0,00</span></div>
                     </div>
                     <div class="gein-inline" style="justify-content:space-between; margin-top:0.2rem;">
-                        <button type="button" class="gein-btn secondary" data-go-step="3">← Voltar</button>
+                        <button type="button" class="gein-btn secondary" data-go-step="4">← Endereço</button>
                         <button type="submit" class="gein-btn" id="wiz-btn-finalizar"><?= Icon::svg('check-square'); ?> Confirmar Pedido</button>
                     </div>
                 </div>
@@ -1425,10 +1441,11 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         let currentStep = 1;
 
         const CAPTIONS = {
-            1: 'Etapa 1 de 4 • Identificação rápida',
-            2: 'Etapa 2 de 4 • Validação por WhatsApp',
-            3: 'Etapa 3 de 4 • Dados e cálculo de frete',
-            4: 'Etapa 4 de 4 • Pagamento e confirmação'
+            1: 'Etapa 1 de 5 • Identificação rápida',
+            2: 'Etapa 2 de 5 • Validação por WhatsApp',
+            3: 'Etapa 3 de 5 • Dados do cliente',
+            4: 'Etapa 4 de 5 • Endereço e cálculo de frete',
+            5: 'Etapa 5 de 5 • Pagamento e observações'
         };
 
         const showMsg = (text, type = 'ok') => {
@@ -1502,12 +1519,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 const numEl = ind.querySelector('.wiz-step-num');
                 if (numEl) numEl.textContent = n < step ? '✓' : String(n);
             });
-            if (progressFill) progressFill.style.width = `${step * 25}%`;
+            if (progressFill) progressFill.style.width = `${step * 20}%`;
             if (stepCaption) stepCaption.textContent = CAPTIONS[step] || '';
             if (step === 2) {
                 otpDigits.forEach((d) => { d.value = ''; });
                 syncOtp();
                 setTimeout(() => otpDigits[0]?.focus(), 100);
+            } else if (step === 3) {
+                setTimeout(() => document.getElementById('wiz-nome')?.focus(), 100);
             }
             renderCart();
         };
@@ -1833,14 +1852,22 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 { enableHighAccuracy: true, timeout: 8000 }
             );
         });
-        document.getElementById('wiz-btn-step3')?.addEventListener('click', async () => {
+        document.getElementById('wiz-btn-step3')?.addEventListener('click', () => {
             const nome = (document.getElementById('wiz-nome')?.value || '').trim();
-            if (!nome) { showMsg('Informe seu nome completo.', 'err'); return; }
+            if (!nome) {
+                showMsg('Informe seu nome completo para continuar.', 'err');
+                document.getElementById('wiz-nome')?.focus();
+                return;
+            }
+            goStep(4);
+        });
+
+        document.getElementById('wiz-btn-step4')?.addEventListener('click', async () => {
             if (modInput.value === 'delivery') {
                 const ok = await calcularFrete();
                 if (!ok || freteBloqueadoForaArea) return;
             }
-            goStep(4);
+            goStep(5);
         });
 
         const pagModInput = document.getElementById('wiz-pag-mod');

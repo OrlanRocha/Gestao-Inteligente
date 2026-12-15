@@ -15,6 +15,7 @@ return static function (Router $router): void {
     $router->add('POST', '/loja/endereco-por-gps', 'LojaController@enderecoPorGps');
     $router->add('POST', '/loja/calcular-frete', 'LojaController@calcularFrete');
     $router->add('POST', '/loja/pedido', 'LojaController@pedir');
+    $router->add('POST', '/loja/meus-pedidos', 'LojaController@meusPedidos');
     $router->add('GET', '/loja/pedido/{codigo}', 'LojaController@acompanhar');
     $router->add('GET', '/loja/pedido/{codigo}/status', 'LojaController@statusPedido');
     $router->add('POST', '/contato', 'MensagemController@enviarContato');

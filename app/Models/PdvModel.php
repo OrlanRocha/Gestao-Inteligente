@@ -141,6 +141,37 @@ class PdvModel extends Model
         return $this->findWithItems((int) $row['id']);
     }
 
+    /** Busca pedidos recentes por número do pedido ou telefone do cliente (para acompanhamento público na /loja) */
+    public function buscarPedidosPublicos(string $termo): array
+    {
+        $raw = trim($termo);
+        if ($raw === '') {
+            return [];
+        }
+
+        $digits = preg_replace('/\D+/', '', $raw) ?: '';
+        try {
+            $sql = 'SELECT id, numero_pedido, cliente_nome, tipo, total, status, kds_status, delivery_status, created_at, updated_at
+                    FROM pedidoloja
+                    WHERE UPPER(numero_pedido) = UPPER(:cod)
+                       OR (:digits1 <> "" AND (
+                            REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cliente_telefone, ""), "(", ""), ")", ""), "-", ""), " ", "") LIKE :tel1
+                            OR COALESCE(observacao, "") LIKE :tel2
+                       ))
+                    ORDER BY id DESC
+                    LIMIT 8';
+            $stmt = $this->db->prepare($sql);
+            $stmt->bindValue(':cod', ltrim($raw, '#'));
+            $stmt->bindValue(':digits1', $digits);
+            $stmt->bindValue(':tel1', '%' . $digits . '%');
+            $stmt->bindValue(':tel2', '%' . $digits . '%');
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
     public function criarVenda(array $dados, array $itens, ?int $usuarioId = null): int
     {
         if (empty($itens)) {

@@ -761,11 +761,30 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     </div>
                 </div>
             </div>
-            <div class="if-delivery-pill">
-                <?= Icon::svg('truck'); ?>
-                <span>30–45 min • até <?= number_format($distMaxKm, 1, ',', '.'); ?> km<?= $gratisAcima > 0 ? ' • Grátis acima R$ ' . number_format($gratisAcima, 0, ',', '.') : ''; ?></span>
+            <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
+                <div class="if-delivery-pill">
+                    <?= Icon::svg('truck'); ?>
+                    <span>30–45 min • até <?= number_format($distMaxKm, 1, ',', '.'); ?> km<?= $gratisAcima > 0 ? ' • Grátis acima R$ ' . number_format($gratisAcima, 0, ',', '.') : ''; ?></span>
+                </div>
+                <button type="button" class="gein-btn sm" id="loja-btn-track-open" style="white-space:nowrap;">
+                    📦 Acompanhar Pedido
+                </button>
             </div>
         </header>
+
+        <!-- Barra interativa de pedido em andamento (preenchida via localStorage + polling ao vivo) -->
+        <div id="loja-active-order-bar" style="display:none; margin:0.75rem 1rem 0; padding:0.75rem 1rem; border-radius:14px; background:linear-gradient(135deg, var(--loja-secondary), var(--loja-primary)); color:#fff; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; box-shadow:0 8px 22px rgba(15,23,42,0.16);">
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+                <span style="font-size:1.35rem;" id="loja-ao-ico">🛵</span>
+                <div>
+                    <strong id="loja-ao-title" style="display:block; font-size:0.92rem;">Pedido em andamento</strong>
+                    <small id="loja-ao-sub" style="opacity:0.92; font-size:0.8rem;">Atualizando em tempo real...</small>
+                </div>
+            </div>
+            <a id="loja-ao-link" href="/loja" class="gein-btn sm" style="background:#fff !important; color:var(--loja-secondary) !important; border-color:#fff !important;">
+                Acompanhar ao vivo →
+            </a>
+        </div>
     </div>
 
     <?php if ($pedidoConfirmado !== ''): ?>
@@ -1882,7 +1901,136 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         });
 
         renderCart();
+
+        // Modal interativo "Acompanhar Meus Pedidos" + barra de pedido ativo na /loja
+        const trackBackdrop = document.getElementById('track-modal-backdrop');
+        const trackInput = document.getElementById('track-search-input');
+        const trackList = document.getElementById('track-results-list');
+        const aoBar = document.getElementById('loja-active-order-bar');
+        const aoIco = document.getElementById('loja-ao-ico');
+        const aoTitle = document.getElementById('loja-ao-title');
+        const aoSub = document.getElementById('loja-ao-sub');
+        const aoLink = document.getElementById('loja-ao-link');
+
+        const statusHumano = (p) => {
+            if (p.status === 'cancelado') return { ico: '❌', label: 'Cancelado' };
+            if (p.status === 'concluido' || p.delivery_status === 'entregue') return { ico: '🎉', label: 'Entregue' };
+            if (p.delivery_status === 'em_rota' || p.delivery_status === 'saiu_entrega') return { ico: '🛵', label: 'Saiu para Entrega' };
+            if (p.kds_status === 'pronto') return { ico: '📦', label: 'Pronto' };
+            if (p.kds_status === 'em_preparo') return { ico: '👨‍🍳', label: 'Em Preparo na Cozinha' };
+            return { ico: '🧾', label: 'Pedido Recebido' };
+        };
+
+        const renderSavedOrders = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos') || '[]');
+                if (Array.isArray(saved) && saved.length > 0 && trackList && trackList.dataset.searched !== '1') {
+                    trackList.innerHTML = `<small class="gein-muted" style="font-weight:700;">Seus pedidos recentes neste dispositivo:</small>` + saved.map((s) => `
+                        <a href="/loja/pedido/${encodeURIComponent(s.codigo)}" style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.7rem 0.85rem; border-radius:12px; border:1px solid var(--gein-border); background:var(--gein-surface); text-decoration:none; color:inherit;">
+                            <div>
+                                <strong style="display:block;">Pedido #${esc(s.codigo)}</strong>
+                                <small class="gein-muted">${esc(s.status || 'Em andamento')}</small>
+                            </div>
+                            <span class="gein-badge info">Acompanhar →</span>
+                        </a>
+                    `).join('');
+                }
+            } catch (_) {}
+        };
+
+        const checkActiveOrderBar = async () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos') || '[]');
+                const active = Array.isArray(saved) ? saved.find((x) => !x.finished) : null;
+                if (!active || !aoBar) return;
+                const resp = await fetch(`/loja/pedido/${encodeURIComponent(active.codigo)}/status`, {
+                    headers: { 'Accept': 'application/json' }
+                });
+                if (!resp.ok) return;
+                const st = await resp.json();
+                if (!st.ok) return;
+                const info = statusHumano(st);
+                if (aoIco) aoIco.textContent = info.ico;
+                if (aoTitle) aoTitle.textContent = `Pedido #${st.numero_pedido} • ${info.label}`;
+                if (aoSub) aoSub.textContent = st.motoboy_nome ? `Entregador: ${st.motoboy_nome}` : 'Clique para acompanhar em tempo real';
+                if (aoLink) aoLink.href = `/loja/pedido/${encodeURIComponent(st.numero_pedido)}`;
+                aoBar.style.display = 'flex';
+            } catch (_) {}
+        };
+        checkActiveOrderBar();
+        setInterval(checkActiveOrderBar, 15000);
+
+        const openTrackModal = () => {
+            if (!trackBackdrop) return;
+            renderSavedOrders();
+            trackBackdrop.classList.add('open');
+            trackBackdrop.setAttribute('aria-hidden', 'false');
+            setTimeout(() => trackInput?.focus(), 100);
+        };
+        const closeTrackModal = () => {
+            if (!trackBackdrop) return;
+            trackBackdrop.classList.remove('open');
+            trackBackdrop.setAttribute('aria-hidden', 'true');
+        };
+        document.getElementById('loja-btn-track-open')?.addEventListener('click', openTrackModal);
+        document.getElementById('track-modal-close')?.addEventListener('click', closeTrackModal);
+        trackBackdrop?.addEventListener('click', (e) => { if (e.target === trackBackdrop) closeTrackModal(); });
+
+        const buscarMeusPedidos = async () => {
+            const termo = (trackInput?.value || '').trim();
+            if (!termo || !trackList) return;
+            trackList.dataset.searched = '1';
+            trackList.innerHTML = '<small class="gein-muted">Buscando pedidos...</small>';
+            try {
+                const resp = await fetch('/loja/meus-pedidos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ termo })
+                });
+                const data = await resp.json();
+                if (!data.ok || !Array.isArray(data.pedidos) || data.pedidos.length === 0) {
+                    trackList.innerHTML = '<div class="gein-hint" style="font-size:0.84rem;">Nenhum pedido encontrado para esse WhatsApp ou código.</div>';
+                    return;
+                }
+                trackList.innerHTML = data.pedidos.map((p) => {
+                    const info = statusHumano(p);
+                    return `
+                        <a href="/loja/pedido/${encodeURIComponent(p.numero_pedido)}" style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gein-border); background:var(--gein-surface); text-decoration:none; color:inherit;">
+                            <div>
+                                <strong style="display:block;">${info.ico} Pedido #${esc(p.numero_pedido)}</strong>
+                                <small class="gein-muted">${esc(info.label)} • ${fmt(p.total)}</small>
+                            </div>
+                            <span class="gein-badge info">Acompanhar →</span>
+                        </a>
+                    `;
+                }).join('');
+            } catch (_) {
+                trackList.innerHTML = '<div class="gein-hint">Erro ao buscar pedidos. Tente novamente.</div>';
+            }
+        };
+        document.getElementById('track-search-btn')?.addEventListener('click', buscarMeusPedidos);
+        trackInput?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); buscarMeusPedidos(); } });
     })();
     </script>
+
+    <!-- Modal Interativo: Acompanhar Meus Pedidos -->
+    <div class="wiz-backdrop" id="track-modal-backdrop" aria-hidden="true">
+        <div class="wiz-dialog" role="dialog" aria-modal="true" style="max-width:460px;">
+            <div class="wiz-head">
+                <div>
+                    <strong>📦 Acompanhar Pedido</strong>
+                    <small class="gein-muted" style="display:block; font-size:0.76rem;">Consulte ao vivo pelo WhatsApp ou código do pedido</small>
+                </div>
+                <button type="button" class="wiz-close-btn" id="track-modal-close" aria-label="Fechar">✕</button>
+            </div>
+            <div class="wiz-body" style="display:flex; flex-direction:column; gap:0.85rem;">
+                <div style="display:flex; gap:0.45rem;">
+                    <input id="track-search-input" type="text" placeholder="Ex: (11) 99999-9999 ou PDV-0005" style="flex:1; border:1.5px solid var(--gein-border); border-radius:10px; padding:0.65rem 0.8rem; background:var(--gein-surface); color:var(--gein-text); font-size:0.88rem;">
+                    <button type="button" class="gein-btn sm" id="track-search-btn">Buscar</button>
+                </div>
+                <div id="track-results-list" style="display:flex; flex-direction:column; gap:0.55rem;"></div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

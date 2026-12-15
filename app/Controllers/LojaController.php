@@ -501,7 +501,26 @@ class LojaController extends Controller
             'kds_status' => (string) ($pedido['kds_status'] ?? 'pendente'),
             'delivery_status' => (string) ($pedido['delivery_status'] ?? 'aguardando'),
             'motoboy_nome' => (string) ($pedido['motoboy_nome'] ?? ''),
+            'gps_inicio_lat' => $pedido['gps_inicio_lat'] ?? null,
+            'gps_inicio_lng' => $pedido['gps_inicio_lng'] ?? null,
             'updated_at' => (string) ($pedido['updated_at'] ?? $pedido['created_at'] ?? ''),
+        ]);
+    }
+
+    /** Busca pedidos recentes do cliente por WhatsApp ou código do pedido */
+    public function meusPedidos(): void
+    {
+        $input = $this->input();
+        $termo = trim((string) ($input['termo'] ?? ''));
+        if ($termo === '') {
+            $this->json(['ok' => false, 'erro' => 'Informe seu WhatsApp ou o código do pedido (ex: PDV-0001).'], 200);
+            return;
+        }
+
+        $lista = $this->pdv->buscarPedidosPublicos($termo);
+        $this->json([
+            'ok' => true,
+            'pedidos' => $lista,
         ]);
     }
 

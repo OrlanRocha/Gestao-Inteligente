@@ -62,7 +62,12 @@ class AuthController extends Controller
             return;
         }
 
-        $this->redirect('/dashboard', 'success', 'Bem-vindo(a), ' . $user['nome'] . '!');
+        $destino = match ((string) ($user['perfil'] ?? '')) {
+            'entregador' => '/minhas-entregas',
+            'cozinha' => '/kds',
+            default => '/dashboard',
+        };
+        $this->redirect($destino, 'success', 'Bem-vindo(a), ' . $user['nome'] . '!');
     }
 
     public function logout(): void

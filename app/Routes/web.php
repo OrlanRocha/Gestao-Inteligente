@@ -66,6 +66,19 @@ return static function (Router $router): void {
     $router->add('PUT', '/delivery/{id}/motoboy', 'DeliveryController@updateMotoboy', auth: true, permission: 'delivery');
     $router->add('POST', '/delivery/{id}/motoboy', 'DeliveryController@updateMotoboy', auth: true, permission: 'delivery');
 
+    // Portal Exclusivo do Motoboy — Entregas & Sistema de Rotas (permissão: minhas_entregas)
+    $router->add('GET', '/minhas-entregas', 'EntregadorPortalController@index', auth: true, permission: 'minhas_entregas');
+    $router->add('POST', '/minhas-entregas/disponibilidade', 'EntregadorPortalController@disponibilidade', auth: true, permission: 'minhas_entregas');
+    $router->add('POST', '/minhas-entregas/{id}/aceitar', 'EntregadorPortalController@aceitar', auth: true, permission: 'minhas_entregas');
+    $router->add('POST', '/minhas-entregas/{id}/iniciar-rota', 'EntregadorPortalController@iniciarRota', auth: true, permission: 'minhas_entregas');
+    $router->add('POST', '/minhas-entregas/{id}/concluir', 'EntregadorPortalController@concluirEntrega', auth: true, permission: 'minhas_entregas');
+
+    // Gestão de Motoboys da Loja (permissão: motoboys)
+    $router->add('GET', '/motoboys', 'MotoboyController@index', auth: true, permission: 'motoboys');
+    $router->add('POST', '/motoboys', 'MotoboyController@store', auth: true, permission: 'motoboys');
+    $router->add('PUT', '/motoboys/{id}', 'MotoboyController@update', auth: true, permission: 'motoboys');
+    $router->add('DELETE', '/motoboys/{id}', 'MotoboyController@destroy', auth: true, permission: 'motoboys');
+
     // Estoque (permissão: estoque)
     $router->add('GET', '/estoque', 'EstoqueController@index', auth: true, permission: 'estoque');
     $router->add('POST', '/estoque', 'EstoqueController@store', auth: true, permission: 'estoque');
@@ -143,6 +156,11 @@ return static function (Router $router): void {
     $router->add('POST', '/perfil/senha', 'PerfilController@updateSenha', auth: true);
 
     // ===== ÁREA EXCLUSIVA DO SUPER ADMIN DA PLATAFORMA =====
+    $router->add('GET', '/lojistas', 'LojistaController@index', auth: true, roles: ['admin']);
+    $router->add('POST', '/lojistas', 'LojistaController@store', auth: true, roles: ['admin']);
+    $router->add('PUT', '/lojistas/{id}', 'LojistaController@update', auth: true, roles: ['admin']);
+    $router->add('DELETE', '/lojistas/{id}', 'LojistaController@destroy', auth: true, roles: ['admin']);
+
     $router->add('GET', '/perfis', 'PermissaoController@index', auth: true, roles: ['admin']);
     $router->add('POST', '/perfis', 'PermissaoController@store', auth: true, roles: ['admin']);
     $router->add('POST', '/perfis/{codigo}', 'PermissaoController@update', auth: true, roles: ['admin']);

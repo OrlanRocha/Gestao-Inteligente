@@ -18,17 +18,20 @@ class PerfilModel extends Model
         'pos'           => ['label' => 'POS (Ponto de Venda / Comandas)', 'grupo' => 'Operação'],
         'caixa'         => ['label' => 'Abertura e Fechamento de Caixa', 'grupo' => 'Operação'],
         'delivery'      => ['label' => 'Delivery Kanban', 'grupo' => 'Operação'],
+        'minhas_entregas' => ['label' => 'Portal do Motoboy (Entregas & Rotas)', 'grupo' => 'Operação'],
         'kds'           => ['label' => 'KDS (Monitor de Cozinha)', 'grupo' => 'Operação'],
         'estoque'       => ['label' => 'Controle de Estoque', 'grupo' => 'Operação'],
         'fornecedores'  => ['label' => 'Gestão de Fornecedores', 'grupo' => 'Operação'],
         'ponto'         => ['label' => 'Marcação de Ponto', 'grupo' => 'Operação'],
-        'clientes'      => ['label' => 'Gestão de Clientes', 'grupo' => 'Operação'],
+        'clientes'      => ['label' => 'Gestão de Clientes (Loja)', 'grupo' => 'Operação'],
+        'motoboys'      => ['label' => 'Gestão de Motoboys (Loja)', 'grupo' => 'Gestão do Comércio'],
         'relatorios'    => ['label' => 'Relatórios e Exportação CSV', 'grupo' => 'Gestão do Comércio'],
         'mensagens'     => ['label' => 'Caixa de Mensagens', 'grupo' => 'Gestão do Comércio'],
         'integracoes'   => ['label' => 'Integrações (E-mail & WhatsApp)', 'grupo' => 'Gestão do Comércio'],
         'meu_plano'     => ['label' => 'Meu Plano / Pagamentos / Empresa', 'grupo' => 'Gestão do Comércio'],
         'usuarios'      => ['label' => 'Equipe e Licenças', 'grupo' => 'Gestão do Comércio'],
         'logs'          => ['label' => 'Auditoria / Logs', 'grupo' => 'Gestão do Comércio'],
+        'lojistas'      => ['label' => 'Gestão de Lojistas (Comércios)', 'grupo' => 'Super Admin'],
         'assinaturas'   => ['label' => 'Assinaturas da Plataforma', 'grupo' => 'Super Admin'],
         'configuracoes' => ['label' => 'Configurações da Página Inicial', 'grupo' => 'Super Admin'],
         'perfis'        => ['label' => 'Perfis e Permissões (Hierarquia)', 'grupo' => 'Super Admin'],
@@ -230,7 +233,7 @@ class PerfilModel extends Model
         $matriz = self::normalizarMatriz($permissoesInput, false);
 
         // Garante que telas exclusivas de Super Admin nunca sejam habilitadas fora do admin
-        $exclusivasSuperAdmin = ['assinaturas', 'configuracoes', 'perfis'];
+        $exclusivasSuperAdmin = ['lojistas', 'assinaturas', 'configuracoes', 'perfis'];
         foreach ($exclusivasSuperAdmin as $exc) {
             $matriz[$exc] = ['ver' => false, 'editar' => false, 'excluir' => false, 'desabilitado' => true];
         }

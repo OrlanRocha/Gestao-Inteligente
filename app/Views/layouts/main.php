@@ -39,6 +39,7 @@ use App\Models\PerfilModel;
         <ul class="nav">
             <a href="/"><li class="btn-nav">Início</li></a>
             <?php if ($isSuperAdmin): ?>
+                <a href="/lojistas"><li class="btn-nav <?= $path === '/lojistas' ? 'ativo' : ''; ?>">Lojistas (Comércios)</li></a>
                 <a href="/perfis"><li class="btn-nav <?= $path === '/perfis' ? 'ativo' : ''; ?>">Perfis e Permissões</li></a>
                 <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Plataforma)</li></a>
                 <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Config. Home</li></a>
@@ -47,6 +48,8 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a><?php endif; ?>
             <?php if (Auth::can('caixa')): ?><a href="/caixa"><li class="btn-nav <?= $path === '/caixa' ? 'ativo' : ''; ?>">Caixa</li></a><?php endif; ?>
             <?php if (Auth::can('delivery')): ?><a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a><?php endif; ?>
+            <?php if (Auth::can('minhas_entregas')): ?><a href="/minhas-entregas"><li class="btn-nav <?= $path === '/minhas-entregas' ? 'ativo' : ''; ?>">Minhas Entregas &amp; Rotas</li></a><?php endif; ?>
+            <?php if (Auth::can('motoboys')): ?><a href="/motoboys"><li class="btn-nav <?= $path === '/motoboys' ? 'ativo' : ''; ?>">Motoboys</li></a><?php endif; ?>
             <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a><?php endif; ?>
             <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a><?php endif; ?>
             <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
@@ -179,6 +182,12 @@ use App\Models\PerfilModel;
                             <div class="sideDados gein-side-section-label is-super">
                                 Super Admin
                             </div>
+                            <a href="/lojistas" title="Gestão de Lojistas (Comércios)">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/lojistas' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('store'); ?><span class="tooltiptext">Lojistas</span></span>
+                                    <p class="txt-menu">Lojistas</p>
+                                </div>
+                            </a>
                             <a href="/perfis" title="Perfis e Permissões">
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/perfis' ? 'ativo' : ''; ?>">
                                     <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Perfis e Permissões</span></span>
@@ -232,6 +241,22 @@ use App\Models\PerfilModel;
                                 <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
                                     <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Delivery</span></span>
                                     <p class="txt-menu">Delivery</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('minhas_entregas')): ?>
+                            <a href="/minhas-entregas" title="Portal do Motoboy — Entregas e Rotas">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/minhas-entregas' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('pin'); ?><span class="tooltiptext">Minhas Entregas</span></span>
+                                    <p class="txt-menu">Minhas Entregas</p>
+                                </div>
+                            </a>
+                        <?php endif; ?>
+                        <?php if (Auth::can('motoboys')): ?>
+                            <a href="/motoboys" title="Gestão de Motoboys">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/motoboys' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Motoboys</span></span>
+                                    <p class="txt-menu">Motoboys</p>
                                 </div>
                             </a>
                         <?php endif; ?>

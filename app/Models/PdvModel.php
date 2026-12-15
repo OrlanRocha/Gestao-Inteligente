@@ -411,13 +411,18 @@ class PdvModel extends Model
                 );
             }
 
-            $precoUnitario = (float) $produto['preco_venda'];
+            $precoUnitario = array_key_exists('preco_override', $item)
+                ? max(0.0, (float) $item['preco_override'])
+                : (float) $produto['preco_venda'];
+            $descFinal = !empty($item['descricao_override'])
+                ? trim((string) $item['descricao_override'])
+                : (string) $produto['descricao'];
             $itemSubtotal = round(($precoUnitario + $acrescimo) * $quantidade, 2);
             $subtotal += $itemSubtotal;
 
             $itensResolvidos[] = [
                 'produto_id' => $produtoId,
-                'descricao' => (string) $produto['descricao'],
+                'descricao' => $descFinal,
                 'quantidade' => $quantidade,
                 'preco_unitario' => $precoUnitario,
                 'acrescimo' => $acrescimo,

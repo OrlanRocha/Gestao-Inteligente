@@ -11,6 +11,7 @@ use App\Models\ClienteModel;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
+use App\Models\ProdutoModel;
 use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
@@ -21,17 +22,37 @@ class LojaController extends Controller
         private readonly EstoqueModel $estoque = new EstoqueModel(),
         private readonly PdvModel $pdv = new PdvModel(),
         private readonly ClienteModel $clientes = new ClienteModel(),
-        private readonly NotificacaoService $notificacoes = new NotificacaoService()
+        private readonly NotificacaoService $notificacoes = new NotificacaoService(),
+        private readonly ProdutoModel $produtos = new ProdutoModel()
     ) {
     }
 
     public function index(): void
     {
         $empresa = $this->empresa->empresa();
-        $produtos = $this->estoque->disponiveisParaVenda();
+        $produtosCardapio = $this->produtos->all(null, true);
+
+        // Fallback se ainda não houver produtos no cardápio
+        if (empty($produtosCardapio)) {
+            $est = $this->estoque->disponiveisParaVenda();
+            foreach ($est as $e) {
+                $produtosCardapio[] = [
+                    'id' => (int) $e['id'],
+                    'sku' => (string) $e['sku'],
+                    'nome' => (string) $e['descricao'],
+                    'descricao' => '',
+                    'categoria' => (string) ($e['categoria'] ?? 'Geral'),
+                    'preco_venda' => (float) $e['preco_venda'],
+                    'permite_personalizar' => 0,
+                    'estoque_id' => (int) $e['id'],
+                    'componentes' => [],
+                    'origem_estoque' => true,
+                ];
+            }
+        }
 
         $categorias = [];
-        foreach ($produtos as $p) {
+        foreach ($produtosCardapio as $p) {
             $cat = trim((string) ($p['categoria'] ?? 'Geral')) ?: 'Geral';
             $categorias[$cat] = true;
         }
@@ -39,9 +60,10 @@ class LojaController extends Controller
         $this->render('loja/index', [
             'title' => (string) ($empresa['nome_fantasia'] ?: 'Cardápio Online — Gestão Inteligente'),
             'empresa' => $empresa,
-            'produtos' => $produtos,
+            'produtos' => $produtosCardapio,
             'categorias' => array_keys($categorias),
             'taxaEntrega' => (float) ($empresa['frete_taxa_fixa'] ?? 5.00),
+            'permitePersonalizar' => !array_key_exists('loja_permite_personalizar', $empresa) || !empty($empresa['loja_permite_personalizar']),
         ], null);
     }
 
@@ -218,17 +240,57 @@ class LojaController extends Controller
         }
 
         $itens = [];
+        $fichasBaixar = [];
         if (isset($input['itens']) && is_array($input['itens'])) {
             $itens = $input['itens'];
         } elseif (!empty($input['produto_id']) && is_array($input['produto_id'])) {
             $quantidades = is_array($input['quantidade'] ?? null) ? $input['quantidade'] : [];
+            $acrescimos = is_array($input['acrescimo'] ?? null) ? $input['acrescimo'] : [];
+            $obsItens = is_array($input['item_observacao'] ?? null) ? $input['item_observacao'] : [];
+            $cardapioIds = is_array($input['cardapio_id'] ?? null) ? $input['cardapio_id'] : [];
+            $removidosArr = is_array($input['removidos'] ?? null) ? $input['removidos'] : [];
+            $adicionadosArr = is_array($input['adicionados'] ?? null) ? $input['adicionados'] : [];
+
+            $fallbackEstoque = $this->estoque->disponiveisParaVenda();
+            $fallbackEstoqueId = (int) ($fallbackEstoque[0]['id'] ?? 1);
+
             foreach ($input['produto_id'] as $idx => $pid) {
                 $idProd = (int) $pid;
                 $qtd = (int) ($quantidades[$idx] ?? 0);
-                if ($idProd > 0 && $qtd > 0) {
+                if ($qtd <= 0) continue;
+
+                $cardapioId = (int) ($cardapioIds[$idx] ?? 0);
+                $acr = max(0.0, (float) str_replace(',', '.', (string) ($acrescimos[$idx] ?? 0)));
+                $obsItem = trim((string) ($obsItens[$idx] ?? ''));
+
+                if ($cardapioId > 0) {
+                    $prd = $this->produtos->find($cardapioId);
+                    if ($prd !== null) {
+                        $estRefId = !empty($prd['estoque_id']) ? (int) $prd['estoque_id'] : $fallbackEstoqueId;
+                        $itens[] = [
+                            'produto_id' => $estRefId,
+                            'descricao_override' => (string) $prd['nome'],
+                            'preco_override' => (float) $prd['preco_venda'],
+                            'quantidade' => $qtd,
+                            'acrescimo' => $acr,
+                            'observacao' => $obsItem,
+                        ];
+                        $fichasBaixar[] = [
+                            'cardapio_id' => $cardapioId,
+                            'qtd' => $qtd,
+                            'removidos' => array_filter(explode(',', (string) ($removidosArr[$idx] ?? ''))),
+                            'adicionados' => array_filter(explode(',', (string) ($adicionadosArr[$idx] ?? ''))),
+                        ];
+                        continue;
+                    }
+                }
+
+                if ($idProd > 0) {
                     $itens[] = [
                         'produto_id' => $idProd,
                         'quantidade' => $qtd,
+                        'acrescimo' => $acr,
+                        'observacao' => $obsItem,
                     ];
                 }
             }
@@ -277,6 +339,17 @@ class LojaController extends Controller
         ], $itens, null);
 
         $pedido = $this->pdv->findWithItems($pedidoId);
+        // Dá baixa nos insumos da ficha técnica para cada produto composto vendido
+        foreach ($fichasBaixar as $fb) {
+            $this->produtos->baixarEstoquePorFicha(
+                (int) $fb['cardapio_id'],
+                (int) $fb['qtd'],
+                $fb['removidos'],
+                $fb['adicionados'],
+                null,
+                (string) ($pedido['numero_pedido'] ?? ('#' . $pedidoId))
+            );
+        }
         if ($pedido !== null) {
             $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, $clienteEmail ?: null);
         }

@@ -345,35 +345,51 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             </div>
 
             <?php if (empty($produtos)): ?>
-                <div class="gein-card"><p class="gein-muted">Nenhum produto disponível em estoque no momento.</p></div>
+                <div class="gein-card"><p class="gein-muted">Nenhum produto disponível no momento.</p></div>
             <?php else: ?>
                 <div class="loja-products" id="loja-products">
                     <?php foreach ($produtos as $p): ?>
-                        <?php $catNorm = mb_strtolower(trim((string) ($p['categoria'] ?? 'Geral')) ?: 'Geral'); ?>
+                        <?php
+                            $nomePrd = (string) ($p['nome'] ?? ($p['descricao'] ?? 'Produto'));
+                            $descPrd = (string) (!empty($p['nome']) ? ($p['descricao'] ?? '') : '');
+                            $catNorm = mb_strtolower(trim((string) ($p['categoria'] ?? 'Geral')) ?: 'Geral');
+                            $comps = is_array($p['componentes'] ?? null) ? $p['componentes'] : [];
+                            $temPersonalizacao = !empty($permitePersonalizar) && !empty($p['permite_personalizar']) && !empty($comps);
+                        ?>
                         <article
                             class="loja-product-card"
                             data-cat="<?= htmlspecialchars($catNorm, ENT_QUOTES, 'UTF-8'); ?>"
-                            data-name="<?= htmlspecialchars(mb_strtolower((string) $p['descricao'] . ' ' . (string) $p['sku']), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-name="<?= htmlspecialchars(mb_strtolower($nomePrd . ' ' . (string) $p['sku']), ENT_QUOTES, 'UTF-8'); ?>"
                         >
                             <div>
                                 <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.4rem;">
                                     <span class="gein-badge info"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Geral'), ENT_QUOTES, 'UTF-8'); ?></span>
-                                    <small class="gein-muted">Disp: <?= (int) $p['quantidade']; ?></small>
+                                    <?php if ($temPersonalizacao): ?>
+                                        <span class="gein-badge success" style="font-size:0.68rem;">Personalizável</span>
+                                    <?php endif; ?>
                                 </div>
-                                <h4 style="margin:0.25rem 0 0.25rem;"><?= htmlspecialchars((string) $p['descricao'], ENT_QUOTES, 'UTF-8'); ?></h4>
-                                <small class="gein-muted">SKU: <?= htmlspecialchars((string) $p['sku'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                <h4 style="margin:0.25rem 0 0.25rem;"><?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?></h4>
+                                <?php if ($descPrd !== ''): ?>
+                                    <small class="gein-muted" style="display:block; line-height:1.35;"><?= htmlspecialchars($descPrd, ENT_QUOTES, 'UTF-8'); ?></small>
+                                <?php else: ?>
+                                    <small class="gein-muted">SKU: <?= htmlspecialchars((string) $p['sku'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                <?php endif; ?>
                             </div>
                             <div class="gein-inline" style="justify-content:space-between; margin-top:0.5rem;">
                                 <span class="loja-prod-price">R$ <?= number_format((float) $p['preco_venda'], 2, ',', '.'); ?></span>
                                 <button
                                     type="button"
                                     class="gein-btn sm btn-add-cart"
+                                    title="Adicionar ao carrinho"
                                     data-id="<?= (int) $p['id']; ?>"
-                                    data-nome="<?= htmlspecialchars((string) $p['descricao'], ENT_QUOTES, 'UTF-8'); ?>"
+                                    data-cardapio-id="<?= empty($p['origem_estoque']) ? (int) $p['id'] : 0; ?>"
+                                    data-estoque-id="<?= (int) ($p['estoque_id'] ?? $p['id']); ?>"
+                                    data-nome="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>"
                                     data-preco="<?= number_format((float) $p['preco_venda'], 2, '.', ''); ?>"
-                                    data-max="<?= (int) $p['quantidade']; ?>"
+                                    data-personalizar="<?= $temPersonalizacao ? '1' : '0'; ?>"
+                                    data-componentes="<?= htmlspecialchars(json_encode($comps, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
                                 >
-                                    <?= Icon::svg('plus'); ?> Adicionar
+                                    <?= Icon::svg('cart'); ?> <?= Icon::svg('plus'); ?>
                                 </button>
                             </div>
                         </article>
@@ -382,10 +398,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <?php endif; ?>
         </section>
 
-        <!-- Carrinho Moderno -->
+        <!-- Carrinho Moderno (ícone de carrinho no lugar do texto) -->
         <aside class="loja-cart">
             <div class="loja-cart-head">
-                <h3 style="margin:0;">Seu Carrinho</h3>
+                <div class="gein-inline" style="gap:0.5rem;" title="Carrinho de Compras" aria-label="Carrinho de Compras">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:rgba(61,191,167,0.16); color:#3DBFA7;">
+                        <?= Icon::svg('cart'); ?>
+                    </span>
+                </div>
                 <span class="gein-badge info" id="loja-cart-count">0 itens</span>
             </div>
 
@@ -419,6 +439,29 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             </button>
         </aside>
     </main>
+
+    <!-- Modal de Personalização de Componentes do Lanche -->
+    <div class="wiz-backdrop" id="cust-backdrop" aria-hidden="true">
+        <div class="wiz-dialog" role="dialog" aria-modal="true" style="max-width:480px;">
+            <div class="wiz-head">
+                <div>
+                    <strong id="cust-title" style="font-size:1.02rem; display:block;">Personalizar Produto</strong>
+                    <small class="gein-muted" id="cust-subtitle"></small>
+                </div>
+                <button type="button" class="gein-btn sm secondary" id="cust-close">Fechar</button>
+            </div>
+            <div class="wiz-body" id="cust-body"></div>
+            <div style="padding:0.9rem 1.25rem; border-top:1px solid var(--gein-border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+                <div>
+                    <small class="gein-muted" style="display:block;">Preço unitário</small>
+                    <strong id="cust-price-view" style="font-size:1.15rem; color:#3DBFA7;">R$ 0,00</strong>
+                </div>
+                <button type="button" class="gein-btn" id="cust-confirm-btn">
+                    <?= Icon::svg('cart'); ?> Adicionar
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- Checkout Guiado em 4 Etapas -->
     <div class="wiz-backdrop" id="wiz-backdrop" aria-hidden="true">
@@ -635,7 +678,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
         const getSubtotal = () => {
             let s = 0;
-            cart.forEach((it) => { s += it.preco * it.qtd; });
+            cart.forEach((it) => { s += (it.preco + (it.acrescimo || 0)) * it.qtd; });
             return Math.round(s * 100) / 100;
         };
 
@@ -645,7 +688,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             hiddenEl.innerHTML = '';
 
             if (cart.size === 0) {
-                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Seu carrinho está vazio. Clique em <strong>+ Adicionar</strong> nos produtos ao lado.</p>';
+                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Vazio. Clique no ícone do carrinho em qualquer produto para adicionar.</p>';
                 countEl.textContent = '0 itens';
                 subEl.textContent = fmt(0);
                 taxaEl.textContent = fmt(currentFrete);
@@ -655,22 +698,32 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             }
 
             let html = '';
-            cart.forEach((item) => {
+            cart.forEach((item, key) => {
                 totalQtd += item.qtd;
+                const unitTotal = item.preco + (item.acrescimo || 0);
                 html += `
                     <div class="loja-cart-item">
                         <div style="min-width:0;">
                             <strong style="font-size:0.88rem; display:block;">${esc(item.nome)}</strong>
-                            <small class="gein-muted">${fmt(item.preco)} × ${item.qtd} = <strong>${fmt(item.preco * item.qtd)}</strong></small>
+                            ${item.obs ? `<small class="gein-muted" style="display:block; font-size:0.74rem; color:#3DBFA7;">${esc(item.obs)}</small>` : ''}
+                            <small class="gein-muted">${fmt(unitTotal)} × ${item.qtd} = <strong>${fmt(unitTotal * item.qtd)}</strong></small>
                         </div>
                         <div class="loja-qty-ctrl">
-                            <button type="button" class="loja-qty-btn" data-dec="${item.id}">−</button>
+                            <button type="button" class="loja-qty-btn" data-dec="${esc(key)}">−</button>
                             <strong>${item.qtd}</strong>
-                            <button type="button" class="loja-qty-btn" data-inc="${item.id}">+</button>
+                            <button type="button" class="loja-qty-btn" data-inc="${esc(key)}">+</button>
                         </div>
                     </div>
                 `;
-                hiddenEl.innerHTML += `<input type="hidden" name="produto_id[]" value="${item.id}"><input type="hidden" name="quantidade[]" value="${item.qtd}">`;
+                hiddenEl.innerHTML += `
+                    <input type="hidden" name="produto_id[]" value="${item.estoqueId}">
+                    <input type="hidden" name="cardapio_id[]" value="${item.cardapioId}">
+                    <input type="hidden" name="quantidade[]" value="${item.qtd}">
+                    <input type="hidden" name="acrescimo[]" value="${Number(item.acrescimo || 0).toFixed(2)}">
+                    <input type="hidden" name="item_observacao[]" value="${esc(item.obs || '')}">
+                    <input type="hidden" name="removidos[]" value="${esc((item.removidos || []).join(','))}">
+                    <input type="hidden" name="adicionados[]" value="${esc((item.adicionados || []).join(','))}">
+                `;
             });
 
             listEl.innerHTML = html;
@@ -686,25 +739,131 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             document.getElementById('wiz-taxa-input').value = currentFrete.toFixed(2);
 
             listEl.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
-                const id = Number(b.dataset.dec); const it = cart.get(id);
-                if (!it) return; if (it.qtd <= 1) cart.delete(id); else it.qtd--;
+                const k = b.dataset.dec; const it = cart.get(k);
+                if (!it) return; if (it.qtd <= 1) cart.delete(k); else it.qtd--;
                 renderCart();
             }));
             listEl.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => {
-                const id = Number(b.dataset.inc); const it = cart.get(id);
-                if (!it || it.qtd >= it.max) return; it.qtd++;
+                const k = b.dataset.inc; const it = cart.get(k);
+                if (!it) return; it.qtd++;
                 renderCart();
             }));
         };
 
+        // Modal de Personalização de Componentes
+        const custBackdrop = document.getElementById('cust-backdrop');
+        const custBody = document.getElementById('cust-body');
+        const custTitle = document.getElementById('cust-title');
+        const custSub = document.getElementById('cust-subtitle');
+        const custPriceView = document.getElementById('cust-price-view');
+        const custConfirm = document.getElementById('cust-confirm-btn');
+        let custCurrent = null;
+
+        document.getElementById('cust-close')?.addEventListener('click', () => {
+            custBackdrop.classList.remove('open');
+            custBackdrop.setAttribute('aria-hidden', 'true');
+        });
+
+        const addToCartDirect = (payload) => {
+            const key = `${payload.cardapioId || payload.estoqueId}|${payload.obs || ''}`;
+            const existing = cart.get(key);
+            if (existing) existing.qtd++;
+            else cart.set(key, { ...payload, qtd: 1 });
+            renderCart();
+        };
+
+        const openCustomizeModal = (prod) => {
+            custCurrent = prod;
+            custTitle.textContent = prod.nome;
+            custSub.textContent = `Preço base: ${fmt(prod.preco)}`;
+            const removiveis = prod.componentes.filter((c) => Number(c.removivel) === 1);
+            const adicionaveis = prod.componentes.filter((c) => Number(c.adicionavel) === 1);
+
+            let html = '';
+            if (removiveis.length > 0) {
+                html += `<strong style="font-size:0.84rem;">Ingredientes inclusos (desmarque para remover):</strong>`;
+                html += removiveis.map((c) => `
+                    <label class="pos-switch-row" style="padding:0.5rem 0.7rem;">
+                        <span>${esc(c.nome_exibicao)}</span>
+                        <span class="gein-switch sm"><input type="checkbox" class="cust-keep" data-id="${Number(c.id)}" data-nome="${esc(c.nome_exibicao)}" checked><span class="gein-switch-slider"></span></span>
+                    </label>
+                `).join('');
+            }
+            if (adicionaveis.length > 0) {
+                html += `<strong style="font-size:0.84rem; margin-top:0.35rem;">Adicionais Extras:</strong>`;
+                html += adicionaveis.map((c) => `
+                    <label class="pos-switch-row" style="padding:0.5rem 0.7rem;">
+                        <span>+ ${esc(c.nome_exibicao)} <strong style="color:#3DBFA7;">(+${fmt(c.preco_adicional)})</strong></span>
+                        <span class="gein-switch sm"><input type="checkbox" class="cust-extra" data-id="${Number(c.id)}" data-nome="${esc(c.nome_exibicao)}" data-preco="${Number(c.preco_adicional || 0)}"><span class="gein-switch-slider"></span></span>
+                    </label>
+                `).join('');
+            }
+            html += `<div class="wiz-field"><label>Observação do item (opcional)</label><input type="text" id="cust-note" placeholder="Ex: Carne ao ponto, bem passado..."></div>`;
+
+            custBody.innerHTML = html;
+
+            const recalc = () => {
+                let extraSum = 0;
+                custBody.querySelectorAll('.cust-extra:checked').forEach((el) => { extraSum += parseFloat(el.dataset.preco || '0'); });
+                custPriceView.textContent = fmt(prod.preco + extraSum);
+            };
+            custBody.querySelectorAll('.cust-extra').forEach((el) => el.addEventListener('change', recalc));
+            recalc();
+
+            custBackdrop.classList.add('open');
+            custBackdrop.setAttribute('aria-hidden', 'false');
+        };
+
+        custConfirm?.addEventListener('click', () => {
+            if (!custCurrent) return;
+            const removidos = [];
+            const removidosNomes = [];
+            custBody.querySelectorAll('.cust-keep').forEach((el) => {
+                if (!el.checked) {
+                    removidos.push(el.dataset.id);
+                    removidosNomes.push('Sem ' + el.dataset.nome);
+                }
+            });
+            const adicionados = [];
+            const adicionadosNomes = [];
+            let acrescimo = 0;
+            custBody.querySelectorAll('.cust-extra:checked').forEach((el) => {
+                adicionados.push(el.dataset.id);
+                adicionadosNomes.push('+ ' + el.dataset.nome);
+                acrescimo += parseFloat(el.dataset.preco || '0');
+            });
+            const nota = (document.getElementById('cust-note')?.value || '').trim();
+            const obsPartes = [...removidosNomes, ...adicionadosNomes];
+            if (nota) obsPartes.push(nota);
+
+            addToCartDirect({
+                cardapioId: custCurrent.cardapioId,
+                estoqueId: custCurrent.estoqueId,
+                nome: custCurrent.nome,
+                preco: custCurrent.preco,
+                acrescimo,
+                obs: obsPartes.join(', '),
+                removidos,
+                adicionados
+            });
+            custBackdrop.classList.remove('open');
+            custBackdrop.setAttribute('aria-hidden', 'true');
+        });
+
         document.querySelectorAll('.btn-add-cart').forEach((btn) => {
             btn.addEventListener('click', () => {
-                const id = Number(btn.dataset.id);
-                const max = Number(btn.dataset.max || 99);
-                const existing = cart.get(id);
-                if (existing) { if (existing.qtd < max) existing.qtd++; }
-                else cart.set(id, { id, nome: btn.dataset.nome || 'Produto', preco: parseFloat(btn.dataset.preco || '0'), qtd: 1, max });
-                renderCart();
+                const prod = {
+                    cardapioId: Number(btn.dataset.cardapioId || 0),
+                    estoqueId: Number(btn.dataset.estoqueId || btn.dataset.id || 0),
+                    nome: btn.dataset.nome || 'Produto',
+                    preco: parseFloat(btn.dataset.preco || '0'),
+                    componentes: JSON.parse(btn.dataset.componentes || '[]')
+                };
+                if (btn.dataset.personalizar === '1' && prod.componentes.length > 0) {
+                    openCustomizeModal(prod);
+                } else {
+                    addToCartDirect({ ...prod, acrescimo: 0, obs: '', removidos: [], adicionados: [] });
+                }
             });
         });
 

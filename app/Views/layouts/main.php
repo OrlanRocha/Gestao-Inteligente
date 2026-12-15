@@ -51,7 +51,8 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('minhas_entregas')): ?><a href="/minhas-entregas"><li class="btn-nav <?= $path === '/minhas-entregas' ? 'ativo' : ''; ?>">Minhas Entregas &amp; Rotas</li></a><?php endif; ?>
             <?php if (Auth::can('motoboys')): ?><a href="/motoboys"><li class="btn-nav <?= $path === '/motoboys' ? 'ativo' : ''; ?>">Motoboys</li></a><?php endif; ?>
             <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a><?php endif; ?>
-            <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque</li></a><?php endif; ?>
+            <?php if (Auth::can('estoque')): ?><a href="/produtos"><li class="btn-nav <?= $path === '/produtos' ? 'ativo' : ''; ?>">Produtos (Cardápio)</li></a><?php endif; ?>
+            <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque (Insumos)</li></a><?php endif; ?>
             <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
             <a href="/loja" target="_blank"><li class="btn-nav">Cardápio Online</li></a>
             <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
@@ -207,7 +208,8 @@ use App\Models\PerfilModel;
                             }
 
                             $cadastrosItems = [];
-                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/estoque', 'label' => 'Estoque', 'icon' => 'boxes', 'active' => $path === '/estoque'];
+                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/produtos', 'label' => 'Produtos (Ficha)', 'icon' => 'utensils', 'active' => $path === '/produtos'];
+                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/estoque', 'label' => 'Estoque (Insumos)', 'icon' => 'boxes', 'active' => $path === '/estoque'];
                             if (Auth::can('fornecedores')) $cadastrosItems[] = ['href' => '/fornecedores', 'label' => 'Fornecedores', 'icon' => 'building', 'active' => $path === '/fornecedores'];
                             if (Auth::can('clientes'))     $cadastrosItems[] = ['href' => '/clientes', 'label' => 'Clientes', 'icon' => 'user-friends', 'active' => $path === '/clientes'];
                             if (Auth::can('motoboys'))     $cadastrosItems[] = ['href' => '/motoboys', 'label' => 'Motoboys', 'icon' => 'truck', 'active' => $path === '/motoboys'];

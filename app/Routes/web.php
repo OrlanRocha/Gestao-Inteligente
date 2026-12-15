@@ -85,12 +85,20 @@ return static function (Router $router): void {
     $router->add('PUT', '/motoboys/{id}', 'MotoboyController@update', auth: true, permission: 'motoboys');
     $router->add('DELETE', '/motoboys/{id}', 'MotoboyController@destroy', auth: true, permission: 'motoboys');
 
-    // Estoque (permissão: estoque)
+    // Estoque / Insumos (permissão: estoque)
     $router->add('GET', '/estoque', 'EstoqueController@index', auth: true, permission: 'estoque');
     $router->add('POST', '/estoque', 'EstoqueController@store', auth: true, permission: 'estoque');
     $router->add('PUT', '/estoque/{id}', 'EstoqueController@update', auth: true, permission: 'estoque');
     $router->add('DELETE', '/estoque/{id}', 'EstoqueController@destroy', auth: true, permission: 'estoque');
     $router->add('POST', '/estoque/{id}/movimentar', 'EstoqueController@movimentar', auth: true, permission: 'estoque');
+
+    // Produtos & Ficha Técnica (separado do Estoque; consome insumos do estoque)
+    $router->add('GET', '/produtos', 'ProdutoController@index', auth: true, permission: 'estoque');
+    $router->add('POST', '/produtos', 'ProdutoController@store', auth: true, permission: 'estoque');
+    $router->add('PUT', '/produtos/{id}', 'ProdutoController@update', auth: true, permission: 'estoque');
+    $router->add('DELETE', '/produtos/{id}', 'ProdutoController@destroy', auth: true, permission: 'estoque');
+    $router->add('POST', '/produtos/{id}/componentes', 'ProdutoController@adicionarComponente', auth: true, permission: 'estoque');
+    $router->add('DELETE', '/produtos/componentes/{compId}', 'ProdutoController@removerComponente', auth: true, permission: 'estoque');
 
     // Fornecedores (permissão: fornecedores)
     $router->add('GET', '/fornecedores', 'FornecedorController@index', auth: true, permission: 'fornecedores');

@@ -177,6 +177,7 @@ class MeuPlanoModel extends Model
                  pagamento_entrega_ativo = :pag_entrega,
                  pix_chave_online = :pix,
                  aceita_retirada = :retirada,
+                 loja_permite_personalizar = :pers,
                  frete_tipo = :frete_tipo,
                  frete_taxa_fixa = :taxa_fixa,
                  frete_valor_km = :valor_km,
@@ -191,6 +192,7 @@ class MeuPlanoModel extends Model
         $stmt->bindValue(':pag_entrega', $pagEntrega, PDO::PARAM_INT);
         $stmt->bindValue(':pix', trim((string) ($dados['pix_chave_online'] ?? '')) ?: null);
         $stmt->bindValue(':retirada', !empty($dados['aceita_retirada']) ? 1 : 0, PDO::PARAM_INT);
+        $stmt->bindValue(':pers', !empty($dados['loja_permite_personalizar']) ? 1 : 0, PDO::PARAM_INT);
         $stmt->bindValue(':frete_tipo', $freteTipo);
         $stmt->bindValue(':taxa_fixa', $taxaFixa);
         $stmt->bindValue(':valor_km', $valorKm);

@@ -235,6 +235,13 @@ $licIlimitado = !empty($licencas['ilimitado']);
                 </div>
                 <span class="gein-switch"><input type="checkbox" name="loja_exigir_otp_whatsapp" value="1" <?= !empty($empresa['loja_exigir_otp_whatsapp']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
             </label>
+            <label class="cfg-toggle-item" style="margin:0;">
+                <div>
+                    <strong style="display:block; font-size:0.86rem;">Personalizar Componentes do Lanche na Loja</strong>
+                    <small class="gein-muted" style="font-size:0.75rem;">Permite ao cliente adicionar extras ou remover ingredientes ao pôr no carrinho</small>
+                </div>
+                <span class="gein-switch"><input type="checkbox" name="loja_permite_personalizar" value="1" <?= !array_key_exists('loja_permite_personalizar', $empresa) || !empty($empresa['loja_permite_personalizar']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
+            </label>
         </div>
 
         <div class="gein-fields two">

@@ -4,6 +4,10 @@
         <?= Icon::svg('wallet'); ?> Operação do Caixa
         <span class="gein-tab-count"><?= empty($sessao) ? 'Fechado' : 'Aberto'; ?></span>
     </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="caixa-tab-terminais">
+        <?= Icon::svg('cash-register'); ?> Caixas Cadastrados
+        <span class="gein-tab-count"><?= count($terminais ?? []); ?></span>
+    </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="caixa-tab-historico">
         <?= Icon::svg('list'); ?> Histórico de Fechamentos
         <span class="gein-tab-count"><?= count($historico ?? []); ?></span>
@@ -16,12 +20,22 @@
         <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
                 <h3 style="margin:0;">Abrir Novo Caixa</h3>
-                <p class="gein-muted" style="margin:0.25rem 0 0;">Nenhum caixa está aberto no momento. Informe o fundo de troco inicial para iniciar o expediente.</p>
+                <p class="gein-muted" style="margin:0.25rem 0 0;">Selecione o caixa cadastrado e informe o fundo de troco inicial para iniciar o expediente.</p>
             </div>
             <span class="gein-badge danger">Caixa Fechado</span>
         </div>
 
         <form method="post" action="/caixa/abrir" class="gein-form-grid">
+            <div>
+                <label for="caixa-terminal">Caixa Cadastrado *</label>
+                <select id="caixa-terminal" name="terminal_id" required>
+                    <?php foreach (($terminais ?? []) as $t): ?>
+                        <option value="<?= (int) $t['id']; ?>">
+                            <?= htmlspecialchars((string) $t['codigo'] . ' — ' . (string) $t['nome'], ENT_QUOTES, 'UTF-8'); ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
             <div>
                 <label for="caixa-abertura">Fundo de Troco (R$) *</label>
                 <input id="caixa-abertura" type="number" step="0.01" min="0" name="valor_abertura" value="150.00" required>
@@ -40,7 +54,7 @@
     <section class="gein-card">
         <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <h3 style="margin:0;">Caixa #<?= (int) $sessao['id']; ?> em Operação</h3>
+                <h3 style="margin:0;"><?= htmlspecialchars((string) ($sessao['terminal_nome'] ?: ('Caixa #' . (int) $sessao['id'])), ENT_QUOTES, 'UTF-8'); ?> — Sessão #<?= (int) $sessao['id']; ?></h3>
                 <p class="gein-muted" style="margin:0.25rem 0 0;">
                     Operador: <strong><?= htmlspecialchars((string) $sessao['operador_nome'], ENT_QUOTES, 'UTF-8'); ?></strong> •
                     Aberto em <?= htmlspecialchars((string) $sessao['aberto_em'], ENT_QUOTES, 'UTF-8'); ?>
@@ -192,8 +206,32 @@
                 </div>
                 <div>
                     <label for="fechamento-obs">Observações do Fechamento</label>
-                    <textarea id="fechamento-obs" name="observacao" rows="3" placeholder="Ex: Conferido por gerente, envelope lacrado #12"></textarea>
+                    <textarea id="fechamento-obs" name="observacao" rows="2" placeholder="Ex: Conferido por gerente, envelope lacrado #12"></textarea>
                 </div>
+                <label class="cfg-toggle-item" style="margin:0; padding:0.55rem 0.75rem;">
+                    <div>
+                        <strong style="display:block; font-size:0.84rem;">Enviar fechamento automaticamente por E-mail</strong>
+                        <small class="gein-muted" style="font-size:0.74rem;">Envia o resumo completo via SMTP configurado</small>
+                    </div>
+                    <span class="gein-switch">
+                        <input type="checkbox" name="enviar_email" value="1" checked>
+                        <span class="gein-switch-slider"></span>
+                    </span>
+                </label>
+                <div>
+                    <label for="fechamento-email">E-mail de destino (opcional)</label>
+                    <input id="fechamento-email" type="email" name="email_destino" value="<?= htmlspecialchars((string) ($emailEmpresa ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="financeiro@sualoja.com.br">
+                </div>
+                <label class="cfg-toggle-item" style="margin:0; padding:0.55rem 0.75rem;">
+                    <div>
+                        <strong style="display:block; font-size:0.84rem;">Imprimir comprovante térmico 80mm ao fechar</strong>
+                        <small class="gein-muted" style="font-size:0.74rem;">Abre o comprovante pronto para impressão imediata</small>
+                    </div>
+                    <span class="gein-switch">
+                        <input type="checkbox" name="imprimir_comprovante" value="1">
+                        <span class="gein-switch-slider"></span>
+                    </span>
+                </label>
                 <div>
                     <button type="submit" class="gein-btn danger"><?= Icon::svg('check-square'); ?> Encerrar e Fechar Caixa</button>
                 </div>
@@ -257,6 +295,50 @@
 
 </div>
 
+<!-- Aba 2: Caixas Cadastrados (Terminais) -->
+<section class="gein-card gein-tab-panel" id="caixa-tab-terminais">
+    <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+            <h3 style="margin:0;">Caixas / Terminais Cadastrados (<?= count($terminais ?? []); ?>)</h3>
+            <small class="gein-muted">Selecione qualquer caixa cadastrado abaixo na hora de abrir o expediente no POS ou no módulo Caixa.</small>
+        </div>
+        <button type="button" class="gein-btn sm" id="btn-novo-terminal"><?= Icon::svg('plus'); ?> Novo Caixa</button>
+    </div>
+    <?php if (empty($terminais)): ?>
+        <p class="gein-muted">Nenhum caixa cadastrado ainda.</p>
+    <?php else: ?>
+        <div class="gein-table-wrap">
+            <table class="gein-table">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Nome do Caixa</th>
+                        <th>Localização</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($terminais as $t): ?>
+                    <tr>
+                        <td><code><?= htmlspecialchars((string) $t['codigo'], ENT_QUOTES, 'UTF-8'); ?></code></td>
+                        <td><strong><?= htmlspecialchars((string) $t['nome'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                        <td><?= htmlspecialchars((string) ($t['localizacao'] ?: '-'), ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><span class="gein-badge <?= !empty($t['ativo']) ? 'success' : 'danger'; ?>"><?= !empty($t['ativo']) ? 'Ativo' : 'Inativo'; ?></span></td>
+                        <td>
+                            <form method="post" action="/caixa/terminais/<?= (int) $t['id']; ?>" data-confirm="Remover este caixa cadastrado?" data-confirm-title="Excluir caixa?" data-confirm-btn="Excluir">
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="gein-icon-btn delete" title="Excluir caixa"><?= Icon::svg('trash'); ?></button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
 <section class="gein-card gein-tab-panel" id="caixa-tab-historico">
     <h3>Histórico de Fechamentos (<?= count($historico ?? []); ?>)</h3>
     <?php if (empty($historico)): ?>
@@ -267,12 +349,13 @@
                 <thead>
                     <tr>
                         <th>#</th>
-                        <th>Operador</th>
+                        <th>Caixa / Operador</th>
                         <th>Período</th>
                         <th>Vendas (Din / PIX / Cartão)</th>
                         <th>Esperado Gaveta</th>
                         <th>Conferido</th>
                         <th>Diferença</th>
+                        <th>80mm</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -284,7 +367,10 @@
                     ?>
                     <tr>
                         <td><strong>#<?= (int) $h['id']; ?></strong></td>
-                        <td><?= htmlspecialchars((string) $h['operador_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>
+                            <strong><?= htmlspecialchars((string) ($h['terminal_nome'] ?: 'Caixa Principal'), ENT_QUOTES, 'UTF-8'); ?></strong><br>
+                            <small class="gein-muted"><?= htmlspecialchars((string) $h['operador_nome'], ENT_QUOTES, 'UTF-8'); ?></small>
+                        </td>
                         <td>
                             <small><?= htmlspecialchars((string) $h['aberto_em'], ENT_QUOTES, 'UTF-8'); ?></small><br>
                             <small class="gein-muted">até <?= htmlspecialchars((string) ($h['fechado_em'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></small>
@@ -303,6 +389,11 @@
                                 <?= ($diff > 0 ? '+' : '') . 'R$ ' . number_format($diff, 2, ',', '.'); ?>
                             </span>
                         </td>
+                        <td>
+                            <a href="/caixa/<?= (int) $h['id']; ?>/comprovante" target="_blank" class="gein-btn sm secondary" title="Imprimir comprovante 80mm">
+                                <?= Icon::svg('printer'); ?>
+                            </a>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
@@ -310,3 +401,34 @@
         </div>
     <?php endif; ?>
 </section>
+
+<script>
+(() => {
+    document.getElementById('btn-novo-terminal')?.addEventListener('click', () => {
+        window.GeinSideModal.open({
+            title: 'Cadastrar Novo Caixa',
+            subtitle: 'Adicione um terminal de caixa para abertura no POS',
+            html: `
+                <form method="post" action="/caixa/terminais" class="gein-form-stack">
+                    <div>
+                        <label for="nt-cod">Código *</label>
+                        <input id="nt-cod" type="text" name="codigo" required placeholder="Ex: CX-04">
+                    </div>
+                    <div>
+                        <label for="nt-nome">Nome do Caixa *</label>
+                        <input id="nt-nome" type="text" name="nome" required placeholder="Ex: Caixa 04 — Quiosque Externo">
+                    </div>
+                    <div>
+                        <label for="nt-loc">Localização</label>
+                        <input id="nt-loc" type="text" name="localizacao" placeholder="Ex: Entrada / Balcão 2">
+                    </div>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                        <button type="submit" class="gein-btn">Cadastrar Caixa</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+})();
+</script>

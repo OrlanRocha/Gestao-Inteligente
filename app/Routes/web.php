@@ -49,9 +49,12 @@ return static function (Router $router): void {
 
     // Abertura e Fechamento de Caixa (permissão: caixa)
     $router->add('GET', '/caixa', 'CaixaController@index', auth: true, permission: 'caixa');
+    $router->add('POST', '/caixa/terminais', 'CaixaController@criarTerminal', auth: true, permission: 'caixa');
+    $router->add('DELETE', '/caixa/terminais/{id}', 'CaixaController@excluirTerminal', auth: true, permission: 'caixa');
     $router->add('POST', '/caixa/abrir', 'CaixaController@abrir', auth: true, permission: 'caixa');
     $router->add('POST', '/caixa/{id}/movimentar', 'CaixaController@movimentar', auth: true, permission: 'caixa');
     $router->add('POST', '/caixa/{id}/fechar', 'CaixaController@fechar', auth: true, permission: 'caixa');
+    $router->add('GET', '/caixa/{id}/comprovante', 'CaixaController@comprovante', auth: true, permission: 'caixa');
 
     // KDS — Monitor de Cozinha (permissão: kds)
     $router->add('GET', '/kds', 'KdsController@index', auth: true, permission: 'kds');

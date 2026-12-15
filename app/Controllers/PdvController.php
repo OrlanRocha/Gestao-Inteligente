@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Models\CaixaModel;
 use App\Models\ClienteModel;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
@@ -20,7 +21,8 @@ class PdvController extends Controller
         private readonly EstoqueModel $estoque = new EstoqueModel(),
         private readonly ClienteModel $clientes = new ClienteModel(),
         private readonly MeuPlanoModel $empresa = new MeuPlanoModel(),
-        private readonly NotificacaoService $notificacoes = new NotificacaoService()
+        private readonly NotificacaoService $notificacoes = new NotificacaoService(),
+        private readonly CaixaModel $caixa = new CaixaModel()
     ) {
     }
 
@@ -43,6 +45,7 @@ class PdvController extends Controller
             return;
         }
 
+        $emp = $this->empresa->empresa();
         $this->render('pdv/index', [
             'title' => 'POS — Ponto de Venda',
             'abertas' => $abertas,
@@ -51,6 +54,9 @@ class PdvController extends Controller
             'totais' => $totais,
             'produtos' => $this->estoque->disponiveisParaVenda(),
             'clientes' => $this->clientes->all(),
+            'caixaAberto' => $this->caixa->sessaoAberta(),
+            'terminaisCaixa' => $this->caixa->listarTerminais(true),
+            'emailEmpresa' => (string) ($emp['email'] ?? ''),
         ]);
     }
 

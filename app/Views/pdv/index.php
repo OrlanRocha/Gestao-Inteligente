@@ -47,6 +47,10 @@ $categoriasLista = array_keys($categorias);
         </div>
 
         <div class="pos-top-actions">
+            <button type="button" class="pos-pill-btn <?= !empty($caixaAberto) ? 'active' : ''; ?>" id="pos-btn-caixa" title="<?= !empty($caixaAberto) ? 'Fechar caixa atual' : 'Abrir caixa'; ?>">
+                <?= Icon::svg('wallet'); ?>
+                <span><?= !empty($caixaAberto) ? htmlspecialchars((string) ($caixaAberto['terminal_nome'] ?: 'Caixa Aberto'), ENT_QUOTES, 'UTF-8') : 'Abrir Caixa'; ?></span>
+            </button>
             <button type="button" class="pos-pill-btn" id="pos-btn-comandas" title="Puxar mesas ou comandas abertas (F10)">
                 <?= Icon::svg('utensils'); ?>
                 <span>Comandas</span>
@@ -72,32 +76,9 @@ $categoriasLista = array_keys($categorias);
         </div>
     </div>
 
-    <!-- Resumo rápido do dia -->
-    <div class="gein-metrics" style="margin-bottom: 1rem;">
-        <div class="gein-metric">
-            <h4>Vendas Hoje</h4>
-            <strong><?= (int) ($totais['quantidade'] ?? 0); ?></strong>
-            <span class="gein-badge info">
-                <?= (int) ($totais['balcao'] ?? 0); ?> balcão &middot;
-                <?= (int) ($totais['mesa_comanda'] ?? 0); ?> mesa/comanda &middot;
-                <?= (int) ($totais['delivery'] ?? 0); ?> delivery
-            </span>
-        </div>
-        <div class="gein-metric">
-            <h4>Faturamento Hoje</h4>
-            <strong>R$ <?= number_format((float) ($totais['faturamento'] ?? 0), 2, ',', '.'); ?></strong>
-            <span class="gein-badge success">Pedidos válidos</span>
-        </div>
-        <div class="gein-metric">
-            <h4>Comandas / Mesas Abertas</h4>
-            <strong><?= count($comandasAbertas ?? []); ?></strong>
-            <span class="gein-badge warning">Prontas p/ acréscimo ou fechamento</span>
-        </div>
-    </div>
-
     <!-- Workspace principal: Catálogo (esquerda) + Venda Atual (direita) -->
     <div class="pos-workspace">
-        <div>
+        <div class="pos-catalog">
             <!-- Abas de categorias -->
             <div class="pos-categories" id="pos-categories">
                 <button type="button" class="pos-cat-btn active" data-cat="todos">Todos</button>
@@ -214,15 +195,23 @@ $categoriasLista = array_keys($categorias);
                         <input type="text" name="observacao" id="pos-observacao" placeholder="Observação geral do pedido">
                     </div>
 
-                    <label style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:#0f766e; font-weight:600; margin:0; cursor:pointer;">
-                        <input type="checkbox" name="enviar_kds" id="pos-enviar-kds" value="1" checked style="width:auto;">
-                        Enviar pedido para o KDS (Cozinha)
-                    </label>
+                    <div class="pos-switch-list">
+                        <label class="pos-switch-row">
+                            <span>Enviar pedido para o KDS (Cozinha)</span>
+                            <span class="gein-switch sm">
+                                <input type="checkbox" name="enviar_kds" id="pos-enviar-kds" value="1" checked>
+                                <span class="gein-switch-slider"></span>
+                            </span>
+                        </label>
 
-                    <label id="pos-finalizar-wrap" style="display:inline-flex; align-items:center; gap:0.4rem; font-size:0.8rem; color:#475569; margin:0; cursor:pointer;">
-                        <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1" checked style="width:auto;">
-                        Concluir venda imediatamente (Balcão)
-                    </label>
+                        <label id="pos-finalizar-wrap" class="pos-switch-row">
+                            <span>Concluir venda imediatamente (Balcão)</span>
+                            <span class="gein-switch sm">
+                                <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1" checked>
+                                <span class="gein-switch-slider"></span>
+                            </span>
+                        </label>
+                    </div>
                 </div>
 
                 <div class="pos-summary">
@@ -391,6 +380,93 @@ $categoriasLista = array_keys($categorias);
 
 <script>
 (() => {
+    const caixaAberto = <?= json_encode($caixaAberto ?? null, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    const terminaisCaixa = <?= json_encode($terminaisCaixa ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    const emailEmpresa = <?= json_encode($emailEmpresa ?? '', JSON_UNESCAPED_UNICODE); ?>;
+    const escPos = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    document.getElementById('pos-btn-caixa')?.addEventListener('click', () => {
+        if (!caixaAberto) {
+            const termOpts = terminaisCaixa.map((t) =>
+                `<option value="${Number(t.id)}">${escPos(t.codigo)} — ${escPos(t.nome)}</option>`
+            ).join('');
+            window.GeinSideModal.open({
+                title: 'Abrir Caixa no POS',
+                subtitle: 'Selecione o caixa cadastrado e informe o fundo de troco',
+                html: `
+                    <form method="post" action="/caixa/abrir" class="gein-form-stack">
+                        <input type="hidden" name="redirect" value="/pos">
+                        <div>
+                            <label for="pos-cx-term">Caixa Cadastrado *</label>
+                            <select id="pos-cx-term" name="terminal_id" required>${termOpts || '<option value="">Caixa Principal</option>'}</select>
+                        </div>
+                        <div>
+                            <label for="pos-cx-val">Fundo de Troco (R$) *</label>
+                            <input id="pos-cx-val" type="number" step="0.01" min="0" name="valor_abertura" value="150.00" required>
+                        </div>
+                        <div>
+                            <label for="pos-cx-obs">Observação</label>
+                            <input id="pos-cx-obs" type="text" name="observacao" placeholder="Ex: Turno tarde">
+                        </div>
+                        <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                            <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
+                            <button type="submit" class="gein-btn">Abrir Caixa</button>
+                        </div>
+                    </form>
+                `
+            });
+            return;
+        }
+
+        const r = caixaAberto.resumo || {};
+        const esp = Number(r.esperado_gaveta || 0).toFixed(2);
+        window.GeinSideModal.open({
+            title: `Fechar ${caixaAberto.terminal_nome || 'Caixa #' + caixaAberto.id}`,
+            subtitle: `Operador: ${caixaAberto.operador_nome || ''} • Aberto em ${caixaAberto.aberto_em || ''}`,
+            html: `
+                <div class="gein-hint" style="margin-bottom:0.85rem; font-size:0.84rem;">
+                    <strong>Esperado em Gaveta:</strong> R$ ${Number(r.esperado_gaveta || 0).toFixed(2).replace('.', ',')}<br>
+                    Dinheiro: R$ ${Number(r.vendas_dinheiro || 0).toFixed(2).replace('.', ',')} •
+                    PIX: R$ ${Number(r.vendas_pix || 0).toFixed(2).replace('.', ',')} •
+                    Cartão: R$ ${(Number(r.vendas_debito || 0) + Number(r.vendas_credito || 0)).toFixed(2).replace('.', ',')}
+                </div>
+                <form method="post" action="/caixa/${Number(caixaAberto.id)}/fechar" class="gein-form-stack">
+                    <input type="hidden" name="redirect" value="/pos">
+                    <div>
+                        <label for="pos-fc-val">Valor Conferido em Gaveta (R$) *</label>
+                        <input id="pos-fc-val" type="number" step="0.01" min="0" name="valor_fechamento" value="${esp}" required>
+                    </div>
+                    <div>
+                        <label for="pos-fc-obs">Observações</label>
+                        <input id="pos-fc-obs" type="text" name="observacao" placeholder="Ex: Conferido e fechado no POS">
+                    </div>
+                    <label class="cfg-toggle-item" style="margin:0; padding:0.5rem 0.7rem;">
+                        <div>
+                            <strong style="display:block; font-size:0.82rem;">Enviar fechamento por E-mail</strong>
+                            <small class="gein-muted" style="font-size:0.72rem;">Disparo automático via SMTP</small>
+                        </div>
+                        <span class="gein-switch sm"><input type="checkbox" name="enviar_email" value="1" checked><span class="gein-switch-slider"></span></span>
+                    </label>
+                    <div>
+                        <label for="pos-fc-email">E-mail de destino</label>
+                        <input id="pos-fc-email" type="email" name="email_destino" value="${escPos(emailEmpresa)}" placeholder="financeiro@sualoja.com.br">
+                    </div>
+                    <label class="cfg-toggle-item" style="margin:0; padding:0.5rem 0.7rem;">
+                        <div>
+                            <strong style="display:block; font-size:0.82rem;">Imprimir comprovante 80mm</strong>
+                            <small class="gein-muted" style="font-size:0.72rem;">Abre janela de impressão térmica</small>
+                        </div>
+                        <span class="gein-switch sm"><input type="checkbox" name="imprimir_comprovante" value="1" checked><span class="gein-switch-slider"></span></span>
+                    </label>
+                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                        <a href="/caixa" class="gein-btn secondary">Ir para /caixa</a>
+                        <button type="submit" class="gein-btn danger">Fechar Caixa</button>
+                    </div>
+                </form>
+            `
+        });
+    });
+
     const comandasData = <?= json_encode($comandasAbertas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
     const cart = new Map();
     let seqKey = 1;

@@ -11,6 +11,60 @@ use PDOException;
 
 class CaixaModel extends Model
 {
+    public function listarTerminais(bool $apenasAtivos = false): array
+    {
+        try {
+            $sql = $apenasAtivos
+                ? 'SELECT * FROM caixas_terminais WHERE ativo = 1 ORDER BY codigo ASC, nome ASC'
+                : 'SELECT * FROM caixas_terminais ORDER BY ativo DESC, codigo ASC, nome ASC';
+            return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
+        } catch (PDOException) {
+            return [];
+        }
+    }
+
+    public function criarTerminal(string $codigo, string $nome, ?string $localizacao = null): int
+    {
+        $cod = strtoupper(trim($codigo));
+        $nom = trim($nome);
+        if ($cod === '' || $nom === '') {
+            throw new DomainException('Informe o código e o nome do caixa.');
+        }
+
+        try {
+            $stmt = $this->db->prepare(
+                'INSERT INTO caixas_terminais (codigo, nome, localizacao, ativo, created_at)
+                 VALUES (:codigo, :nome, :loc, 1, NOW())'
+            );
+            $stmt->bindValue(':codigo', $cod);
+            $stmt->bindValue(':nome', $nom);
+            $stmt->bindValue(':loc', $localizacao !== null && trim($localizacao) !== '' ? trim($localizacao) : null);
+            $stmt->execute();
+            return (int) $this->db->lastInsertId();
+        } catch (PDOException $e) {
+            if ((int) $e->getCode() === 23000) {
+                throw new DomainException('Já existe um caixa cadastrado com este código.', 422, $e);
+            }
+            throw $e;
+        }
+    }
+
+    public function excluirTerminal(int $id): void
+    {
+        $stmt = $this->db->prepare('DELETE FROM caixas_terminais WHERE id = :id');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    public function findSessao(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM caixa_sessoes WHERE id = :id LIMIT 1');
+        $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    }
+
     public function sessaoAberta(): ?array
     {
         try {
@@ -60,8 +114,13 @@ class CaixaModel extends Model
         }
     }
 
-    public function abrir(float $valorAbertura, string $operadorNome, ?int $usuarioId, ?string $observacao = null): int
-    {
+    public function abrir(
+        float $valorAbertura,
+        string $operadorNome,
+        ?int $usuarioId,
+        ?string $observacao = null,
+        ?int $terminalId = null
+    ): int {
         if ($this->sessaoAberta() !== null) {
             throw new DomainException('Já existe um caixa aberto. Feche o caixa atual antes de abrir outro.');
         }
@@ -69,12 +128,25 @@ class CaixaModel extends Model
             throw new DomainException('O valor de abertura (fundo de troco) não pode ser negativo.');
         }
 
+        $terminalNome = 'Caixa Principal';
+        if ($terminalId !== null && $terminalId > 0) {
+            $tStmt = $this->db->prepare('SELECT nome, codigo FROM caixas_terminais WHERE id = :id LIMIT 1');
+            $tStmt->bindValue(':id', $terminalId, PDO::PARAM_INT);
+            $tStmt->execute();
+            $tRow = $tStmt->fetch(PDO::FETCH_ASSOC);
+            if ($tRow) {
+                $terminalNome = (string) $tRow['nome'];
+            }
+        }
+
         $stmt = $this->db->prepare(
             'INSERT INTO caixa_sessoes
-                (usuario_abertura_id, operador_nome, status, valor_abertura, valor_esperado_gaveta, observacao_abertura, aberto_em)
+                (terminal_id, terminal_nome, usuario_abertura_id, operador_nome, status, valor_abertura, valor_esperado_gaveta, observacao_abertura, aberto_em)
              VALUES
-                (:uid, :operador, "aberto", :abertura, :abertura2, :obs, NOW())'
+                (:tid, :tnome, :uid, :operador, "aberto", :abertura, :abertura2, :obs, NOW())'
         );
+        $stmt->bindValue(':tid', $terminalId && $terminalId > 0 ? $terminalId : null, $terminalId && $terminalId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
+        $stmt->bindValue(':tnome', $terminalNome);
         $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
         $stmt->bindValue(':operador', trim($operadorNome) ?: 'Operador');
         $stmt->bindValue(':abertura', round($valorAbertura, 2));

@@ -213,7 +213,7 @@ use App\Models\PerfilModel;
                             if (Auth::can('motoboys'))     $cadastrosItems[] = ['href' => '/motoboys', 'label' => 'Motoboys', 'icon' => 'truck', 'active' => $path === '/motoboys'];
                             if (Auth::can('ponto'))        $cadastrosItems[] = ['href' => '/ponto', 'label' => 'Marcação de Ponto', 'icon' => 'clock', 'active' => $path === '/ponto'];
                             if (!empty($cadastrosItems)) {
-                                $navGroups['cadastros'] = ['label' => 'Cadastros & Estoque', 'icon' => 'boxes', 'items' => $cadastrosItems];
+                                $navGroups['cadastros'] = ['label' => 'Cadastros', 'icon' => 'boxes', 'items' => $cadastrosItems];
                             }
 
                             $gestaoItems = [];
@@ -225,7 +225,7 @@ use App\Models\PerfilModel;
                             if (Auth::can('usuarios'))    $gestaoItems[] = ['href' => '/usuarios', 'label' => $isSuperAdmin ? 'Usuários Globais' : 'Licenças Equipe', 'icon' => 'users', 'active' => in_array($path, ['/usuarios', '/users'], true)];
                             if (Auth::can('logs'))        $gestaoItems[] = ['href' => '/logs', 'label' => 'Auditoria / Logs', 'icon' => 'shield', 'active' => $path === '/logs'];
                             if (!empty($gestaoItems)) {
-                                $navGroups['gestao'] = ['label' => $isLojista ? 'Gestão do Lojista' : 'Gestão & Sistema', 'icon' => 'settings', 'items' => $gestaoItems];
+                                $navGroups['gestao'] = ['label' => $isLojista ? 'Gestão da Loja' : 'Gestão', 'icon' => 'settings', 'items' => $gestaoItems];
                             }
 
                             $activeGroupKey = null;

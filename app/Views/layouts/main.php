@@ -178,194 +178,94 @@ use App\Models\PerfilModel;
                             </div>
                         </div>
 
-                        <?php if ($isSuperAdmin): ?>
-                            <div class="sideDados gein-side-section-label is-super">
-                                Super Admin
-                            </div>
-                            <a href="/lojistas" title="Gestão de Lojistas (Comércios)">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/lojistas' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('store'); ?><span class="tooltiptext">Lojistas</span></span>
-                                    <p class="txt-menu">Lojistas</p>
-                                </div>
-                            </a>
-                            <a href="/perfis" title="Perfis e Permissões">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/perfis' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Perfis e Permissões</span></span>
-                                    <p class="txt-menu">Perfis &amp; Permissões</p>
-                                </div>
-                            </a>
-                            <a href="/assinaturas" title="Assinaturas da Plataforma">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('file-signature'); ?><span class="tooltiptext">Assinaturas</span></span>
-                                    <p class="txt-menu">Assinaturas</p>
-                                </div>
-                            </a>
-                            <a href="/configuracoes" title="Configurações da Home">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('settings'); ?><span class="tooltiptext">Config. Home</span></span>
-                                    <p class="txt-menu">Config. Home</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
+                        <?php
+                            $navGroups = [];
+                            if ($isSuperAdmin) {
+                                $navGroups['super_admin'] = [
+                                    'label' => 'Super Admin',
+                                    'icon' => 'shield',
+                                    'super' => true,
+                                    'items' => [
+                                        ['href' => '/lojistas', 'label' => 'Lojistas', 'icon' => 'store', 'active' => $path === '/lojistas'],
+                                        ['href' => '/perfis', 'label' => 'Perfis & Permissões', 'icon' => 'shield', 'active' => $path === '/perfis'],
+                                        ['href' => '/assinaturas', 'label' => 'Assinaturas', 'icon' => 'file-signature', 'active' => $path === '/assinaturas'],
+                                        ['href' => '/configuracoes', 'label' => 'Config. Home', 'icon' => 'settings', 'active' => $path === '/configuracoes'],
+                                    ],
+                                ];
+                            }
 
-                        <div class="sideDados gein-side-section-label">
-                            <?= $isSuperAdmin ? 'Operação (Comércio)' : 'Operação'; ?>
+                            $vendasItems = [];
+                            if (Auth::can('dashboard'))       $vendasItems[] = ['href' => '/dashboard', 'label' => 'Dashboard', 'icon' => 'chart-line', 'active' => in_array($path, ['/dashboard', '/painel'], true)];
+                            if (Auth::can('pos'))             $vendasItems[] = ['href' => '/pos', 'label' => 'POS', 'icon' => 'cash-register', 'active' => in_array($path, ['/pos', '/pdv'], true)];
+                            if (Auth::can('caixa'))           $vendasItems[] = ['href' => '/caixa', 'label' => 'Caixa', 'icon' => 'wallet', 'active' => $path === '/caixa'];
+                            if (Auth::can('delivery'))        $vendasItems[] = ['href' => '/delivery', 'label' => 'Delivery', 'icon' => 'truck', 'active' => $path === '/delivery'];
+                            if (Auth::can('minhas_entregas')) $vendasItems[] = ['href' => '/minhas-entregas', 'label' => 'Minhas Entregas', 'icon' => 'pin', 'active' => $path === '/minhas-entregas'];
+                            if (Auth::can('kds'))             $vendasItems[] = ['href' => '/kds', 'label' => 'KDS (Cozinha)', 'icon' => 'utensils', 'active' => $path === '/kds'];
+                            $vendasItems[] = ['href' => '/loja', 'label' => 'Cardápio Online', 'icon' => 'store', 'active' => false, 'blank' => true];
+                            if (!empty($vendasItems)) {
+                                $navGroups['vendas'] = ['label' => 'Vendas & Delivery', 'icon' => 'cash-register', 'items' => $vendasItems];
+                            }
+
+                            $cadastrosItems = [];
+                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/estoque', 'label' => 'Estoque', 'icon' => 'boxes', 'active' => $path === '/estoque'];
+                            if (Auth::can('fornecedores')) $cadastrosItems[] = ['href' => '/fornecedores', 'label' => 'Fornecedores', 'icon' => 'building', 'active' => $path === '/fornecedores'];
+                            if (Auth::can('clientes'))     $cadastrosItems[] = ['href' => '/clientes', 'label' => 'Clientes', 'icon' => 'user-friends', 'active' => $path === '/clientes'];
+                            if (Auth::can('motoboys'))     $cadastrosItems[] = ['href' => '/motoboys', 'label' => 'Motoboys', 'icon' => 'truck', 'active' => $path === '/motoboys'];
+                            if (Auth::can('ponto'))        $cadastrosItems[] = ['href' => '/ponto', 'label' => 'Marcação de Ponto', 'icon' => 'clock', 'active' => $path === '/ponto'];
+                            if (!empty($cadastrosItems)) {
+                                $navGroups['cadastros'] = ['label' => 'Cadastros & Estoque', 'icon' => 'boxes', 'items' => $cadastrosItems];
+                            }
+
+                            $gestaoItems = [];
+                            if (Auth::can('relatorios'))  $gestaoItems[] = ['href' => '/relatorios', 'label' => 'Relatórios', 'icon' => 'chart-line', 'active' => $path === '/relatorios'];
+                            if (Auth::can('mensagens'))   $gestaoItems[] = ['href' => '/mensagens', 'label' => 'Mensagens', 'icon' => 'chat', 'active' => $path === '/mensagens'];
+                            if (Auth::can('integracoes')) $gestaoItems[] = ['href' => '/integracoes', 'label' => 'Integrações', 'icon' => 'mobile', 'active' => $path === '/integracoes'];
+                            $gestaoItems[] = ['href' => '/notificacoes', 'label' => 'Notificações', 'icon' => 'bell', 'active' => $path === '/notificacoes'];
+                            if (Auth::can('meu_plano'))   $gestaoItems[] = ['href' => '/meu-plano', 'label' => 'Meu Plano', 'icon' => 'card', 'active' => $path === '/meu-plano'];
+                            if (Auth::can('usuarios'))    $gestaoItems[] = ['href' => '/usuarios', 'label' => $isSuperAdmin ? 'Usuários Globais' : 'Licenças Equipe', 'icon' => 'users', 'active' => in_array($path, ['/usuarios', '/users'], true)];
+                            if (Auth::can('logs'))        $gestaoItems[] = ['href' => '/logs', 'label' => 'Auditoria / Logs', 'icon' => 'shield', 'active' => $path === '/logs'];
+                            if (!empty($gestaoItems)) {
+                                $navGroups['gestao'] = ['label' => $isLojista ? 'Gestão do Lojista' : 'Gestão & Sistema', 'icon' => 'settings', 'items' => $gestaoItems];
+                            }
+
+                            $activeGroupKey = null;
+                            foreach ($navGroups as $gKey => $grp) {
+                                foreach ($grp['items'] as $it) {
+                                    if (!empty($it['active'])) {
+                                        $activeGroupKey = $gKey;
+                                        break 2;
+                                    }
+                                }
+                            }
+                            if ($activeGroupKey === null && !empty($navGroups)) {
+                                $activeGroupKey = array_key_first($navGroups);
+                            }
+                        ?>
+
+                        <div class="gein-side-nav-scroll" id="gein-side-accordion">
+                            <?php foreach ($navGroups as $gKey => $grp): ?>
+                                <?php $isOpen = ($gKey === $activeGroupKey); ?>
+                                <div class="gein-side-group <?= $isOpen ? 'is-open' : ''; ?> <?= !empty($grp['super']) ? 'is-super' : ''; ?>" data-side-group="<?= htmlspecialchars($gKey, ENT_QUOTES, 'UTF-8'); ?>">
+                                    <button type="button" class="gein-side-group-head sideDados" aria-expanded="<?= $isOpen ? 'true' : 'false'; ?>">
+                                        <span class="gein-side-group-title">
+                                            <?= Icon::svg((string) $grp['icon']); ?>
+                                            <span><?= htmlspecialchars((string) $grp['label'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                        </span>
+                                        <span class="gein-side-group-chevron"><?= Icon::svg('chevron-down'); ?></span>
+                                    </button>
+                                    <div class="gein-side-group-body">
+                                        <?php foreach ($grp['items'] as $item): ?>
+                                            <a href="<?= htmlspecialchars((string) $item['href'], ENT_QUOTES, 'UTF-8'); ?>" <?= !empty($item['blank']) ? 'target="_blank" rel="noopener"' : ''; ?> title="<?= htmlspecialchars((string) $item['label'], ENT_QUOTES, 'UTF-8'); ?>">
+                                                <div class="btn btn-default defaul-color-bg-2 <?= !empty($item['active']) ? 'ativo' : ''; ?>">
+                                                    <span class="icon-menu"><?= Icon::svg((string) $item['icon']); ?><span class="tooltiptext"><?= htmlspecialchars((string) $item['label'], ENT_QUOTES, 'UTF-8'); ?></span></span>
+                                                    <p class="txt-menu"><?= htmlspecialchars((string) $item['label'], ENT_QUOTES, 'UTF-8'); ?></p>
+                                                </div>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
                         </div>
-
-                        <?php if (Auth::can('dashboard')): ?>
-                            <a href="/dashboard" title="Dashboard">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Dashboard</span></span>
-                                    <p class="txt-menu">Dashboard</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('pos')): ?>
-                            <a href="/pos" title="POS — Ponto de Venda">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('cash-register'); ?><span class="tooltiptext">POS</span></span>
-                                    <p class="txt-menu">POS</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('caixa')): ?>
-                            <a href="/caixa" title="Abertura e Fechamento de Caixa">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/caixa' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('wallet'); ?><span class="tooltiptext">Caixa</span></span>
-                                    <p class="txt-menu">Caixa</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('delivery')): ?>
-                            <a href="/delivery" title="Delivery — Kanban">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/delivery' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Delivery</span></span>
-                                    <p class="txt-menu">Delivery</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('minhas_entregas')): ?>
-                            <a href="/minhas-entregas" title="Portal do Motoboy — Entregas e Rotas">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/minhas-entregas' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('pin'); ?><span class="tooltiptext">Minhas Entregas</span></span>
-                                    <p class="txt-menu">Minhas Entregas</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('motoboys')): ?>
-                            <a href="/motoboys" title="Gestão de Motoboys">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/motoboys' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('truck'); ?><span class="tooltiptext">Motoboys</span></span>
-                                    <p class="txt-menu">Motoboys</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('kds')): ?>
-                            <a href="/kds" title="KDS — Monitor de Cozinha">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/kds' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('utensils'); ?><span class="tooltiptext">KDS (Cozinha)</span></span>
-                                    <p class="txt-menu">KDS (Cozinha)</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('estoque')): ?>
-                            <a href="/estoque" title="Estoque">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/estoque' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('boxes'); ?><span class="tooltiptext">Estoque</span></span>
-                                    <p class="txt-menu">Estoque</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('fornecedores')): ?>
-                            <a href="/fornecedores" title="Fornecedores">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('building'); ?><span class="tooltiptext">Fornecedores</span></span>
-                                    <p class="txt-menu">Fornecedores</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <a href="/loja" target="_blank" title="Abrir Cardápio Online Público">
-                            <div class="btn btn-default m-t-1 defaul-color-bg-2">
-                                <span class="icon-menu"><?= Icon::svg('store'); ?><span class="tooltiptext">Cardápio Online</span></span>
-                                <p class="txt-menu">Cardápio Online</p>
-                            </div>
-                        </a>
-                        <?php if (Auth::can('ponto')): ?>
-                            <a href="/ponto" title="Marcação de Ponto">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/ponto' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('clock'); ?><span class="tooltiptext">Marcação de Ponto</span></span>
-                                    <p class="txt-menu">Marcação de Ponto</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-                        <?php if (Auth::can('clientes')): ?>
-                            <a href="/clientes" title="Clientes">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/clientes' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('user-friends'); ?><span class="tooltiptext">Clientes</span></span>
-                                    <p class="txt-menu">Clientes</p>
-                                </div>
-                            </a>
-                        <?php endif; ?>
-
-                        <?php if (Auth::can('relatorios') || Auth::can('mensagens') || Auth::can('meu_plano') || Auth::can('usuarios') || Auth::can('logs')): ?>
-                            <div class="sideDados" style="margin:0.85rem 0 0.25rem; font-size:0.7rem; font-weight:700; text-transform:uppercase; color:#64748b; letter-spacing:0.06em;">
-                                <?= $isLojista ? 'Gestão do Lojista' : 'Gestão'; ?>
-                            </div>
-                            <?php if (Auth::can('relatorios')): ?>
-                                <a href="/relatorios" title="Relatórios Gerenciais">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/relatorios' ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('chart-line'); ?><span class="tooltiptext">Relatórios</span></span>
-                                        <p class="txt-menu">Relatórios</p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                            <?php if (Auth::can('mensagens')): ?>
-                                <a href="/mensagens" title="Mensagens e Contato">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/mensagens' ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('chat'); ?><span class="tooltiptext">Mensagens</span></span>
-                                        <p class="txt-menu">Mensagens</p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                            <?php if (Auth::can('integracoes')): ?>
-                                <a href="/integracoes" title="Integrações (E-mail e WhatsApp Evolution)">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/integracoes' ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('mobile'); ?><span class="tooltiptext">Integrações</span></span>
-                                        <p class="txt-menu">Integrações</p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                            <a href="/notificacoes" title="Central de Notificações">
-                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/notificacoes' ? 'ativo' : ''; ?>">
-                                    <span class="icon-menu"><?= Icon::svg('bell'); ?><span class="tooltiptext">Notificações</span></span>
-                                    <p class="txt-menu">Notificações</p>
-                                </div>
-                            </a>
-                            <?php if (Auth::can('meu_plano')): ?>
-                                <a href="/meu-plano" title="Meu Plano e Empresa">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('card'); ?><span class="tooltiptext">Meu Plano</span></span>
-                                        <p class="txt-menu">Meu Plano</p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                            <?php if (Auth::can('usuarios')): ?>
-                                <a href="/usuarios" title="Equipe e Licenças">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('users'); ?><span class="tooltiptext">Equipe / Licenças</span></span>
-                                        <p class="txt-menu"><?= $isSuperAdmin ? 'Usuários Globais' : 'Licenças Equipe'; ?></p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                            <?php if (Auth::can('logs')): ?>
-                                <a href="/logs" title="Logs de Auditoria">
-                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/logs' ? 'ativo' : ''; ?>">
-                                        <span class="icon-menu"><?= Icon::svg('shield'); ?><span class="tooltiptext">Logs</span></span>
-                                        <p class="txt-menu">Auditoria / Logs</p>
-                                    </div>
-                                </a>
-                            <?php endif; ?>
-                        <?php endif; ?>
                     </div>
                 </div>
 

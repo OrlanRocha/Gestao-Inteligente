@@ -3412,3 +3412,183 @@ html[data-theme="dark"] .kds-shortcut-bar kbd {
         padding: 0.25rem 0.2rem 0.25rem 0;
     }
 }
+
+/* ==========================================================================
+   Sidebar Sticky + Grupos Colapsaveis (Acordeao) + Scrollbars Personalizadas
+   ========================================================================== */
+.grid-panel {
+    align-items: start;
+}
+
+.sbar-1 {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+}
+
+.sbar-1 > .sidebar-min {
+    max-height: calc(100dvh - 2rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.gein-side-nav-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding-right: 2px;
+}
+
+.gein-side-group {
+    border: 1px solid var(--gein-border);
+    border-radius: 10px;
+    background: rgba(148, 163, 184, 0.04);
+    overflow: hidden;
+    transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.gein-side-group.is-open {
+    border-color: rgba(61, 191, 167, 0.35);
+    background: rgba(61, 191, 167, 0.04);
+}
+
+.gein-side-group.is-super.is-open {
+    border-color: rgba(139, 92, 246, 0.42);
+    background: rgba(139, 92, 246, 0.05);
+}
+
+.gein-side-group-head {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: var(--gein-text-dark);
+    padding: 0.52rem 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.gein-side-group-head:hover {
+    background: rgba(61, 191, 167, 0.10);
+}
+
+.gein-side-group.is-super .gein-side-group-head {
+    color: #7c3aed;
+}
+
+html[data-theme="dark"] .gein-side-group.is-super .gein-side-group-head {
+    color: #a78bfa;
+}
+
+.gein-side-group-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
+}
+
+.gein-side-group-title svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    color: var(--gein-green);
+}
+
+.gein-side-group.is-super .gein-side-group-title svg {
+    color: currentColor;
+}
+
+.gein-side-group-chevron {
+    display: inline-flex;
+    transition: transform 0.2s ease;
+    opacity: 0.72;
+}
+
+.gein-side-group-chevron svg {
+    width: 15px;
+    height: 15px;
+}
+
+.gein-side-group.is-open .gein-side-group-chevron {
+    transform: rotate(180deg);
+    opacity: 1;
+}
+
+.gein-side-group-body {
+    display: none;
+    flex-direction: column;
+    gap: 0.28rem;
+    padding: 0.15rem 0.4rem 0.45rem;
+}
+
+.gein-side-group.is-open .gein-side-group-body {
+    display: flex;
+}
+
+.gein-side-group-body .btn.btn-default {
+    margin-top: 0 !important;
+    padding: 0.48rem 0.65rem;
+    font-size: 0.85rem;
+    border-radius: 8px;
+}
+
+/* Quando a sidebar esta recolhida (modo icones), mostra os icones limpos */
+.sidebar-min.minimizar .gein-side-group {
+    border: none;
+    background: transparent;
+}
+
+.sidebar-min.minimizar .gein-side-group-body {
+    display: flex;
+    padding: 0;
+    gap: 0.3rem;
+}
+
+/* Scrollbars Personalizadas Globais (Webkit + Firefox, Claro e Escuro) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(61, 191, 167, 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+
+::-webkit-scrollbar-track {
+    background: rgba(148, 163, 184, 0.08);
+    border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(61, 191, 167, 0.45);
+    border-radius: 999px;
+    transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(61, 191, 167, 0.82);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-track {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: rgba(61, 191, 167, 0.38);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+    background: rgba(79, 209, 185, 0.78);
+}

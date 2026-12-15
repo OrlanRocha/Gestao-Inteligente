@@ -573,4 +573,24 @@ document.addEventListener('DOMContentLoaded', () => {
         pollNotifications();
         setInterval(pollNotifications, 15000);
     }
+
+    // 12. Acordeao dos Grupos Colapsaveis da Sidebar (ao abrir um, fecha os demais)
+    const sideAccordion = document.getElementById('gein-side-accordion');
+    if (sideAccordion) {
+        const groups = Array.from(sideAccordion.querySelectorAll('.gein-side-group'));
+        groups.forEach((grp) => {
+            const head = grp.querySelector('.gein-side-group-head');
+            head?.addEventListener('click', () => {
+                const willOpen = !grp.classList.contains('is-open');
+                groups.forEach((other) => {
+                    other.classList.remove('is-open');
+                    other.querySelector('.gein-side-group-head')?.setAttribute('aria-expanded', 'false');
+                });
+                if (willOpen) {
+                    grp.classList.add('is-open');
+                    head.setAttribute('aria-expanded', 'true');
+                }
+            });
+        });
+    }
 });

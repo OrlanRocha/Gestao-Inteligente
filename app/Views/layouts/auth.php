@@ -12,11 +12,7 @@
 </head>
 <body>
     <?php if (!empty($flash) && !empty($flash['message'])): ?>
-        <div style="max-width: 900px; margin: 1rem auto 0; padding: 0 1rem;">
-            <div class="gein-flash <?= htmlspecialchars($flash['type'] ?? 'success', ENT_QUOTES, 'UTF-8'); ?>">
-                <?= htmlspecialchars($flash['message'], ENT_QUOTES, 'UTF-8'); ?>
-            </div>
-        </div>
+        <div class="gein-flash-data" data-type="<?= htmlspecialchars((string) ($flash['type'] ?? 'success'), ENT_QUOTES, 'UTF-8'); ?>" data-message="<?= htmlspecialchars((string) $flash['message'], ENT_QUOTES, 'UTF-8'); ?>" hidden></div>
     <?php endif; ?>
 
     <?= $content ?? '' ?>

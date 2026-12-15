@@ -92,7 +92,7 @@ class EntregadorPortalController extends Controller
         $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
         $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
 
-        $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'a_caminho');
+        $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'em_rota');
         $this->pdv->atualizarStatus($pedidoId, 'saiu_entrega', $uid ?: null);
         $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'inicio', $lat, $lng, $uid ?: null);
         if ($uid > 0) {

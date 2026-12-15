@@ -118,23 +118,118 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // 9. Sistema global de Toast e Modal Interativo (substitui alert() e confirm() nativos)
-    let toastEl = document.getElementById('gein-global-toast');
-    if (!toastEl) {
-        toastEl = document.createElement('div');
-        toastEl.id = 'gein-global-toast';
-        toastEl.className = 'kanban-toast';
-        document.body.appendChild(toastEl);
+    // 9. Sistema Global de Toasts Flutuantes Animados (CSS + JS Puro) e Modal Interativo
+    let toastStack = document.getElementById('gein-toast-stack');
+    if (!toastStack) {
+        toastStack = document.createElement('div');
+        toastStack.id = 'gein-toast-stack';
+        toastStack.className = 'gein-toast-stack';
+        toastStack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toastStack);
     }
-    let toastTimer = null;
-    window.GeinToast = {
-        show(message) {
-            toastEl.textContent = message;
-            toastEl.classList.add('show');
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
-        }
+
+    const TOAST_META = {
+        success: { ico: '✓', title: 'Sucesso' },
+        error:   { ico: '✕', title: 'Atenção' },
+        warning: { ico: '!', title: 'Aviso' },
+        info:    { ico: 'i', title: 'Informação' }
     };
+
+    const normalizeToastType = (type, message) => {
+        const t = String(type || '').toLowerCase();
+        if (t === 'danger' || t === 'err' || t === 'error') return 'error';
+        if (t === 'warn' || t === 'warning') return 'warning';
+        if (t === 'info') return 'info';
+        if (t === 'success' || t === 'ok') return 'success';
+        const lower = String(message || '').toLowerCase();
+        if (lower.includes('erro') || lower.includes('inválid') || lower.includes('não foi possível') || lower.includes('falha')) {
+            return 'error';
+        }
+        return 'success';
+    };
+
+    const createToast = (message, type = '', duration = 4500) => {
+        if (!message) return;
+        const kind = normalizeToastType(type, message);
+        const meta = TOAST_META[kind] || TOAST_META.info;
+        const ms = Math.max(1800, Number(duration) || 4500);
+
+        const el = document.createElement('div');
+        el.className = `gein-toast ${kind}`;
+        el.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+        el.style.setProperty('--toast-dur', `${ms}ms`);
+        el.innerHTML = `
+            <span class="gein-toast-ico" aria-hidden="true">${meta.ico}</span>
+            <div class="gein-toast-content">
+                <strong class="gein-toast-title">${meta.title}</strong>
+                <div class="gein-toast-msg"></div>
+            </div>
+            <button type="button" class="gein-toast-close" aria-label="Fechar alerta">✕</button>
+            <div class="gein-toast-bar"></div>
+        `;
+        el.querySelector('.gein-toast-msg').textContent = String(message);
+        toastStack.appendChild(el);
+
+        while (toastStack.children.length > 5) {
+            toastStack.firstElementChild?.remove();
+        }
+
+        let remaining = ms;
+        let startedAt = Date.now();
+        let timer = null;
+        let closed = false;
+
+        const dismiss = () => {
+            if (closed) return;
+            closed = true;
+            clearTimeout(timer);
+            el.classList.add('is-leaving');
+            setTimeout(() => el.remove(), 300);
+        };
+
+        const startTimer = () => {
+            startedAt = Date.now();
+            clearTimeout(timer);
+            timer = setTimeout(dismiss, remaining);
+        };
+
+        el.addEventListener('mouseenter', () => {
+            clearTimeout(timer);
+            remaining = Math.max(400, remaining - (Date.now() - startedAt));
+        });
+        el.addEventListener('mouseleave', startTimer);
+        el.addEventListener('click', dismiss);
+        el.querySelector('.gein-toast-close')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dismiss();
+        });
+
+        startTimer();
+    };
+
+    window.GeinToast = {
+        show: (message, type = '', duration = 4500) => createToast(message, type, duration),
+        success: (message, duration = 4200) => createToast(message, 'success', duration),
+        error: (message, duration = 5500) => createToast(message, 'error', duration),
+        warning: (message, duration = 5000) => createToast(message, 'warning', duration),
+        info: (message, duration = 4200) => createToast(message, 'info', duration)
+    };
+
+    // Converte automaticamente todos os flash alerts do PHP em toasts flutuantes animados
+    document.querySelectorAll('.gein-flash-data').forEach((node) => {
+        const msg = (node.dataset.message || '').trim();
+        const type = node.dataset.type || 'success';
+        if (msg) createToast(msg, type, type === 'error' ? 5500 : 4500);
+        node.remove();
+    });
+    document.querySelectorAll('.gein-flash').forEach((node) => {
+        const msg = (node.textContent || '').trim();
+        const type = node.classList.contains('error') ? 'error'
+            : (node.classList.contains('warning') ? 'warning'
+            : (node.classList.contains('info') ? 'info' : 'success'));
+        if (msg) createToast(msg, type, type === 'error' ? 5500 : 4500);
+        node.remove();
+    });
 
     const modalBackdrop = document.getElementById('gein-modal-backdrop');
     const modalBox = document.getElementById('gein-modal-box');

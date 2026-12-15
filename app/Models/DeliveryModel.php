@@ -82,6 +82,9 @@ class DeliveryModel extends Model
 
     public function atribuirMotoboy(int $id, ?int $motoboyId, string $statusMotoboy): void
     {
+        if ($statusMotoboy === 'a_caminho' || $statusMotoboy === 'saiu_entrega') {
+            $statusMotoboy = 'em_rota';
+        }
         if (!array_key_exists($statusMotoboy, self::STATUS_MOTOBOY)) {
             throw new DomainException('Status do motoboy inválido.');
         }

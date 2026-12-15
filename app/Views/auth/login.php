@@ -12,7 +12,7 @@
                             </a>
                         </div>
                         <div>
-                            <h4 class="f-s-5" style="color: rgba(75,75,75,1);">Bem-vindo novamente!</h4>
+                            <h4 class="f-s-5">Bem-vindo novamente!</h4>
                         </div>
                     </div>
                     <div class="p-relative">

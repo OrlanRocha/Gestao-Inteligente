@@ -203,9 +203,10 @@ hr {
 }
 
 .limite {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 1rem;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 1.25rem;
 }
 
 /* Grids */
@@ -526,7 +527,7 @@ hr {
     box-shadow: 0 6px 16px rgba(26, 168, 142, 0.32);
 }
 
-.box-planos { width: 100%; max-width: 1124px; background-color: var(--gein-surface); border-radius: 14px; }
+.box-planos { width: 100%; max-width: 100%; background-color: var(--gein-surface); border-radius: 14px; }
 .ideia-img img { max-width: 90px; margin: 0 auto 0.75rem auto; }
 .cor-plano-b1 { color: var(--gein-text-dark); margin: 0 0 0.35rem 0; }
 .cor-plano-b2 { color: var(--gein-muted); font-weight: 400; margin: 0; }
@@ -566,8 +567,9 @@ hr {
    Painel de Controle (Template-GestaoInteligente: Sidebar Retratil + Breadcrumb + Cards)
    ========================================================================== */
 header nav {
-    max-width: 1366px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -578,8 +580,9 @@ header nav {
 .header-right { margin-left: auto; display: flex; align-items: center; gap: 0.65rem; }
 
 .grid-panel {
-    max-width: 1366px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
     display: grid;
     grid-template-columns: 230px minmax(0, 1fr);
     gap: 1.15rem;
@@ -588,8 +591,9 @@ header nav {
 }
 
 .grid-panel-oculto {
-    max-width: 1366px;
-    margin: 0 auto;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
     display: grid;
     grid-template-columns: 76px minmax(0, 1fr);
     gap: 1.15rem;

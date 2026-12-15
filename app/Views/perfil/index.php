@@ -8,7 +8,7 @@
     </button>
 </div>
 
-<section class="gein-card gein-tab-panel active" id="perfil-tab-dados" style="max-width:680px;">
+<section class="gein-card gein-tab-panel active" id="perfil-tab-dados">
     <h3>Meus Dados Pessoais</h3>
     <form method="post" action="/perfil" class="gein-form">
         <div>
@@ -35,7 +35,7 @@
     </form>
 </section>
 
-<section class="gein-card gein-tab-panel" id="perfil-tab-senha" style="max-width:680px;">
+<section class="gein-card gein-tab-panel" id="perfil-tab-senha">
     <h3>Segurança e Alteração de Senha</h3>
     <p class="gein-muted" style="margin-bottom: 0.9rem;">
         Mantenha sua conta protegida utilizando uma senha forte (mínimo 6 caracteres).

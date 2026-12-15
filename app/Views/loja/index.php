@@ -53,7 +53,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             border-color: var(--loja-secondary);
         }
 
-        .loja-wrap { max-width: 1200px; width: 100%; margin: 0 auto; }
+        .loja-wrap { max-width: 100%; width: 100%; margin: 0; }
 
         /* 1. Banner Capa estilo iFood */
         .if-banner {

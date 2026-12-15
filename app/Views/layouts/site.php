@@ -47,7 +47,7 @@ $esc = static fn(string $k): string => htmlspecialchars((string) ($cfg[$k] ?? ''
 
     <div class="main">
         <header class="p-2 p-b-0 txt-center color-bg-vd">
-            <div style="max-width: 980px; margin: 0 auto;">
+            <div style="width: 100%; padding: 0 1rem;">
                 <span class="f-left btn-nav-mob">
                     <label class="unselect f-s-6 cor-f-branco">&#9776;</label>
                 </span>

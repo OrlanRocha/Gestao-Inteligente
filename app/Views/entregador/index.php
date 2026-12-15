@@ -133,12 +133,20 @@ $statusLabel = static fn(string $st): string => match ($st) {
 
                         <div class="gein-inline" style="flex-wrap:wrap;">
                             <?php if ($st !== 'saiu_entrega'): ?>
-                                <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/iniciar-rota" style="flex:1;">
-                                    <button type="submit" class="gein-btn sm" style="width:100%; justify-content:center;"><?= Icon::svg('truck'); ?> Iniciar Rota</button>
+                                <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/iniciar-rota" class="form-gps-action" style="flex:1;">
+                                    <input type="hidden" name="lat" value="">
+                                    <input type="hidden" name="lng" value="">
+                                    <button type="submit" class="gein-btn sm" style="width:100%; justify-content:center;"><?= Icon::svg('truck'); ?> Iniciar Rota (GPS)</button>
                                 </form>
+                            <?php elseif (!empty($p['inicio_rota_lat']) && !empty($p['inicio_rota_lng'])): ?>
+                                <a href="https://www.google.com/maps?q=<?= urlencode((string) $p['inicio_rota_lat'] . ',' . (string) $p['inicio_rota_lng']); ?>" target="_blank" rel="noopener" class="gein-badge info" style="text-decoration:none;">
+                                    📍 Saída GPS registrada
+                                </a>
                             <?php endif; ?>
-                            <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/concluir" style="flex:1;" data-confirm="Confirmar que este pedido foi entregue ao cliente?" data-confirm-title="Confirmar entrega?" data-confirm-btn="Entregue">
-                                <button type="submit" class="gein-btn sm success" style="width:100%; justify-content:center;"><?= Icon::svg('check-square'); ?> Entregue</button>
+                            <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/concluir" class="form-gps-action" data-confirm-gps="Confirmar entrega e registrar sua localização GPS atual?" style="flex:1;">
+                                <input type="hidden" name="lat" value="">
+                                <input type="hidden" name="lng" value="">
+                                <button type="submit" class="gein-btn sm success" style="width:100%; justify-content:center;"><?= Icon::svg('check-square'); ?> Entregue (GPS)</button>
                             </form>
                         </div>
                     </div>
@@ -227,6 +235,7 @@ $statusLabel = static fn(string $st): string => match ($st) {
                         <th>Cliente</th>
                         <th>Endereço</th>
                         <th>Pagamento</th>
+                        <th>GPS (Início / Entrega)</th>
                         <th>Taxa</th>
                         <th>Total</th>
                     </tr>
@@ -238,6 +247,19 @@ $statusLabel = static fn(string $st): string => match ($st) {
                         <td><?= htmlspecialchars((string) $c['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><small><?= htmlspecialchars((string) ($c['endereco_entrega'] ?: '-'), ENT_QUOTES, 'UTF-8'); ?></small></td>
                         <td><?= htmlspecialchars((string) $c['forma_pagamento'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td>
+                            <div class="gein-inline" style="gap:0.3rem; flex-wrap:wrap;">
+                                <?php if (!empty($c['inicio_rota_lat']) && !empty($c['inicio_rota_lng'])): ?>
+                                    <a href="https://www.google.com/maps?q=<?= urlencode((string) $c['inicio_rota_lat'] . ',' . (string) $c['inicio_rota_lng']); ?>" target="_blank" rel="noopener" class="gein-badge info" style="text-decoration:none;">Início</a>
+                                <?php endif; ?>
+                                <?php if (!empty($c['entrega_lat']) && !empty($c['entrega_lng'])): ?>
+                                    <a href="https://www.google.com/maps?q=<?= urlencode((string) $c['entrega_lat'] . ',' . (string) $c['entrega_lng']); ?>" target="_blank" rel="noopener" class="gein-badge success" style="text-decoration:none;">Entrega</a>
+                                <?php endif; ?>
+                                <?php if (empty($c['inicio_rota_lat']) && empty($c['entrega_lat'])): ?>
+                                    <small class="gein-muted">—</small>
+                                <?php endif; ?>
+                            </div>
+                        </td>
                         <td><strong>R$ <?= number_format((float) ($c['taxa_entrega'] ?? 0), 2, ',', '.'); ?></strong></td>
                         <td><strong>R$ <?= number_format((float) $c['total'], 2, ',', '.'); ?></strong></td>
                     </tr>
@@ -343,5 +365,35 @@ $statusLabel = static fn(string $st): string => match ($st) {
     };
 
     renderRoute();
+
+    // Captura localização GPS do celular ao iniciar rota e ao concluir entrega
+    const getGeoCoords = () => new Promise((resolve) => {
+        if (!navigator.geolocation) { resolve(null); return; }
+        navigator.geolocation.getCurrentPosition(
+            (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+            () => resolve(null),
+            { enableHighAccuracy: true, timeout: 6000, maximumAge: 15000 }
+        );
+    });
+
+    document.querySelectorAll('.form-gps-action').forEach((form) => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (form.dataset.confirmGps) {
+                const ok = await window.GeinModal.confirm('Confirmar Entrega', form.dataset.confirmGps, 'Confirmar Entrega', false);
+                if (!ok) return;
+            }
+            const btn = form.querySelector('button[type="submit"]');
+            if (btn) { btn.disabled = true; btn.textContent = 'Obtendo GPS...'; }
+            const coords = await getGeoCoords();
+            if (coords) {
+                const latIn = form.querySelector('input[name="lat"]');
+                const lngIn = form.querySelector('input[name="lng"]');
+                if (latIn) latIn.value = String(coords.lat);
+                if (lngIn) lngIn.value = String(coords.lng);
+            }
+            form.submit();
+        });
+    });
 })();
 </script>

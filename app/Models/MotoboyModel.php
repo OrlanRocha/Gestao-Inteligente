@@ -172,6 +172,51 @@ class MotoboyModel extends Model
         $stmt->execute();
     }
 
+    public function registrarLocalizacaoPedido(int $pedidoId, string $etapa, ?float $lat, ?float $lng, ?int $usuarioId = null): void
+    {
+        $temCoords = $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180;
+
+        try {
+            if ($etapa === 'inicio') {
+                $stmt = $this->db->prepare(
+                    'UPDATE pedidoloja
+                     SET inicio_rota_lat = :lat,
+                         inicio_rota_lng = :lng,
+                         inicio_rota_em = NOW()
+                     WHERE id = :id'
+                );
+            } else {
+                $stmt = $this->db->prepare(
+                    'UPDATE pedidoloja
+                     SET entrega_lat = :lat,
+                         entrega_lng = :lng,
+                         entrega_em = NOW()
+                     WHERE id = :id'
+                );
+            }
+            $stmt->bindValue(':lat', $temCoords ? round($lat, 7) : null, $temCoords ? PDO::PARAM_STR : PDO::PARAM_NULL);
+            $stmt->bindValue(':lng', $temCoords ? round($lng, 7) : null, $temCoords ? PDO::PARAM_STR : PDO::PARAM_NULL);
+            $stmt->bindValue(':id', $pedidoId, PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($temCoords && $usuarioId !== null && $usuarioId > 0) {
+                $mStmt = $this->db->prepare(
+                    'UPDATE motoboys
+                     SET ultima_lat = :lat,
+                         ultima_lng = :lng,
+                         ultima_loc_em = NOW()
+                     WHERE usuario_id = :uid'
+                );
+                $mStmt->bindValue(':lat', round($lat, 7));
+                $mStmt->bindValue(':lng', round($lng, 7));
+                $mStmt->bindValue(':uid', $usuarioId, PDO::PARAM_INT);
+                $mStmt->execute();
+            }
+        } catch (PDOException) {
+            // Não interrompe fluxo de entrega
+        }
+    }
+
     public function delete(int $id): void
     {
         $stmt = $this->db->prepare('DELETE FROM motoboys WHERE id = :id');
@@ -191,6 +236,8 @@ class MotoboyModel extends Model
             $sql = "SELECT p.id, p.numero_pedido, p.cliente_nome, p.endereco_entrega, p.forma_pagamento,
                            p.subtotal, p.taxa_entrega, p.desconto, p.total, p.observacao,
                            p.status, p.motoboy_id, p.status_motoboy, p.created_at, p.updated_at,
+                           p.inicio_rota_lat, p.inicio_rota_lng, p.inicio_rota_em,
+                           p.entrega_lat, p.entrega_lng, p.entrega_em,
                            c.telefone AS cliente_telefone, c.email AS cliente_email,
                            u.nome AS motoboy_nome
                     FROM pedidoloja p

@@ -82,7 +82,12 @@
                                 <br><span class="gein-badge warning"><?= (int) $m['entregas_abertas']; ?> em aberto</span>
                             <?php endif; ?>
                         </td>
-                        <td><span class="gein-badge <?= $dispBadge; ?>"><?= htmlspecialchars($dispLabel, ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td>
+                            <span class="gein-badge <?= $dispBadge; ?>"><?= htmlspecialchars($dispLabel, ENT_QUOTES, 'UTF-8'); ?></span>
+                            <?php if (!empty($m['ultima_lat']) && !empty($m['ultima_lng'])): ?>
+                                <br><a href="https://www.google.com/maps?q=<?= urlencode((string) $m['ultima_lat'] . ',' . (string) $m['ultima_lng']); ?>" target="_blank" rel="noopener" style="font-size:0.74rem; color:#3DBFA7; text-decoration:none;">📍 Último GPS</a>
+                            <?php endif; ?>
+                        </td>
                         <td>
                             <div class="gein-inline">
                                 <?php if (Auth::canEdit('motoboys')): ?>

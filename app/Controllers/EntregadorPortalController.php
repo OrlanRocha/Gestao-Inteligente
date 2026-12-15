@@ -88,8 +88,13 @@ class EntregadorPortalController extends Controller
             throw new InvalidArgumentException('Pedido inválido.');
         }
 
+        $input = $this->input();
+        $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
+        $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
+
         $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'a_caminho');
         $this->pdv->atualizarStatus($pedidoId, 'saiu_entrega', $uid ?: null);
+        $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'inicio', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
             $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'em_rota');
         }
@@ -104,7 +109,8 @@ class EntregadorPortalController extends Controller
             );
         }
 
-        $this->redirect('/minhas-entregas', 'success', 'Rota iniciada! O cliente foi notificado.');
+        $gpsInfo = ($lat !== null && $lng !== null) ? ' (GPS de saída registrado!)' : '';
+        $this->redirect('/minhas-entregas', 'success', 'Rota iniciada! O cliente foi notificado.' . $gpsInfo);
     }
 
     public function concluirEntrega(array $params = []): void
@@ -115,8 +121,13 @@ class EntregadorPortalController extends Controller
             throw new InvalidArgumentException('Pedido inválido.');
         }
 
+        $input = $this->input();
+        $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
+        $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
+
         $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'entregue');
         $this->pdv->atualizarStatus($pedidoId, 'concluido', $uid ?: null);
+        $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'entrega', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
             $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'disponivel');
         }
@@ -131,7 +142,8 @@ class EntregadorPortalController extends Controller
             );
         }
 
-        $this->redirect('/minhas-entregas', 'success', 'Entrega concluída com sucesso!');
+        $gpsInfo = ($lat !== null && $lng !== null) ? ' (GPS da entrega registrado!)' : '';
+        $this->redirect('/minhas-entregas', 'success', 'Entrega concluída com sucesso!' . $gpsInfo);
     }
 
     public function disponibilidade(): void

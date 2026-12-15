@@ -1034,14 +1034,10 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         </div>
 
                         <!-- Modo CEP -->
-                        <div id="wiz-addr-cep-box" style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;">
+                        <div id="wiz-addr-cep-box" style="display:flex; flex-direction:column; gap:0.45rem;">
                             <div class="wiz-field">
-                                <label for="wiz-cep">CEP</label>
+                                <label for="wiz-cep">CEP (preenche o endereço automaticamente)</label>
                                 <input id="wiz-cep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000">
-                            </div>
-                            <div class="wiz-field">
-                                <label for="wiz-num">Número / Compl.</label>
-                                <input id="wiz-num" type="text" placeholder="Ex: 120, Ap 4">
                             </div>
                         </div>
 
@@ -1053,9 +1049,42 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                             <small class="gein-muted" id="wiz-gps-coords" style="display:none;"></small>
                         </div>
 
-                        <div class="wiz-field">
-                            <label for="wiz-end">Endereço Completo de Entrega *</label>
-                            <input id="wiz-end" type="text" name="endereco_entrega" placeholder="Rua, número, bairro, cidade">
+                        <!-- Campos separados do endereço -->
+                        <input type="hidden" id="wiz-end" name="endereco_entrega" value="">
+                        <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.55rem;">
+                            <div class="wiz-field">
+                                <label for="wiz-end-rua">Rua / Logradouro *</label>
+                                <input id="wiz-end-rua" type="text" placeholder="Ex: Av. Paulista">
+                            </div>
+                            <div class="wiz-field">
+                                <label for="wiz-end-numero">Número *</label>
+                                <input id="wiz-end-numero" type="text" placeholder="Ex: 1000">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;">
+                            <div class="wiz-field">
+                                <label for="wiz-end-bairro">Bairro *</label>
+                                <input id="wiz-end-bairro" type="text" placeholder="Ex: Bela Vista">
+                            </div>
+                            <div class="wiz-field">
+                                <label for="wiz-end-complemento">Complemento</label>
+                                <input id="wiz-end-complemento" type="text" placeholder="Ex: Apto 42, Bloco B">
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:2fr 1fr; gap:0.55rem;">
+                            <div class="wiz-field">
+                                <label for="wiz-end-cidade">Cidade *</label>
+                                <input id="wiz-end-cidade" type="text" placeholder="Ex: São Paulo">
+                            </div>
+                            <div class="wiz-field">
+                                <label for="wiz-end-estado">Estado (UF) *</label>
+                                <select id="wiz-end-estado">
+                                    <option value="">UF</option>
+                                    <?php foreach (['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'] as $ufOpt): ?>
+                                        <option value="<?= $ufOpt; ?>"><?= $ufOpt; ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
                         </div>
                         <button type="button" class="gein-btn sm secondary" id="wiz-btn-frete" style="align-self:flex-start;">
                             <?= Icon::svg('pin'); ?> Calcular Distância (KM) e Frete
@@ -1119,8 +1148,8 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         </div>
                     <?php endif; ?>
                     <div class="wiz-field">
-                        <label for="wiz-obs">Observação (troco, referência...)</label>
-                        <input id="wiz-obs" type="text" name="observacao" placeholder="Ex: Troco para R$ 50 • Portão azul">
+                        <label for="wiz-obs">Observações do Pedido (opcional)</label>
+                        <textarea id="wiz-obs" name="observacao" rows="2" placeholder="Ex: Troco para R$ 50 • Portão azul • Sem cebola • Tocar interfone 12" style="width:100%; border:1.5px solid var(--gein-border); border-radius:10px; padding:0.65rem 0.8rem; font-family:inherit; font-size:0.86rem; background:var(--gein-surface); color:var(--gein-text); resize:vertical;"></textarea>
                     </div>
                     <div class="loja-totals" style="padding:0.7rem; border-radius:10px; background:rgba(148,163,184,0.08); border:1px solid var(--gein-border);">
                         <div class="loja-tot-row"><span>Subtotal</span><strong id="wiz-sum-sub">R$ 0,00</strong></div>
@@ -1506,12 +1535,72 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         });
         document.querySelectorAll('[data-go-step]').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.goStep))));
 
+        const endInput = document.getElementById('wiz-end');
+        const ruaInput = document.getElementById('wiz-end-rua');
+        const numInput = document.getElementById('wiz-end-numero');
+        const bairroInput = document.getElementById('wiz-end-bairro');
+        const complInput = document.getElementById('wiz-end-complemento');
+        const cidadeInput = document.getElementById('wiz-end-cidade');
+        const estadoInput = document.getElementById('wiz-end-estado');
+        const cepInput = document.getElementById('wiz-cep');
+
+        const montarEnderecoCompleto = () => {
+            const rua = (ruaInput?.value || '').trim();
+            const num = (numInput?.value || '').trim();
+            const compl = (complInput?.value || '').trim();
+            const bairro = (bairroInput?.value || '').trim();
+            const cidade = (cidadeInput?.value || '').trim();
+            const uf = (estadoInput?.value || '').trim().toUpperCase();
+            const cep = (cepInput?.value || '').trim();
+
+            const partes = [];
+            if (rua) {
+                let linha = num ? `${rua}, ${num}` : rua;
+                if (compl) linha += ` (${compl})`;
+                partes.push(linha);
+            }
+            if (bairro) partes.push(bairro);
+            if (cidade) partes.push(uf ? `${cidade} - ${uf}` : cidade);
+            else if (uf) partes.push(uf);
+            if (cep) partes.push(`CEP ${cep}`);
+
+            const full = partes.join(', ');
+            if (endInput) endInput.value = full;
+            return full;
+        };
+
+        [ruaInput, numInput, bairroInput, complInput, cidadeInput, estadoInput].forEach((el) => {
+            el?.addEventListener('input', montarEnderecoCompleto);
+            el?.addEventListener('change', montarEnderecoCompleto);
+        });
+
+        const preencherCamposEndereco = (raw) => {
+            const txt = String(raw || '').trim();
+            if (!txt) return;
+            if (endInput) endInput.value = txt;
+            // Tenta separar formato padrão "Rua, Número (Compl), Bairro, Cidade - UF"
+            const parts = txt.split(',').map((s) => s.trim()).filter(Boolean);
+            if (parts.length >= 1 && ruaInput) ruaInput.value = parts[0];
+            if (parts.length >= 2 && numInput) {
+                const mCompl = parts[1].match(/^([^(]+)(?:\(([^)]+)\))?$/);
+                numInput.value = (mCompl ? mCompl[1] : parts[1]).trim();
+                if (mCompl && mCompl[2] && complInput) complInput.value = mCompl[2].trim();
+            }
+            if (parts.length >= 3 && bairroInput) bairroInput.value = parts[2];
+            if (parts.length >= 4) {
+                const cidUf = parts[3].split(/\s*[-/]\s*/);
+                if (cidadeInput) cidadeInput.value = (cidUf[0] || '').trim();
+                if (estadoInput && cidUf[1]) estadoInput.value = cidUf[1].trim().toUpperCase().slice(0, 2);
+            }
+            montarEnderecoCompleto();
+        };
+
         const preencherCliente = (cliente) => {
             const badge = document.getElementById('wiz-client-badge');
             if (cliente) {
                 document.getElementById('wiz-nome').value = cliente.nome || '';
                 document.getElementById('wiz-email').value = cliente.email || '';
-                document.getElementById('wiz-end').value = cliente.endereco || '';
+                preencherCamposEndereco(cliente.endereco || '');
                 if (badge) badge.innerHTML = '<strong>Que bom te ver de volta!</strong> Puxamos seus dados e endereço salvos.';
             } else {
                 if (badge) badge.textContent = 'Primeira compra! Preencha seu nome e endereço — vamos salvar para a próxima.';
@@ -1576,8 +1665,12 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
         const calcularFrete = async () => {
             if (modInput.value !== 'delivery') return true;
-            const end = (document.getElementById('wiz-end')?.value || '').trim();
-            if (!end) { showMsg('Informe o endereço completo de entrega.', 'err'); return false; }
+            if (!(ruaInput?.value || '').trim()) { showMsg('Informe a Rua / Logradouro de entrega.', 'err'); ruaInput?.focus(); return false; }
+            if (!(numInput?.value || '').trim()) { showMsg('Informe o Número do endereço.', 'err'); numInput?.focus(); return false; }
+            if (!(bairroInput?.value || '').trim()) { showMsg('Informe o Bairro.', 'err'); bairroInput?.focus(); return false; }
+            if (!(cidadeInput?.value || '').trim()) { showMsg('Informe a Cidade.', 'err'); cidadeInput?.focus(); return false; }
+            if (!(estadoInput?.value || '').trim()) { showMsg('Selecione o Estado (UF).', 'err'); estadoInput?.focus(); return false; }
+            const end = montarEnderecoCompleto();
             const infoEl = document.getElementById('wiz-frete-info');
             const btn = document.getElementById('wiz-btn-frete');
             btn.disabled = true; btn.textContent = 'Calculando...';
@@ -1635,27 +1728,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         document.getElementById('wiz-btn-alterar-end')?.addEventListener('click', () => {
             const faBox = document.getElementById('wiz-fora-area-box');
             if (faBox) faBox.style.display = 'none';
-            const endEl = document.getElementById('wiz-end');
-            endEl?.focus();
-            endEl?.select();
+            ruaInput?.focus();
+            ruaInput?.select();
         });
 
         // 3 Modos de Endereço: CEP (ViaCEP), GPS (Reverse Geocoding) e Manual
         const cepBox = document.getElementById('wiz-addr-cep-box');
         const gpsBox = document.getElementById('wiz-addr-gps-box');
-        const cepInput = document.getElementById('wiz-cep');
-        const numInput = document.getElementById('wiz-num');
-        const endInput = document.getElementById('wiz-end');
         const gpsCoordsEl = document.getElementById('wiz-gps-coords');
-        let cepBaseData = null;
-
-        const atualizarEnderecoPorCep = () => {
-            if (!cepBaseData || !endInput) return;
-            const num = (numInput?.value || '').trim();
-            const ruaComNum = num ? `${cepBaseData.logradouro}, ${num}` : cepBaseData.logradouro;
-            const partes = [ruaComNum, cepBaseData.bairro, `${cepBaseData.localidade} - ${cepBaseData.uf}`].filter(Boolean);
-            endInput.value = partes.join(', ');
-        };
 
         document.querySelectorAll('.addr-mode-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -1666,9 +1746,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 btn.classList.add('active');
                 btn.classList.remove('secondary');
                 const mode = btn.dataset.addrMode;
-                if (cepBox) cepBox.style.display = mode === 'cep' ? 'grid' : 'none';
+                if (cepBox) cepBox.style.display = mode === 'cep' ? 'flex' : 'none';
                 if (gpsBox) gpsBox.style.display = mode === 'gps' ? 'flex' : 'none';
-                if (mode === 'manual') endInput?.focus();
+                if (mode === 'manual') ruaInput?.focus();
                 if (mode === 'cep') cepInput?.focus();
             });
         });
@@ -1681,19 +1761,21 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     const r = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
                     const d = await r.json();
                     if (!d.erro) {
-                        cepBaseData = d;
-                        atualizarEnderecoPorCep();
-                        showMsg(`CEP encontrado: ${d.logradouro || ''} — ${d.bairro || ''}, ${d.localidade}/${d.uf}. Informe o número!`, 'ok');
+                        if (ruaInput) ruaInput.value = d.logradouro || '';
+                        if (bairroInput) bairroInput.value = d.bairro || '';
+                        if (cidadeInput) cidadeInput.value = d.localidade || '';
+                        if (estadoInput && d.uf) estadoInput.value = String(d.uf).toUpperCase();
+                        montarEnderecoCompleto();
+                        showMsg(`CEP encontrado! Confira os campos e informe o número.`, 'ok');
                         numInput?.focus();
                     } else {
-                        showMsg('CEP não encontrado. Verifique os dígitos ou digite manualmente.', 'err');
+                        showMsg('CEP não encontrado. Verifique os dígitos ou preencha manualmente.', 'err');
                     }
                 } catch (_) {
-                    showMsg('Não foi possível consultar o CEP agora. Digite o endereço manualmente.', 'err');
+                    showMsg('Não foi possível consultar o CEP agora. Preencha o endereço manualmente.', 'err');
                 }
             }
         });
-        numInput?.addEventListener('input', atualizarEnderecoPorCep);
 
         document.getElementById('wiz-btn-gps')?.addEventListener('click', () => {
             if (!navigator.geolocation) {
@@ -1713,14 +1795,28 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                             body: JSON.stringify({ lat, lng })
                         });
                         const data = await r.json();
-                        if (data.ok && data.endereco) {
-                            endInput.value = data.endereco;
+                        if (data.ok) {
+                            if (ruaInput && data.rua) ruaInput.value = data.rua;
+                            if (numInput && data.numero) numInput.value = data.numero;
+                            if (bairroInput && data.bairro) bairroInput.value = data.bairro;
+                            if (cidadeInput && data.cidade) cidadeInput.value = data.cidade;
+                            if (estadoInput && data.estado) estadoInput.value = String(data.estado).toUpperCase();
+                            if (cepInput && data.cep) {
+                                const d = String(data.cep).replace(/\D/g, '').slice(0, 8);
+                                cepInput.value = d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
+                            }
+                            montarEnderecoCompleto();
                             if (gpsCoordsEl) {
                                 gpsCoordsEl.style.display = 'block';
                                 gpsCoordsEl.textContent = `📍 Coordenadas capturadas: ${data.coordenadas}`;
                             }
-                            showMsg('Endereço preenchido pela sua localização! Confira o número e calcule o frete.', 'ok');
-                            calcularFrete();
+                            if ((numInput?.value || '').trim()) {
+                                showMsg('Endereço preenchido pela sua localização! Calculando frete...', 'ok');
+                                calcularFrete();
+                            } else {
+                                showMsg('Endereço preenchido pelo GPS! Informe o número da residência para calcular o frete.', 'ok');
+                                numInput?.focus();
+                            }
                         } else {
                             showMsg(data.erro || 'Não foi possível identificar o endereço.', 'err');
                         }

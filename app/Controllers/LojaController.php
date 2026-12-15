@@ -452,21 +452,57 @@ class LojaController extends Controller
         }
         Logger::info('loja', 'novo_pedido_online', sprintf('Pedido online %s recebido de %s', (string) ($pedido['numero_pedido'] ?? '#' . $pedidoId), $clienteNome));
 
+        $codigoPedido = (string) ($pedido['numero_pedido'] ?? (string) $pedidoId);
         if ($this->wantsJson()) {
             $this->json([
                 'message' => 'Pedido recebido com sucesso! Já foi enviado para a cozinha e para o Delivery.',
                 'id' => $pedidoId,
-                'numero_pedido' => $pedido['numero_pedido'] ?? ('#' . $pedidoId),
+                'numero_pedido' => $codigoPedido,
                 'total' => (float) ($pedido['total'] ?? 0),
+                'acompanhar_url' => '/loja/pedido/' . urlencode($codigoPedido),
             ], 201);
             return;
         }
 
-        $this->redirect(
-            '/loja?pedido=' . urlencode((string) ($pedido['numero_pedido'] ?? ('#' . $pedidoId))),
-            'success',
-            sprintf('Pedido %s recebido! Já está em preparo na cozinha.', (string) ($pedido['numero_pedido'] ?? ('#' . $pedidoId)))
-        );
+        header('Location: /loja/pedido/' . rawurlencode($codigoPedido), true, 302);
+        exit;
+    }
+
+    /** Tela pública de acompanhamento do pedido do cliente (sem painel administrativo) */
+    public function acompanhar(array $params = []): void
+    {
+        $codigo = rawurldecode((string) ($params['codigo'] ?? ''));
+        $pedido = $this->pdv->findByCodigoWithItems($codigo);
+        $empresa = $this->empresa->empresa();
+
+        if ($pedido === null) {
+            http_response_code(404);
+        }
+
+        $viewFile = __DIR__ . '/../Views/loja/acompanhar.php';
+        require $viewFile;
+    }
+
+    /** Endpoint JSON para atualização em tempo real do acompanhamento do cliente */
+    public function statusPedido(array $params = []): void
+    {
+        $codigo = rawurldecode((string) ($params['codigo'] ?? ''));
+        $pedido = $this->pdv->findByCodigoWithItems($codigo);
+        if ($pedido === null) {
+            $this->json(['ok' => false, 'erro' => 'Pedido não encontrado.'], 404);
+            return;
+        }
+
+        $this->json([
+            'ok' => true,
+            'numero_pedido' => (string) ($pedido['numero_pedido'] ?? ('#' . $pedido['id'])),
+            'tipo' => (string) ($pedido['tipo'] ?? 'delivery'),
+            'status' => (string) ($pedido['status'] ?? 'aberto'),
+            'kds_status' => (string) ($pedido['kds_status'] ?? 'pendente'),
+            'delivery_status' => (string) ($pedido['delivery_status'] ?? 'aguardando'),
+            'motoboy_nome' => (string) ($pedido['motoboy_nome'] ?? ''),
+            'updated_at' => (string) ($pedido['updated_at'] ?? $pedido['created_at'] ?? ''),
+        ]);
     }
 
     /** @return array{0: float, 1: float}|null */

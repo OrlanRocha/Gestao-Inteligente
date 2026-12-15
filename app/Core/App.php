@@ -66,6 +66,12 @@ class App
         }
 
         http_response_code($status);
+        $uriPath = (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
+        if (str_starts_with($uriPath, '/loja')) {
+            echo '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ops! — Loja</title><link rel="stylesheet" href="/assets/css/estilo.css"></head><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:var(--gein-bg);"><div class="gein-card" style="max-width:460px;width:100%;text-align:center;padding:2rem 1.5rem;"><div style="font-size:2.4rem;margin-bottom:0.5rem;">😕</div><h2 style="margin:0 0 0.5rem;">Ops! Algo não saiu como esperado</h2><p class="gein-muted" style="margin:0 0 1.25rem;font-size:0.9rem;">' . htmlspecialchars($message, ENT_QUOTES, 'UTF-8') . '</p><a href="/loja" class="gein-btn" style="justify-content:center;">← Voltar ao Cardápio</a></div></body></html>';
+            return;
+        }
+
         $errorView = __DIR__ . '/../Views/errors/error.php';
         $layoutFile = __DIR__ . '/../Views/layouts/main.php';
         if (is_file($errorView) && is_file($layoutFile)) {

@@ -119,6 +119,28 @@ class PdvModel extends Model
         return $pedido;
     }
 
+    public function findByCodigoWithItems(string $codigo): ?array
+    {
+        $cod = trim($codigo);
+        if ($cod === '') {
+            return null;
+        }
+
+        if (ctype_digit($cod)) {
+            return $this->findWithItems((int) $cod);
+        }
+
+        $stmt = $this->db->prepare('SELECT id FROM pedidoloja WHERE numero_pedido = :num LIMIT 1');
+        $stmt->bindValue(':num', $cod);
+        $stmt->execute();
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            return null;
+        }
+
+        return $this->findWithItems((int) $row['id']);
+    }
+
     public function criarVenda(array $dados, array $itens, ?int $usuarioId = null): int
     {
         if (empty($itens)) {

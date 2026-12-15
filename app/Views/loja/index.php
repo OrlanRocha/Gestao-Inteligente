@@ -1061,6 +1061,23 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                             <?= Icon::svg('pin'); ?> Calcular Distância (KM) e Frete
                         </button>
                         <div id="wiz-frete-info" class="gein-hint" style="display:none; font-size:0.82rem;"></div>
+
+                        <!-- Aviso personalizado para endereço fora da área de entrega -->
+                        <div id="wiz-fora-area-box" style="display:none; padding:0.95rem 1rem; border-radius:14px; border:1.5px solid rgba(245,158,11,0.45); background:linear-gradient(135deg, rgba(254,243,199,0.75), rgba(255,251,235,0.95)); color:#78350f; flex-direction:column; gap:0.6rem; animation:wizFadeSlide 0.28s ease;">
+                            <div style="display:flex; align-items:flex-start; gap:0.6rem;">
+                                <span style="font-size:1.35rem; line-height:1;">🛵</span>
+                                <div>
+                                    <strong style="display:block; font-size:0.92rem; color:#92400e;">Poxa! Esse endereço está fora da nossa área de entrega</strong>
+                                    <p id="wiz-fora-area-txt" style="margin:0.25rem 0 0; font-size:0.82rem; line-height:1.45; color:#78350f;"></p>
+                                </div>
+                            </div>
+                            <div class="gein-inline" style="gap:0.45rem; flex-wrap:wrap;">
+                                <?php if ($aceitaRetirada): ?>
+                                    <button type="button" class="gein-btn sm" id="wiz-btn-trocar-retirada">🏪 Trocar para Retirada no Balcão (Grátis)</button>
+                                <?php endif; ?>
+                                <button type="button" class="gein-btn sm secondary" id="wiz-btn-alterar-end">📍 Alterar Endereço</button>
+                            </div>
+                        </div>
                     </div>
                     <div class="gein-inline" style="justify-content:space-between; margin-top:0.2rem;">
                         <button type="button" class="gein-btn secondary" data-go-step="1">← Voltar</button>
@@ -1388,13 +1405,18 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         const showMsg = (text, type = 'ok') => {
             msgBox.textContent = text;
             msgBox.className = `wiz-msg show ${type}`;
+            msgBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             if (type === 'err' && wizDialog) {
                 wizDialog.classList.remove('wiz-shake');
                 void wizDialog.offsetWidth;
                 wizDialog.classList.add('wiz-shake');
             }
         };
-        const clearMsg = () => { msgBox.className = 'wiz-msg'; };
+        const clearMsg = () => {
+            msgBox.className = 'wiz-msg';
+            const faBox = document.getElementById('wiz-fora-area-box');
+            if (faBox) faBox.style.display = 'none';
+        };
 
         // Máscara automática de telefone brasileiro
         telInput?.addEventListener('input', () => {
@@ -1566,12 +1588,31 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     body: JSON.stringify({ endereco: end, subtotal: getSubtotal() })
                 });
                 const data = await resp.json();
-                if (!resp.ok || !data.ok) {
+                const faBox = document.getElementById('wiz-fora-area-box');
+                const faTxt = document.getElementById('wiz-fora-area-txt');
+
+                if (!data.ok) {
                     freteBloqueadoForaArea = Boolean(data.fora_area);
-                    showMsg(data.erro || 'Endereço fora da área de entrega.', 'err');
                     infoEl.style.display = 'none';
+
+                    if (data.fora_area && faBox && faTxt) {
+                        const distKm = Number(data.distancia_km || 0).toFixed(1).replace('.', ',');
+                        const maxKm = Number(data.distancia_max_km || 0).toFixed(1).replace('.', ',');
+                        faTxt.innerHTML = `Seu endereço fica a cerca de <strong>${distKm} km</strong> da loja, e no momento fazemos entregas em um raio de até <strong>${maxKm} km</strong>. Você pode retirar seu pedido no balcão sem pagar frete ou informar outro endereço mais próximo!`;
+                        faBox.style.display = 'flex';
+                        faBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        if (wizDialog) {
+                            wizDialog.classList.remove('wiz-shake');
+                            void wizDialog.offsetWidth;
+                            wizDialog.classList.add('wiz-shake');
+                        }
+                    } else {
+                        if (faBox) faBox.style.display = 'none';
+                        showMsg(data.erro || 'Não foi possível calcular o frete para este endereço.', 'err');
+                    }
                     return false;
                 }
+                if (faBox) faBox.style.display = 'none';
                 freteBloqueadoForaArea = false;
                 currentFrete = Number(data.frete || 0);
                 renderCart();
@@ -1585,6 +1626,19 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         };
 
         document.getElementById('wiz-btn-frete')?.addEventListener('click', calcularFrete);
+        document.getElementById('wiz-btn-trocar-retirada')?.addEventListener('click', () => {
+            const retCard = document.querySelector('[data-entrega-opt="retirada"]');
+            retCard?.click();
+            clearMsg();
+            showMsg('Ótima escolha! Modalidade alterada para Retirada no Balcão (sem taxa de entrega).', 'ok');
+        });
+        document.getElementById('wiz-btn-alterar-end')?.addEventListener('click', () => {
+            const faBox = document.getElementById('wiz-fora-area-box');
+            if (faBox) faBox.style.display = 'none';
+            const endEl = document.getElementById('wiz-end');
+            endEl?.focus();
+            endEl?.select();
+        });
 
         // 3 Modos de Endereço: CEP (ViaCEP), GPS (Reverse Geocoding) e Manual
         const cepBox = document.getElementById('wiz-addr-cep-box');

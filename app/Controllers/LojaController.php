@@ -242,7 +242,7 @@ class LojaController extends Controller
         $subtotal = max(0.0, (float) ($input['subtotal'] ?? 0));
 
         if ($enderecoCliente === '') {
-            $this->json(['ok' => false, 'erro' => 'Informe o endereço completo para calcular o frete.'], 422);
+            $this->json(['ok' => false, 'erro' => 'Informe o endereço completo para calcular o frete.'], 200);
             return;
         }
 
@@ -274,7 +274,7 @@ class LojaController extends Controller
                         $distanciaKm,
                         $distMax
                     ),
-                ], 422);
+                ], 200);
                 return;
             }
         } else {

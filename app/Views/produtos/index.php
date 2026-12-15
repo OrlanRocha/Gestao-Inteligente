@@ -109,6 +109,7 @@
                                             'descricao' => (string) ($p['descricao'] ?? ''),
                                             'categoria' => (string) ($p['categoria'] ?? 'Lanches'),
                                             'preco_venda' => (string) $p['preco_venda'],
+                                            'imagem' => (string) ($p['imagem'] ?? ''),
                                             'permite_personalizar' => (int) ($p['permite_personalizar'] ?? 1),
                                             'estoque_id' => (int) ($p['estoque_id'] ?? 0),
                                             'ativo' => (int) ($p['ativo'] ?? 1),
@@ -186,7 +187,7 @@
             title: 'Novo Produto do Cardápio',
             subtitle: 'Depois de cadastrar, clique em "Ficha" para vincular os insumos do estoque',
             html: `
-                <form method="post" action="/produtos" class="gein-form-stack">
+                <form method="post" action="/produtos" enctype="multipart/form-data" class="gein-form-stack">
                     <div class="gein-form-grid">
                         <div>
                             <label>SKU *</label>
@@ -204,6 +205,16 @@
                     <div>
                         <label>Descrição para o Cardápio</label>
                         <textarea name="descricao" rows="2" placeholder="Ex: Pão brioche, carne 100g, queijo cheddar 24g, alface e molho"></textarea>
+                    </div>
+                    <div class="gein-form-grid">
+                        <div>
+                            <label>Imagem (Upload)</label>
+                            <input type="file" name="imagem_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+                        </div>
+                        <div>
+                            <label>Ou URL da Imagem</label>
+                            <input type="url" name="imagem" placeholder="https://...">
+                        </div>
                     </div>
                     <div class="gein-form-grid">
                         <div>
@@ -239,7 +250,7 @@
                 title: 'Editar Produto',
                 subtitle: `${p.sku} — ${p.nome}`,
                 html: `
-                    <form method="post" action="/produtos/${p.id}" class="gein-form-stack">
+                    <form method="post" action="/produtos/${p.id}" enctype="multipart/form-data" class="gein-form-stack">
                         <input type="hidden" name="_method" value="PUT">
                         <div class="gein-form-grid">
                             <div>
@@ -258,6 +269,16 @@
                         <div>
                             <label>Descrição</label>
                             <textarea name="descricao" rows="2">${esc(p.descricao)}</textarea>
+                        </div>
+                        <div class="gein-form-grid">
+                            <div>
+                                <label>Trocar Imagem (Upload)</label>
+                                <input type="file" name="imagem_file" accept=".png,.jpg,.jpeg,.webp,.gif">
+                            </div>
+                            <div>
+                                <label>Ou URL da Imagem</label>
+                                <input type="url" name="imagem" value="${esc(p.imagem)}" placeholder="https://...">
+                            </div>
                         </div>
                         <div class="gein-form-grid">
                             <div>

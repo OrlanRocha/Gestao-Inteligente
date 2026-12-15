@@ -124,15 +124,48 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
             border-radius: 14px;
-            padding: 1rem;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 0.75rem;
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
             transition: transform 0.15s, border-color 0.2s;
         }
         .loja-product-card:hover { transform: translateY(-2px); border-color: var(--loja-primary); }
+        .loja-prod-thumb {
+            width: 100%;
+            height: 148px;
+            background: linear-gradient(135deg, color-mix(in srgb, var(--loja-primary) 16%, var(--gein-bg)), color-mix(in srgb, var(--loja-secondary) 24%, var(--gein-bg)));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .loja-prod-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .loja-prod-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            color: var(--loja-primary);
+            opacity: 0.85;
+        }
+        .loja-prod-placeholder svg { width: 38px; height: 38px; }
+        .loja-prod-body {
+            padding: 0.9rem 1rem 1rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 0.65rem;
+            flex: 1;
+        }
         .loja-prod-price { font-size: 1.18rem; font-weight: 800; color: var(--loja-primary); }
 
         /* Carrinho Moderno */
@@ -374,45 +407,57 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         <?php
                             $nomePrd = (string) ($p['nome'] ?? ($p['descricao'] ?? 'Produto'));
                             $descPrd = (string) (!empty($p['nome']) ? ($p['descricao'] ?? '') : '');
+                            $imgPrd = trim((string) ($p['imagem'] ?? ''));
                             $catNorm = mb_strtolower(trim((string) ($p['categoria'] ?? 'Geral')) ?: 'Geral');
                             $comps = is_array($p['componentes'] ?? null) ? $p['componentes'] : [];
                             $temPersonalizacao = !empty($permitePersonalizar) && !empty($p['permite_personalizar']) && !empty($comps);
+                            $placeholderIcon = str_contains($catNorm, 'lanche') || str_contains($catNorm, 'combo') || str_contains($catNorm, 'pizza') ? 'utensils' : 'boxes';
                         ?>
                         <article
                             class="loja-product-card"
                             data-cat="<?= htmlspecialchars($catNorm, ENT_QUOTES, 'UTF-8'); ?>"
                             data-name="<?= htmlspecialchars(mb_strtolower($nomePrd . ' ' . (string) $p['sku']), ENT_QUOTES, 'UTF-8'); ?>"
                         >
-                            <div>
-                                <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.4rem;">
-                                    <span class="gein-badge info"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Geral'), ENT_QUOTES, 'UTF-8'); ?></span>
-                                    <?php if ($temPersonalizacao): ?>
-                                        <span class="gein-badge success" style="font-size:0.68rem;">Personalizável</span>
-                                    <?php endif; ?>
-                                </div>
-                                <h4 style="margin:0.25rem 0 0.25rem;"><?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?></h4>
-                                <?php if ($descPrd !== ''): ?>
-                                    <small class="gein-muted" style="display:block; line-height:1.35;"><?= htmlspecialchars($descPrd, ENT_QUOTES, 'UTF-8'); ?></small>
+                            <div class="loja-prod-thumb">
+                                <?php if ($imgPrd !== ''): ?>
+                                    <img src="<?= htmlspecialchars($imgPrd, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
                                 <?php else: ?>
-                                    <small class="gein-muted">SKU: <?= htmlspecialchars((string) $p['sku'], ENT_QUOTES, 'UTF-8'); ?></small>
+                                    <div class="loja-prod-placeholder">
+                                        <?= Icon::svg($placeholderIcon); ?>
+                                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Cardápio'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                    </div>
                                 <?php endif; ?>
                             </div>
-                            <div class="gein-inline" style="justify-content:space-between; margin-top:0.5rem;">
-                                <span class="loja-prod-price">R$ <?= number_format((float) $p['preco_venda'], 2, ',', '.'); ?></span>
-                                <button
-                                    type="button"
-                                    class="gein-btn sm btn-add-cart"
-                                    title="Adicionar ao carrinho"
-                                    data-id="<?= (int) $p['id']; ?>"
-                                    data-cardapio-id="<?= empty($p['origem_estoque']) ? (int) $p['id'] : 0; ?>"
-                                    data-estoque-id="<?= (int) ($p['estoque_id'] ?? $p['id']); ?>"
-                                    data-nome="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>"
-                                    data-preco="<?= number_format((float) $p['preco_venda'], 2, '.', ''); ?>"
-                                    data-personalizar="<?= $temPersonalizacao ? '1' : '0'; ?>"
-                                    data-componentes="<?= htmlspecialchars(json_encode($comps, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                >
-                                    <?= Icon::svg('cart'); ?> <?= Icon::svg('plus'); ?>
-                                </button>
+                            <div class="loja-prod-body">
+                                <div>
+                                    <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.35rem;">
+                                        <span class="gein-badge info"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Geral'), ENT_QUOTES, 'UTF-8'); ?></span>
+                                        <?php if ($temPersonalizacao): ?>
+                                            <span class="gein-badge success" style="font-size:0.68rem;">Personalizável</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <h4 style="margin:0.2rem 0 0.25rem;"><?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?></h4>
+                                    <?php if ($descPrd !== ''): ?>
+                                        <small class="gein-muted" style="display:block; line-height:1.35;"><?= htmlspecialchars($descPrd, ENT_QUOTES, 'UTF-8'); ?></small>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="gein-inline" style="justify-content:space-between; margin-top:0.35rem;">
+                                    <span class="loja-prod-price">R$ <?= number_format((float) $p['preco_venda'], 2, ',', '.'); ?></span>
+                                    <button
+                                        type="button"
+                                        class="gein-btn sm btn-add-cart"
+                                        title="Adicionar ao carrinho"
+                                        data-id="<?= (int) $p['id']; ?>"
+                                        data-cardapio-id="<?= empty($p['origem_estoque']) ? (int) $p['id'] : 0; ?>"
+                                        data-estoque-id="<?= (int) ($p['estoque_id'] ?? $p['id']); ?>"
+                                        data-nome="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>"
+                                        data-preco="<?= number_format((float) $p['preco_venda'], 2, '.', ''); ?>"
+                                        data-personalizar="<?= $temPersonalizacao ? '1' : '0'; ?>"
+                                        data-componentes="<?= htmlspecialchars(json_encode($comps, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
+                                    >
+                                        <?= Icon::svg('cart'); ?> <?= Icon::svg('plus'); ?>
+                                    </button>
+                                </div>
                             </div>
                         </article>
                     <?php endforeach; ?>

@@ -71,8 +71,8 @@ class ProdutoModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO produtos (sku, nome, descricao, categoria, preco_venda, permite_personalizar, estoque_id, ativo, created_at, updated_at)
-                 VALUES (:sku, :nome, :desc, :cat, :preco, :pers, :est_id, 1, NOW(), NOW())'
+                'INSERT INTO produtos (sku, nome, descricao, categoria, preco_venda, imagem, permite_personalizar, estoque_id, ativo, created_at, updated_at)
+                 VALUES (:sku, :nome, :desc, :cat, :preco, :img, :pers, :est_id, 1, NOW(), NOW())'
             );
             $estId = (int) ($data['estoque_id'] ?? 0);
             $stmt->bindValue(':sku', $sku);
@@ -80,6 +80,7 @@ class ProdutoModel extends Model
             $stmt->bindValue(':desc', trim((string) ($data['descricao'] ?? '')) ?: null);
             $stmt->bindValue(':cat', trim((string) ($data['categoria'] ?? 'Lanches')) ?: 'Lanches');
             $stmt->bindValue(':preco', max(0.0, (float) str_replace(',', '.', (string) ($data['preco_venda'] ?? 0))));
+            $stmt->bindValue(':img', trim((string) ($data['imagem'] ?? '')) ?: null);
             $stmt->bindValue(':pers', !empty($data['permite_personalizar']) ? 1 : 0, PDO::PARAM_INT);
             $stmt->bindValue(':est_id', $estId > 0 ? $estId : null, $estId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
             $stmt->execute();
@@ -106,6 +107,10 @@ class ProdutoModel extends Model
         }
 
         try {
+            $imgFinal = array_key_exists('imagem', $data)
+                ? (trim((string) $data['imagem']) ?: null)
+                : ($existing['imagem'] ?? null);
+
             $stmt = $this->db->prepare(
                 'UPDATE produtos
                  SET sku = :sku,
@@ -113,6 +118,7 @@ class ProdutoModel extends Model
                      descricao = :desc,
                      categoria = :cat,
                      preco_venda = :preco,
+                     imagem = :img,
                      permite_personalizar = :pers,
                      estoque_id = :est_id,
                      ativo = :ativo,
@@ -125,6 +131,7 @@ class ProdutoModel extends Model
             $stmt->bindValue(':desc', trim((string) ($data['descricao'] ?? '')) ?: null);
             $stmt->bindValue(':cat', trim((string) ($data['categoria'] ?? 'Lanches')) ?: 'Lanches');
             $stmt->bindValue(':preco', max(0.0, (float) str_replace(',', '.', (string) ($data['preco_venda'] ?? $existing['preco_venda']))));
+            $stmt->bindValue(':img', $imgFinal);
             $stmt->bindValue(':pers', !empty($data['permite_personalizar']) ? 1 : 0, PDO::PARAM_INT);
             $stmt->bindValue(':est_id', $estId > 0 ? $estId : null, $estId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
             $stmt->bindValue(':ativo', isset($data['ativo']) ? (int) (bool) $data['ativo'] : (int) $existing['ativo'], PDO::PARAM_INT);
@@ -289,9 +296,41 @@ class ProdutoModel extends Model
             $p['custo_ficha'] = round($custo, 2);
             $preco = (float) ($p['preco_venda'] ?? 0);
             $p['margem_pct'] = $preco > 0 ? round((($preco - $custo) / $preco) * 100, 1) : 0.0;
+
+            // Calcula disponibilidade real para exibição na Loja Online
+            if (!empty($comps)) {
+                $minPossivel = PHP_INT_MAX;
+                foreach ($comps as $c) {
+                    $saldo = (int) ($c['insumo_saldo'] ?? 0);
+                    $cons = max(0.001, (float) ($c['quantidade_consumo'] ?? 1));
+                    $possivel = (int) floor($saldo / $cons);
+                    if ($possivel < $minPossivel) {
+                        $minPossivel = $possivel;
+                    }
+                }
+                $p['disponivel_venda'] = $minPossivel === PHP_INT_MAX ? 0 : $minPossivel;
+            } elseif (!empty($p['estoque_id'])) {
+                $p['disponivel_venda'] = (int) ($p['estoque_saldo'] ?? 0);
+            } else {
+                // Produto sem ficha e sem vínculo direto de estoque: considera disponível
+                $p['disponivel_venda'] = 99;
+            }
         }
         unset($p);
 
         return $produtos;
+    }
+
+    /**
+     * Retorna apenas produtos ativos com quantidade disponível > 1
+     * (se tiver 1 ou menos, não exibe na tela pública da loja).
+     */
+    public function disponiveisParaLoja(): array
+    {
+        $todos = $this->all(null, true);
+        return array_values(array_filter(
+            $todos,
+            static fn(array $p): bool => (int) ($p['disponivel_venda'] ?? 0) > 1
+        ));
     }
 }

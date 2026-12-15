@@ -30,12 +30,15 @@ class LojaController extends Controller
     public function index(): void
     {
         $empresa = $this->empresa->empresa();
-        $produtosCardapio = $this->produtos->all(null, true);
+        $produtosCardapio = $this->produtos->disponiveisParaLoja();
 
-        // Fallback se ainda não houver produtos no cardápio
+        // Fallback se ainda não houver produtos no cardápio (também ocultando itens com saldo <= 1)
         if (empty($produtosCardapio)) {
             $est = $this->estoque->disponiveisParaVenda();
             foreach ($est as $e) {
+                if ((int) ($e['quantidade'] ?? 0) <= 1) {
+                    continue;
+                }
                 $produtosCardapio[] = [
                     'id' => (int) $e['id'],
                     'sku' => (string) $e['sku'],
@@ -43,6 +46,7 @@ class LojaController extends Controller
                     'descricao' => '',
                     'categoria' => (string) ($e['categoria'] ?? 'Geral'),
                     'preco_venda' => (float) $e['preco_venda'],
+                    'imagem' => null,
                     'permite_personalizar' => 0,
                     'estoque_id' => (int) $e['id'],
                     'componentes' => [],

@@ -40,6 +40,9 @@ class ProdutoController extends Controller
     public function store(): void
     {
         $input = $this->input();
+        if (!empty($_FILES['imagem_file']['name']) && (int) ($_FILES['imagem_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $input['imagem'] = $this->salvarImagem($_FILES['imagem_file']);
+        }
         $id = $this->produtos->create($input);
         Audit::log('produtos', 'criar_produto', sprintf('Criou produto #%d (%s)', $id, (string) ($input['nome'] ?? '')));
 
@@ -58,7 +61,11 @@ class ProdutoController extends Controller
             throw new InvalidArgumentException('Produto inválido.');
         }
 
-        $this->produtos->update($id, $this->input());
+        $input = $this->input();
+        if (!empty($_FILES['imagem_file']['name']) && (int) ($_FILES['imagem_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $input['imagem'] = $this->salvarImagem($_FILES['imagem_file']);
+        }
+        $this->produtos->update($id, $input);
         Audit::log('produtos', 'editar_produto', "Atualizou produto #{$id}");
 
         if ($this->wantsJson()) {
@@ -120,5 +127,23 @@ class ProdutoController extends Controller
         }
 
         $this->redirect('/produtos', 'success', 'Ingrediente removido da ficha técnica.');
+    }
+
+    private function salvarImagem(array $file): string
+    {
+        $ext = strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION));
+        if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
+            throw new InvalidArgumentException('Formato de imagem inválido. Use PNG, JPG, WEBP ou GIF.');
+        }
+        $dir = dirname(__DIR__, 2) . '/public/assets/uploads/produtos';
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        $nome = 'prd_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+        $destino = $dir . '/' . $nome;
+        if (!move_uploaded_file((string) $file['tmp_name'], $destino)) {
+            throw new InvalidArgumentException('Não foi possível salvar a imagem do produto.');
+        }
+        return '/assets/uploads/produtos/' . $nome;
     }
 }

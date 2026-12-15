@@ -70,6 +70,19 @@ class MeuPlanoController extends Controller
         $this->redirect('/meu-plano', 'success', 'Informações da empresa e logo atualizadas com sucesso!');
     }
 
+    public function atualizarLoja(): void
+    {
+        $this->meuPlano->salvarConfigLoja($this->input());
+        Audit::log('meu_plano', 'config_loja_online', 'Atualizou configurações de Pagamento, Frete e Distância Máxima do Cardápio Online');
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Configurações da Loja Online atualizadas com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/meu-plano', 'success', 'Configurações de Pagamento, Frete e Distância Máxima salvas com sucesso!');
+    }
+
     public function pagar(): void
     {
         $input = $this->input();

@@ -3,10 +3,20 @@ use App\Core\Icon;
 
 $emp = $empresa ?? [];
 $nomeLoja = (string) ($emp['nome_fantasia'] ?: ($emp['razao_social'] ?? 'Loja GEIN'));
-$logoLoja = (string) ($emp['logo'] ?: '/assets/images/defaultLoja.png');
+$logoLoja = (string) ($emp['logo'] ?? '');
+$temLogoCustom = $logoLoja !== '' && !str_contains($logoLoja, 'defaultLoja');
+$siglaLoja = strtoupper(substr(preg_replace('/[^a-zA-Z0-9]/', '', $nomeLoja) ?: 'GE', 0, 2));
 $enderecoLoja = (string) ($emp['endereco'] ?: 'Rua Principal, 100 — Centro');
 $telefoneLoja = (string) ($emp['telefone'] ?: '(11) 3000-1010');
-$taxa = (float) ($taxaEntrega ?? 6.00);
+$horarioLoja = (string) ($emp['loja_horario'] ?: 'Seg–Dom: 10h às 23h');
+
+$pagOnlineAtivo = !array_key_exists('pagamento_online_ativo', $emp) || !empty($emp['pagamento_online_ativo']);
+$pagEntregaAtivo = !array_key_exists('pagamento_entrega_ativo', $emp) || !empty($emp['pagamento_entrega_ativo']);
+$aceitaRetirada = !array_key_exists('aceita_retirada', $emp) || !empty($emp['aceita_retirada']);
+$pixChave = (string) ($emp['pix_chave_online'] ?? '');
+$taxaBase = (float) ($emp['frete_taxa_fixa'] ?? 5.00);
+$distMaxKm = (float) ($emp['frete_distancia_max_km'] ?? 12.0);
+$gratisAcima = (float) ($emp['frete_gratis_acima'] ?? 0.0);
 $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : '';
 ?>
 <!DOCTYPE html>
@@ -19,45 +29,59 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
     <style>
-        .loja-page { min-height: 100vh; display: flex; flex-direction: column; }
+        .loja-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--gein-bg); }
         .loja-hero {
             background: linear-gradient(135deg, #2ca992 0%, #3DBFA7 100%);
             color: #fff;
-            padding: 2rem 1.25rem;
+            padding: 1.75rem 1.25rem;
         }
         html[data-theme="dark"] .loja-hero {
             background: linear-gradient(135deg, #0d2b26 0%, #143d35 100%);
             border-bottom: 1px solid rgba(61, 191, 167, 0.25);
         }
-        .loja-wrap { max-width: 1220px; width: 100%; margin: 0 auto; }
-        .loja-hero-inner {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 1.5rem;
-            flex-wrap: wrap;
-        }
-        .loja-brand { display: flex; align-items: center; gap: 1.15rem; }
-        .loja-logo {
-            width: 76px;
-            height: 76px;
+        .loja-wrap { max-width: 1240px; width: 100%; margin: 0 auto; }
+        .loja-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
+        .loja-brand { display: flex; align-items: center; gap: 1rem; }
+        .loja-logo-img, .loja-logo-initials {
+            width: 72px;
+            height: 72px;
             border-radius: 50%;
-            object-fit: cover;
-            background: #fff;
             border: 3px solid rgba(255,255,255,0.65);
             box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+            flex-shrink: 0;
         }
-        .loja-meta { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 0.45rem; font-size: 0.88rem; opacity: 0.95; }
+        .loja-logo-img { object-fit: cover; background: #fff; }
+        .loja-logo-initials {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f3d35, #1e6d5f);
+            color: #fff;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+        .loja-meta { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; font-size: 0.86rem; opacity: 0.95; }
         .loja-meta span { display: inline-flex; align-items: center; gap: 0.35rem; }
+
         .loja-grid {
             display: grid;
-            grid-template-columns: minmax(0, 1fr) 370px;
+            grid-template-columns: minmax(0, 1fr) 380px;
             gap: 1.5rem;
-            padding: 1.5rem 1.25rem 2.5rem;
+            padding: 1.5rem 1.25rem 3rem;
             align-items: start;
         }
-        @media (max-width: 960px) {
-            .loja-grid { grid-template-columns: 1fr; }
+        @media (max-width: 960px) { .loja-grid { grid-template-columns: 1fr; } }
+
+        .loja-search {
+            width: 100%;
+            max-width: 300px;
+            padding: 0.58rem 0.95rem;
+            border: 1px solid var(--gein-border);
+            border-radius: 10px;
+            background: var(--gein-surface);
+            color: var(--gein-text-dark);
+            font-size: 0.9rem;
         }
         .loja-cats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.25rem; }
         .loja-cat-btn {
@@ -66,21 +90,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             color: var(--gein-text);
             padding: 0.45rem 0.95rem;
             border-radius: 999px;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 600;
             cursor: pointer;
-            transition: all 0.2s;
+            transition: all 0.18s;
         }
-        .loja-cat-btn.active, .loja-cat-btn:hover {
-            background: #3DBFA7;
-            color: #fff;
-            border-color: #3DBFA7;
-        }
-        .loja-products {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-            gap: 1rem;
-        }
+        .loja-cat-btn.active, .loja-cat-btn:hover { background: #3DBFA7; color: #fff; border-color: #3DBFA7; }
+
+        .loja-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
         .loja-product-card {
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
@@ -94,7 +111,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             transition: transform 0.15s, border-color 0.2s;
         }
         .loja-product-card:hover { transform: translateY(-2px); border-color: #3DBFA7; }
-        .loja-prod-price { font-size: 1.2rem; font-weight: 700; color: #3DBFA7; }
+        .loja-prod-price { font-size: 1.18rem; font-weight: 800; color: #3DBFA7; }
+
+        /* Carrinho Moderno */
         .loja-cart {
             position: sticky;
             top: 1.25rem;
@@ -102,31 +121,158 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             border: 1px solid var(--gein-border);
             border-radius: 16px;
             padding: 1.25rem;
-            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .loja-cart-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--gein-border);
+        }
+        .loja-cart-items {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            max-height: 320px;
+            overflow-y: auto;
         }
         .loja-cart-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 0.5rem;
-            padding: 0.55rem 0;
+            gap: 0.65rem;
+            padding: 0.65rem 0.75rem;
+            border-radius: 10px;
+            background: rgba(148, 163, 184, 0.08);
+            border: 1px solid var(--gein-border);
+        }
+        .loja-qty-ctrl { display: inline-flex; align-items: center; gap: 0.4rem; }
+        .loja-qty-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid var(--gein-border);
+            background: var(--gein-surface);
+            color: var(--gein-text-dark);
+            cursor: pointer;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .loja-qty-btn:hover { border-color: #3DBFA7; color: #3DBFA7; }
+        .loja-totals {
+            border-top: 1px dashed var(--gein-border);
+            padding-top: 0.85rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            font-size: 0.92rem;
+        }
+        .loja-tot-row { display: flex; justify-content: space-between; align-items: center; }
+        .loja-tot-row.grand {
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #3DBFA7;
+            padding-top: 0.45rem;
+            border-top: 1px solid var(--gein-border);
+            margin-top: 0.25rem;
+        }
+
+        /* Wizard de Checkout Guiado (Modal) */
+        .wiz-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(3px);
+            z-index: 200;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        .wiz-backdrop.open { display: flex; }
+        .wiz-dialog {
+            width: 100%;
+            max-width: 540px;
+            max-height: 92dvh;
+            background: var(--gein-surface);
+            border: 1px solid var(--gein-border);
+            border-radius: 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .wiz-head {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--gein-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .wiz-steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.35rem;
+            padding: 0.75rem 1.25rem;
+            background: rgba(148, 163, 184, 0.08);
             border-bottom: 1px solid var(--gein-border);
         }
-        .loja-qty-ctrl { display: inline-flex; align-items: center; gap: 0.35rem; }
-        .loja-qty-btn {
-            width: 26px;
-            height: 26px;
-            border-radius: 6px;
-            border: 1px solid var(--gein-border);
-            background: var(--gein-surface-2);
-            color: var(--gein-text);
-            cursor: pointer;
+        .wiz-step-pill {
+            text-align: center;
+            font-size: 0.72rem;
             font-weight: 700;
+            padding: 0.35rem 0.25rem;
+            border-radius: 8px;
+            color: var(--gein-muted);
+            background: transparent;
         }
+        .wiz-step-pill.active { background: #3DBFA7; color: #fff; }
+        .wiz-step-pill.done { background: rgba(61, 191, 167, 0.18); color: #3DBFA7; }
+        .wiz-body {
+            padding: 1.25rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.9rem;
+        }
+        .wiz-pane { display: none; flex-direction: column; gap: 0.85rem; }
+        .wiz-pane.active { display: flex; }
+        .wiz-field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--gein-text-dark); }
+        .wiz-field input, .wiz-field select, .wiz-field textarea {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1px solid var(--gein-border);
+            border-radius: 10px;
+            background: var(--gein-bg);
+            color: var(--gein-text-dark);
+            font-size: 0.92rem;
+        }
+        .wiz-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+        .wiz-radio-card {
+            border: 1.5px solid var(--gein-border);
+            border-radius: 12px;
+            padding: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            transition: all 0.16s;
+        }
+        .wiz-radio-card.selected { border-color: #3DBFA7; background: rgba(61, 191, 167, 0.10); }
+        .wiz-msg { padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.84rem; display: none; }
+        .wiz-msg.show { display: block; }
+        .wiz-msg.ok { background: rgba(16, 185, 129, 0.14); border: 1px solid #10b981; color: var(--gein-text-dark); }
+        .wiz-msg.err { background: rgba(239, 68, 68, 0.14); border: 1px solid #ef4444; color: var(--gein-text-dark); }
         .loja-banner-ok {
             background: rgba(16, 185, 129, 0.14);
             border: 1px solid #10b981;
-            color: var(--gein-text);
+            color: var(--gein-text-dark);
             border-radius: 12px;
             padding: 1rem 1.25rem;
             margin: 1rem 1.25rem 0;
@@ -142,14 +288,20 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <header class="loja-hero">
         <div class="loja-wrap loja-hero-inner">
             <div class="loja-brand">
-                <img src="<?= htmlspecialchars($logoLoja, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?>" class="loja-logo">
+                <?php if ($temLogoCustom): ?>
+                    <img src="<?= htmlspecialchars($logoLoja, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?>" class="loja-logo-img">
+                <?php else: ?>
+                    <div class="loja-logo-initials"><?= htmlspecialchars($siglaLoja, ENT_QUOTES, 'UTF-8'); ?></div>
+                <?php endif; ?>
                 <div>
-                    <span class="gein-badge" style="background:rgba(255,255,255,0.2); color:#fff; margin-bottom:0.3rem;">Aberto agora • Delivery &amp; Retirada</span>
-                    <h1 style="margin:0; font-size:1.75rem; color:#fff;"><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?></h1>
+                    <span class="gein-badge" style="background:rgba(255,255,255,0.2); color:#fff; margin-bottom:0.3rem;">
+                        Aberto agora • Delivery (até <?= number_format($distMaxKm, 1, ',', '.'); ?> km)<?= $aceitaRetirada ? ' &amp; Retirada' : ''; ?>
+                    </span>
+                    <h1 style="margin:0; font-size:1.7rem; color:#fff;"><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?></h1>
                     <div class="loja-meta">
                         <span><?= Icon::svg('pin'); ?> <?= htmlspecialchars($enderecoLoja, ENT_QUOTES, 'UTF-8'); ?></span>
                         <span><?= Icon::svg('mobile'); ?> <?= htmlspecialchars($telefoneLoja, ENT_QUOTES, 'UTF-8'); ?></span>
-                        <span><?= Icon::svg('clock'); ?> Seg–Dom: 10h às 23h</span>
+                        <span><?= Icon::svg('clock'); ?> <?= htmlspecialchars($horarioLoja, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 </div>
             </div>
@@ -169,7 +321,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <div class="loja-banner-ok">
                 <div>
                     <strong>Pedido <?= htmlspecialchars($pedidoConfirmado, ENT_QUOTES, 'UTF-8'); ?> recebido com sucesso!</strong><br>
-                    <small>Seu pedido já entrou na fila de preparo da cozinha (KDS) e no painel de Delivery.</small>
+                    <small>Seu pedido já foi enviado para a cozinha (KDS) e para o Delivery. Você receberá as atualizações no WhatsApp!</small>
                 </div>
                 <a href="/loja" class="gein-btn sm">Fazer novo pedido</a>
             </div>
@@ -180,7 +332,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         <section>
             <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
                 <h2 style="margin:0;">Cardápio / Catálogo Disponível</h2>
-                <input type="search" id="loja-search" placeholder="Buscar produto..." style="max-width:280px;">
+                <input type="search" id="loja-search" class="loja-search" placeholder="Buscar produto...">
             </div>
 
             <div class="loja-cats">
@@ -193,9 +345,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             </div>
 
             <?php if (empty($produtos)): ?>
-                <div class="gein-card">
-                    <p class="gein-muted">Nenhum produto disponível em estoque no momento.</p>
-                </div>
+                <div class="gein-card"><p class="gein-muted">Nenhum produto disponível em estoque no momento.</p></div>
             <?php else: ?>
                 <div class="loja-products" id="loja-products">
                     <?php foreach ($produtos as $p): ?>
@@ -232,100 +382,238 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <?php endif; ?>
         </section>
 
+        <!-- Carrinho Moderno -->
         <aside class="loja-cart">
-            <h3 style="margin-top:0; display:flex; align-items:center; justify-content:space-between;">
-                <span>Seu Pedido</span>
+            <div class="loja-cart-head">
+                <h3 style="margin:0;">Seu Carrinho</h3>
                 <span class="gein-badge info" id="loja-cart-count">0 itens</span>
-            </h3>
-
-            <div id="loja-cart-list" style="margin-bottom:1rem;">
-                <p class="gein-muted" style="font-size:0.9rem;">Seu carrinho está vazio. Clique em "Adicionar" nos itens do catálogo.</p>
             </div>
 
-            <div style="border-top:1px dashed var(--gein-border); padding-top:0.75rem; margin-bottom:1rem; font-size:0.92rem;">
-                <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.25rem;">
+            <div class="loja-cart-items" id="loja-cart-list">
+                <p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Seu carrinho está vazio. Clique em <strong>+ Adicionar</strong> nos produtos ao lado.</p>
+            </div>
+
+            <?php if ($gratisAcima > 0): ?>
+                <div class="gein-hint" style="font-size:0.78rem; padding:0.5rem 0.7rem;">
+                    Frete grátis para pedidos acima de <strong>R$ <?= number_format($gratisAcima, 2, ',', '.'); ?></strong>!
+                </div>
+            <?php endif; ?>
+
+            <div class="loja-totals">
+                <div class="loja-tot-row">
                     <span>Subtotal</span>
                     <strong id="loja-subtotal">R$ 0,00</strong>
                 </div>
-                <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.35rem;">
-                    <span>Taxa de entrega</span>
-                    <strong id="loja-taxa">R$ <?= number_format($taxa, 2, ',', '.'); ?></strong>
+                <div class="loja-tot-row">
+                    <span>Frete (a calcular no endereço)</span>
+                    <strong id="loja-taxa">R$ <?= number_format($taxaBase, 2, ',', '.'); ?></strong>
                 </div>
-                <div class="gein-inline" style="justify-content:space-between; font-size:1.1rem; color:#3DBFA7;">
-                    <strong>Total</strong>
-                    <strong id="loja-total">R$ 0,00</strong>
+                <div class="loja-tot-row grand">
+                    <span>Total Estimado</span>
+                    <span id="loja-total">R$ 0,00</span>
                 </div>
             </div>
 
-            <form method="post" action="/loja/pedido" id="loja-checkout-form" class="gein-form-stack">
-                <div id="loja-hidden-items"></div>
-                <div>
-                    <label for="loja-nome">Seu Nome *</label>
-                    <input id="loja-nome" type="text" name="cliente_nome" required placeholder="Ex: João Silva">
-                </div>
-                <div>
-                    <label for="loja-tel">WhatsApp / Telefone *</label>
-                    <input id="loja-tel" type="text" name="cliente_telefone" required placeholder="(11) 99999-9999">
-                </div>
-                <div>
-                    <label for="loja-end">Endereço de Entrega *</label>
-                    <input id="loja-end" type="text" name="endereco_entrega" required placeholder="Rua, nº, bairro, complemento">
-                </div>
-                <div>
-                    <label for="loja-pag">Forma de Pagamento</label>
-                    <select id="loja-pag" name="forma_pagamento">
-                        <option value="pix">PIX</option>
-                        <option value="cartao_credito">Cartão de Crédito (na entrega)</option>
-                        <option value="cartao_debito">Cartão de Débito (na entrega)</option>
-                        <option value="dinheiro">Dinheiro (na entrega)</option>
-                    </select>
-                </div>
-                <div>
-                    <label for="loja-obs">Observação (troco, ponto de referência)</label>
-                    <input id="loja-obs" type="text" name="observacao" placeholder="Ex: Troco para R$ 50 • Portão azul">
-                </div>
-                <button type="submit" id="loja-submit-btn" class="gein-btn" style="width:100%; justify-content:center;" disabled>
-                    <?= Icon::svg('truck'); ?> Finalizar Pedido Delivery
-                </button>
-            </form>
+            <button type="button" id="btn-abrir-checkout" class="gein-btn" style="width:100%; justify-content:center; padding:0.8rem;" disabled>
+                <?= Icon::svg('truck'); ?> Continuar para Finalizar Pedido →
+            </button>
         </aside>
     </main>
 
+    <!-- Checkout Guiado em 4 Etapas -->
+    <div class="wiz-backdrop" id="wiz-backdrop" aria-hidden="true">
+        <div class="wiz-dialog" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+            <div class="wiz-head">
+                <strong id="wiz-title" style="font-size:1.05rem;">Finalizar Pedido (Modo Guiado)</strong>
+                <button type="button" class="gein-btn sm secondary" id="wiz-close">Fechar</button>
+            </div>
+
+            <div class="wiz-steps">
+                <div class="wiz-step-pill active" data-step-ind="1">1. WhatsApp</div>
+                <div class="wiz-step-pill" data-step-ind="2">2. Código</div>
+                <div class="wiz-step-pill" data-step-ind="3">3. Entrega</div>
+                <div class="wiz-step-pill" data-step-ind="4">4. Pagamento</div>
+            </div>
+
+            <form method="post" action="/loja/pedido" id="loja-checkout-form" class="wiz-body">
+                <div id="loja-hidden-items"></div>
+                <input type="hidden" name="taxa_entrega" id="wiz-taxa-input" value="<?= number_format($taxaBase, 2, '.', ''); ?>">
+                <input type="hidden" name="modalidade_entrega" id="wiz-mod-entrega" value="delivery">
+                <input type="hidden" name="pagamento_modalidade" id="wiz-pag-mod" value="<?= $pagOnlineAtivo ? 'online' : 'recebimento'; ?>">
+
+                <div class="wiz-msg" id="wiz-msg"></div>
+
+                <!-- ETAPA 1: Telefone / WhatsApp -->
+                <div class="wiz-pane active" data-step-pane="1">
+                    <div>
+                        <h3 style="margin:0 0 0.25rem;">Qual é o seu WhatsApp?</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.86rem;">
+                            Vamos verificar se você já comprou aqui para puxar seu nome e endereço automaticamente!
+                        </p>
+                    </div>
+                    <div class="wiz-field">
+                        <label for="wiz-tel">Número do WhatsApp (com DDD) *</label>
+                        <input id="wiz-tel" type="tel" name="cliente_telefone" required placeholder="(11) 99999-9999" autocomplete="tel">
+                    </div>
+                    <button type="button" class="gein-btn" id="wiz-btn-step1" style="width:100%; justify-content:center;">
+                        Continuar →
+                    </button>
+                </div>
+
+                <!-- ETAPA 2: Código de Verificação WhatsApp -->
+                <div class="wiz-pane" data-step-pane="2">
+                    <div>
+                        <h3 style="margin:0 0 0.25rem;">Digite o código enviado no WhatsApp</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.86rem;" id="wiz-otp-desc">
+                            Enviamos um código de 6 dígitos para o seu WhatsApp.
+                        </p>
+                    </div>
+                    <div class="wiz-field">
+                        <label for="wiz-otp">Código de 6 dígitos *</label>
+                        <input id="wiz-otp" type="text" maxlength="6" inputmode="numeric" placeholder="000000" style="font-size:1.35rem; letter-spacing:0.35em; text-align:center; font-weight:800;">
+                    </div>
+                    <div class="gein-inline" style="justify-content:space-between;">
+                        <button type="button" class="gein-btn secondary" data-go-step="1">← Alterar telefone</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step2">Verificar código →</button>
+                    </div>
+                </div>
+
+                <!-- ETAPA 3: Dados do Cliente + Endereço + Cálculo de Frete KM -->
+                <div class="wiz-pane" data-step-pane="3">
+                    <div>
+                        <h3 style="margin:0 0 0.25rem;">Seus Dados &amp; Entrega</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.84rem;" id="wiz-client-badge">Confirme seus dados e o endereço para calcularmos o frete.</p>
+                    </div>
+
+                    <div class="wiz-radio-grid">
+                        <div class="wiz-radio-card selected" data-entrega-opt="delivery">
+                            <strong>🛵 Delivery</strong>
+                            <small class="gein-muted">Raio até <?= number_format($distMaxKm, 1, ',', '.'); ?> km</small>
+                        </div>
+                        <?php if ($aceitaRetirada): ?>
+                            <div class="wiz-radio-card" data-entrega-opt="retirada">
+                                <strong>🏪 Retirada na Loja</strong>
+                                <small class="gein-muted">Sem taxa de frete</small>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="wiz-field">
+                        <label for="wiz-nome">Seu Nome Completo *</label>
+                        <input id="wiz-nome" type="text" name="cliente_nome" required placeholder="Ex: Maria Souza">
+                    </div>
+                    <div class="wiz-field">
+                        <label for="wiz-email">E-mail (opcional — para receber resumo)</label>
+                        <input id="wiz-email" type="email" name="cliente_email" placeholder="cliente@email.com">
+                    </div>
+                    <div id="wiz-delivery-fields" style="display:flex; flex-direction:column; gap:0.65rem;">
+                        <div class="wiz-field">
+                            <label for="wiz-end">Endereço Completo de Entrega *</label>
+                            <input id="wiz-end" type="text" name="endereco_entrega" placeholder="Rua, número, bairro, cidade">
+                        </div>
+                        <button type="button" class="gein-btn sm secondary" id="wiz-btn-frete" style="align-self:flex-start;">
+                            <?= Icon::svg('pin'); ?> Calcular Distância (KM) e Frete
+                        </button>
+                        <div id="wiz-frete-info" class="gein-hint" style="display:none; font-size:0.82rem;"></div>
+                    </div>
+
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
+                        <button type="button" class="gein-btn secondary" data-go-step="1">← Voltar</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step3">Ir para Pagamento →</button>
+                    </div>
+                </div>
+
+                <!-- ETAPA 4: Pagamento (Online ou no Recebimento) + Confirmação -->
+                <div class="wiz-pane" data-step-pane="4">
+                    <div>
+                        <h3 style="margin:0 0 0.25rem;">Forma de Pagamento</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.84rem;">Escolha como prefere pagar seu pedido.</p>
+                    </div>
+
+                    <div class="wiz-radio-grid">
+                        <?php if ($pagOnlineAtivo): ?>
+                            <div class="wiz-radio-card selected" data-pag-mod="online">
+                                <strong>⚡ Pagamento Online</strong>
+                                <small class="gein-muted">PIX Online ou Cartão</small>
+                            </div>
+                        <?php endif; ?>
+                        <?php if ($pagEntregaAtivo): ?>
+                            <div class="wiz-radio-card <?= !$pagOnlineAtivo ? 'selected' : ''; ?>" data-pag-mod="recebimento">
+                                <strong>🤝 No Recebimento</strong>
+                                <small class="gein-muted">Pague ao entregador/balcão</small>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="wiz-field">
+                        <label for="wiz-forma">Meio de Pagamento</label>
+                        <select id="wiz-forma" name="forma_pagamento">
+                            <option value="pix">PIX</option>
+                            <option value="cartao_credito">Cartão de Crédito</option>
+                            <option value="cartao_debito">Cartão de Débito</option>
+                            <option value="dinheiro">Dinheiro</option>
+                        </select>
+                    </div>
+
+                    <?php if ($pagOnlineAtivo && $pixChave !== ''): ?>
+                        <div id="wiz-pix-box" class="gein-hint" style="font-size:0.82rem;">
+                            <strong>Chave PIX Online da Loja:</strong> <code><?= htmlspecialchars($pixChave, ENT_QUOTES, 'UTF-8'); ?></code>
+                        </div>
+                    <?php endif; ?>
+
+                    <div class="wiz-field">
+                        <label for="wiz-obs">Observação (troco, ponto de referência, sem cebola...)</label>
+                        <input id="wiz-obs" type="text" name="observacao" placeholder="Ex: Troco para R$ 50 • Portão azul">
+                    </div>
+
+                    <div class="loja-totals" style="padding:0.75rem; border-radius:10px; background:rgba(148,163,184,0.08); border:1px solid var(--gein-border);">
+                        <div class="loja-tot-row"><span>Subtotal</span><strong id="wiz-sum-sub">R$ 0,00</strong></div>
+                        <div class="loja-tot-row"><span>Frete</span><strong id="wiz-sum-frete">R$ 0,00</strong></div>
+                        <div class="loja-tot-row grand"><span>Total a Pagar</span><span id="wiz-sum-total">R$ 0,00</span></div>
+                    </div>
+
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
+                        <button type="button" class="gein-btn secondary" data-go-step="3">← Voltar</button>
+                        <button type="submit" class="gein-btn" id="wiz-btn-finalizar">
+                            <?= Icon::svg('check-square'); ?> Confirmar Pedido
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
     (() => {
-        const TAXA = <?= json_encode($taxa); ?>;
+        const TAXA_BASE = <?= json_encode($taxaBase); ?>;
         const cart = new Map();
+        let currentFrete = TAXA_BASE;
+        let freteBloqueadoForaArea = false;
+
         const fmt = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        // Theme toggle
+        // Tema claro/escuro
         document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-                if (isDark) {
-                    document.documentElement.removeAttribute('data-theme');
-                    localStorage.setItem('gein_theme', 'light');
-                } else {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                    localStorage.setItem('gein_theme', 'dark');
-                }
+                if (isDark) { document.documentElement.removeAttribute('data-theme'); localStorage.setItem('gein_theme', 'light'); }
+                else { document.documentElement.setAttribute('data-theme', 'dark'); localStorage.setItem('gein_theme', 'dark'); }
             });
         });
 
-        // Filter by category and search
+        // Filtro por categoria e busca
         let activeCat = 'todos';
         const cards = Array.from(document.querySelectorAll('.loja-product-card'));
         const searchEl = document.getElementById('loja-search');
-
         const filterCards = () => {
             const q = (searchEl?.value || '').trim().toLowerCase();
             cards.forEach((c) => {
-                const matchCat = activeCat === 'todos' || c.dataset.cat === activeCat;
-                const matchQ = !q || (c.dataset.name || '').includes(q);
-                c.style.display = (matchCat && matchQ) ? '' : 'none';
+                const okCat = activeCat === 'todos' || c.dataset.cat === activeCat;
+                const okQ = !q || (c.dataset.name || '').includes(q);
+                c.style.display = (okCat && okQ) ? '' : 'none';
             });
         };
-
         document.querySelectorAll('.loja-cat-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.loja-cat-btn').forEach((b) => b.classList.remove('active'));
@@ -334,40 +622,46 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 filterCards();
             });
         });
-        if (searchEl) searchEl.addEventListener('input', filterCards);
+        searchEl?.addEventListener('input', filterCards);
 
-        // Cart logic
+        // Carrinho
         const listEl = document.getElementById('loja-cart-list');
         const countEl = document.getElementById('loja-cart-count');
         const subEl = document.getElementById('loja-subtotal');
+        const taxaEl = document.getElementById('loja-taxa');
         const totalEl = document.getElementById('loja-total');
         const hiddenEl = document.getElementById('loja-hidden-items');
-        const submitBtn = document.getElementById('loja-submit-btn');
+        const openCheckoutBtn = document.getElementById('btn-abrir-checkout');
+
+        const getSubtotal = () => {
+            let s = 0;
+            cart.forEach((it) => { s += it.preco * it.qtd; });
+            return Math.round(s * 100) / 100;
+        };
 
         const renderCart = () => {
-            let subtotal = 0;
+            const subtotal = getSubtotal();
             let totalQtd = 0;
             hiddenEl.innerHTML = '';
 
             if (cart.size === 0) {
-                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.9rem;">Seu carrinho está vazio. Clique em "Adicionar" nos itens do catálogo.</p>';
+                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Seu carrinho está vazio. Clique em <strong>+ Adicionar</strong> nos produtos ao lado.</p>';
                 countEl.textContent = '0 itens';
                 subEl.textContent = fmt(0);
+                taxaEl.textContent = fmt(currentFrete);
                 totalEl.textContent = fmt(0);
-                submitBtn.disabled = true;
+                openCheckoutBtn.disabled = true;
                 return;
             }
 
             let html = '';
             cart.forEach((item) => {
-                const line = item.preco * item.qtd;
-                subtotal += line;
                 totalQtd += item.qtd;
                 html += `
                     <div class="loja-cart-item">
-                        <div>
-                            <strong style="font-size:0.9rem;">${esc(item.nome)}</strong><br>
-                            <small class="gein-muted">${fmt(item.preco)} cada</small>
+                        <div style="min-width:0;">
+                            <strong style="font-size:0.88rem; display:block;">${esc(item.nome)}</strong>
+                            <small class="gein-muted">${fmt(item.preco)} × ${item.qtd} = <strong>${fmt(item.preco * item.qtd)}</strong></small>
                         </div>
                         <div class="loja-qty-ctrl">
                             <button type="button" class="loja-qty-btn" data-dec="${item.id}">−</button>
@@ -382,27 +676,25 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             listEl.innerHTML = html;
             countEl.textContent = `${totalQtd} ${totalQtd === 1 ? 'item' : 'itens'}`;
             subEl.textContent = fmt(subtotal);
-            totalEl.textContent = fmt(subtotal + TAXA);
-            submitBtn.disabled = false;
+            taxaEl.textContent = currentFrete === 0 ? 'Grátis' : fmt(currentFrete);
+            totalEl.textContent = fmt(subtotal + currentFrete);
+            openCheckoutBtn.disabled = false;
 
-            listEl.querySelectorAll('[data-dec]').forEach((b) => {
-                b.addEventListener('click', () => {
-                    const id = Number(b.dataset.dec);
-                    const it = cart.get(id);
-                    if (!it) return;
-                    if (it.qtd <= 1) cart.delete(id); else it.qtd--;
-                    renderCart();
-                });
-            });
-            listEl.querySelectorAll('[data-inc]').forEach((b) => {
-                b.addEventListener('click', () => {
-                    const id = Number(b.dataset.inc);
-                    const it = cart.get(id);
-                    if (!it || it.qtd >= it.max) return;
-                    it.qtd++;
-                    renderCart();
-                });
-            });
+            document.getElementById('wiz-sum-sub').textContent = fmt(subtotal);
+            document.getElementById('wiz-sum-frete').textContent = currentFrete === 0 ? 'Grátis' : fmt(currentFrete);
+            document.getElementById('wiz-sum-total').textContent = fmt(subtotal + currentFrete);
+            document.getElementById('wiz-taxa-input').value = currentFrete.toFixed(2);
+
+            listEl.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
+                const id = Number(b.dataset.dec); const it = cart.get(id);
+                if (!it) return; if (it.qtd <= 1) cart.delete(id); else it.qtd--;
+                renderCart();
+            }));
+            listEl.querySelectorAll('[data-inc]').forEach((b) => b.addEventListener('click', () => {
+                const id = Number(b.dataset.inc); const it = cart.get(id);
+                if (!it || it.qtd >= it.max) return; it.qtd++;
+                renderCart();
+            }));
         };
 
         document.querySelectorAll('.btn-add-cart').forEach((btn) => {
@@ -410,18 +702,202 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 const id = Number(btn.dataset.id);
                 const max = Number(btn.dataset.max || 99);
                 const existing = cart.get(id);
-                if (existing) {
-                    if (existing.qtd < max) existing.qtd++;
+                if (existing) { if (existing.qtd < max) existing.qtd++; }
+                else cart.set(id, { id, nome: btn.dataset.nome || 'Produto', preco: parseFloat(btn.dataset.preco || '0'), qtd: 1, max });
+                renderCart();
+            });
+        });
+
+        // Wizard Checkout Guiado
+        const backdrop = document.getElementById('wiz-backdrop');
+        const msgBox = document.getElementById('wiz-msg');
+        const showMsg = (text, type = 'ok') => {
+            msgBox.textContent = text;
+            msgBox.className = `wiz-msg show ${type}`;
+        };
+        const clearMsg = () => { msgBox.className = 'wiz-msg'; };
+
+        const goStep = (step) => {
+            clearMsg();
+            document.querySelectorAll('[data-step-pane]').forEach((p) => p.classList.toggle('active', Number(p.dataset.stepPane) === step));
+            document.querySelectorAll('[data-step-ind]').forEach((ind) => {
+                const n = Number(ind.dataset.stepInd);
+                ind.classList.toggle('active', n === step);
+                ind.classList.toggle('done', n < step);
+            });
+            renderCart();
+        };
+
+        openCheckoutBtn.addEventListener('click', () => {
+            if (cart.size === 0) return;
+            backdrop.classList.add('open');
+            backdrop.setAttribute('aria-hidden', 'false');
+            goStep(1);
+            setTimeout(() => document.getElementById('wiz-tel')?.focus(), 80);
+        });
+        document.getElementById('wiz-close')?.addEventListener('click', () => {
+            backdrop.classList.remove('open');
+            backdrop.setAttribute('aria-hidden', 'true');
+        });
+        document.querySelectorAll('[data-go-step]').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.goStep))));
+
+        const preencherCliente = (cliente) => {
+            const badge = document.getElementById('wiz-client-badge');
+            if (cliente) {
+                document.getElementById('wiz-nome').value = cliente.nome || '';
+                document.getElementById('wiz-email').value = cliente.email || '';
+                document.getElementById('wiz-end').value = cliente.endereco || '';
+                if (badge) badge.innerHTML = '<strong>Que bom te ver de volta!</strong> Puxamos seus dados e endereço salvos.';
+            } else {
+                if (badge) badge.textContent = 'Primeira compra! Preencha seu nome e endereço — vamos salvar para a próxima.';
+            }
+        };
+
+        // Passo 1 -> Verificar telefone
+        document.getElementById('wiz-btn-step1')?.addEventListener('click', async () => {
+            const tel = (document.getElementById('wiz-tel')?.value || '').trim();
+            if (tel.replace(/\D+/g, '').length < 10) {
+                showMsg('Informe um WhatsApp válido com DDD.', 'err');
+                return;
+            }
+            const btn = document.getElementById('wiz-btn-step1');
+            btn.disabled = true; btn.textContent = 'Verificando...';
+            try {
+                const resp = await fetch('/loja/cliente/verificar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ telefone: tel })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    showMsg(data.erro || 'Não foi possível verificar o telefone.', 'err');
+                    return;
+                }
+                if (!data.exige_otp) {
+                    preencherCliente(data.cliente);
+                    goStep(3);
+                    return;
+                }
+                const desc = document.getElementById('wiz-otp-desc');
+                if (desc) {
+                    desc.innerHTML = data.codigo_demo
+                        ? `${esc(data.mensagem)}<br><strong style="color:#3DBFA7;">Código de verificação: ${esc(data.codigo_demo)}</strong>`
+                        : esc(data.mensagem);
+                }
+                goStep(2);
+                setTimeout(() => document.getElementById('wiz-otp')?.focus(), 80);
+            } catch (_) {
+                showMsg('Erro de comunicação ao verificar WhatsApp.', 'err');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Continuar →';
+            }
+        });
+
+        // Passo 2 -> Confirmar código OTP
+        document.getElementById('wiz-btn-step2')?.addEventListener('click', async () => {
+            const codigo = (document.getElementById('wiz-otp')?.value || '').trim();
+            if (codigo.length < 6) {
+                showMsg('Digite os 6 dígitos do código.', 'err');
+                return;
+            }
+            try {
+                const resp = await fetch('/loja/cliente/confirmar-codigo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ codigo })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    showMsg(data.erro || 'Código incorreto.', 'err');
+                    return;
+                }
+                preencherCliente(data.cliente);
+                goStep(3);
+            } catch (_) {
+                showMsg('Erro ao validar código.', 'err');
+            }
+        });
+
+        // Entrega: Delivery vs Retirada
+        const modInput = document.getElementById('wiz-mod-entrega');
+        const delivFields = document.getElementById('wiz-delivery-fields');
+        document.querySelectorAll('[data-entrega-opt]').forEach((card) => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('[data-entrega-opt]').forEach((c) => c.classList.remove('selected'));
+                card.classList.add('selected');
+                const opt = card.dataset.entregaOpt;
+                modInput.value = opt;
+                if (opt === 'retirada') {
+                    delivFields.style.display = 'none';
+                    currentFrete = 0;
+                    freteBloqueadoForaArea = false;
                 } else {
-                    cart.set(id, {
-                        id,
-                        nome: btn.dataset.nome || 'Produto',
-                        preco: parseFloat(btn.dataset.preco || '0'),
-                        qtd: 1,
-                        max
-                    });
+                    delivFields.style.display = 'flex';
+                    currentFrete = TAXA_BASE;
                 }
                 renderCart();
+            });
+        });
+
+        // Calcular frete & distância KM
+        const calcularFrete = async () => {
+            if (modInput.value !== 'delivery') return true;
+            const end = (document.getElementById('wiz-end')?.value || '').trim();
+            if (!end) { showMsg('Informe o endereço completo de entrega.', 'err'); return false; }
+
+            const infoEl = document.getElementById('wiz-frete-info');
+            const btn = document.getElementById('wiz-btn-frete');
+            btn.disabled = true; btn.textContent = 'Calculando...';
+            try {
+                const resp = await fetch('/loja/calcular-frete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ endereco: end, subtotal: getSubtotal() })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.ok) {
+                    freteBloqueadoForaArea = Boolean(data.fora_area);
+                    showMsg(data.erro || 'Endereço fora da área de entrega.', 'err');
+                    infoEl.style.display = 'none';
+                    return false;
+                }
+                freteBloqueadoForaArea = false;
+                currentFrete = Number(data.frete || 0);
+                renderCart();
+                infoEl.style.display = 'block';
+                const distTxt = data.distancia_km !== null ? `Distância: <strong>${data.distancia_km} km</strong> (máx ${data.distancia_max_km} km)` : 'Taxa base aplicada';
+                infoEl.innerHTML = `${distTxt} • Frete: <strong>${data.frete_gratis ? 'GRÁTIS' : fmt(currentFrete)}</strong>`;
+                clearMsg();
+                return true;
+            } catch (_) {
+                showMsg('Não foi possível calcular a distância agora. Aplicando taxa base.', 'ok');
+                return true;
+            } finally {
+                btn.disabled = false; btn.textContent = 'Calcular Distância (KM) e Frete';
+            }
+        };
+
+        document.getElementById('wiz-btn-frete')?.addEventListener('click', calcularFrete);
+
+        document.getElementById('wiz-btn-step3')?.addEventListener('click', async () => {
+            const nome = (document.getElementById('wiz-nome')?.value || '').trim();
+            if (!nome) { showMsg('Informe seu nome completo.', 'err'); return; }
+            if (modInput.value === 'delivery') {
+                const ok = await calcularFrete();
+                if (!ok || freteBloqueadoForaArea) return;
+            }
+            goStep(4);
+        });
+
+        // Pagamento: Online vs Recebimento
+        const pagModInput = document.getElementById('wiz-pag-mod');
+        const pixBox = document.getElementById('wiz-pix-box');
+        document.querySelectorAll('[data-pag-mod]').forEach((card) => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('[data-pag-mod]').forEach((c) => c.classList.remove('selected'));
+                card.classList.add('selected');
+                pagModInput.value = card.dataset.pagMod;
+                if (pixBox) pixBox.style.display = pagModInput.value === 'online' ? 'block' : 'none';
             });
         });
 

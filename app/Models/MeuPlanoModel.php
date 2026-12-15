@@ -154,6 +154,52 @@ class MeuPlanoModel extends Model
         $stmt->execute();
     }
 
+    public function salvarConfigLoja(array $dados): void
+    {
+        $atual = $this->empresa();
+        $pagOnline = !empty($dados['pagamento_online_ativo']) ? 1 : 0;
+        $pagEntrega = !empty($dados['pagamento_entrega_ativo']) ? 1 : 0;
+        if ($pagOnline === 0 && $pagEntrega === 0) {
+            throw new DomainException('Mantenha pelo menos uma opção de pagamento habilitada (Online ou no Recebimento).');
+        }
+
+        $freteTipo = ($dados['frete_tipo'] ?? 'por_km') === 'fixo' ? 'fixo' : 'por_km';
+        $taxaFixa = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_taxa_fixa'] ?? 5.0)));
+        $valorKm = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_valor_km'] ?? 2.0)));
+        $distMax = max(0.5, (float) str_replace(',', '.', (string) ($dados['frete_distancia_max_km'] ?? 12.0)));
+        $freteGratis = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_gratis_acima'] ?? 0.0)));
+
+        $stmt = $this->db->prepare(
+            'UPDATE empresa
+             SET loja_horario = :horario,
+                 loja_exigir_otp_whatsapp = :otp,
+                 pagamento_online_ativo = :pag_online,
+                 pagamento_entrega_ativo = :pag_entrega,
+                 pix_chave_online = :pix,
+                 aceita_retirada = :retirada,
+                 frete_tipo = :frete_tipo,
+                 frete_taxa_fixa = :taxa_fixa,
+                 frete_valor_km = :valor_km,
+                 frete_distancia_max_km = :dist_max,
+                 frete_gratis_acima = :gratis,
+                 updated_at = NOW()
+             WHERE id = :id'
+        );
+        $stmt->bindValue(':horario', trim((string) ($dados['loja_horario'] ?? 'Seg–Dom: 10h às 23h')) ?: 'Seg–Dom: 10h às 23h');
+        $stmt->bindValue(':otp', !empty($dados['loja_exigir_otp_whatsapp']) ? 1 : 0, PDO::PARAM_INT);
+        $stmt->bindValue(':pag_online', $pagOnline, PDO::PARAM_INT);
+        $stmt->bindValue(':pag_entrega', $pagEntrega, PDO::PARAM_INT);
+        $stmt->bindValue(':pix', trim((string) ($dados['pix_chave_online'] ?? '')) ?: null);
+        $stmt->bindValue(':retirada', !empty($dados['aceita_retirada']) ? 1 : 0, PDO::PARAM_INT);
+        $stmt->bindValue(':frete_tipo', $freteTipo);
+        $stmt->bindValue(':taxa_fixa', $taxaFixa);
+        $stmt->bindValue(':valor_km', $valorKm);
+        $stmt->bindValue(':dist_max', $distMax);
+        $stmt->bindValue(':gratis', $freteGratis);
+        $stmt->bindValue(':id', (int) ($atual['id'] ?? 1), PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
     public function pagarAgora(string $formaPagamento): array
     {
         $assinatura = $this->assinaturaAtiva();

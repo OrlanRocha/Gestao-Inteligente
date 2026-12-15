@@ -48,6 +48,70 @@ class ClienteModel extends Model
         return $row ?: null;
     }
 
+    public function findByTelefone(string $telefone): ?array
+    {
+        $digits = preg_replace('/\D+/', '', $telefone) ?? '';
+        if (strlen($digits) < 8) {
+            return null;
+        }
+        $ultimos8 = substr($digits, -8);
+
+        $rows = $this->db->query(
+            'SELECT id, razao_social, documento, email, telefone, endereco, ativo
+             FROM clientes
+             WHERE telefone IS NOT NULL AND telefone <> ""
+             ORDER BY id DESC'
+        )->fetchAll(PDO::FETCH_ASSOC) ?: [];
+
+        foreach ($rows as $row) {
+            $rowDigits = preg_replace('/\D+/', '', (string) ($row['telefone'] ?? '')) ?? '';
+            if ($rowDigits !== '' && (str_ends_with($rowDigits, $ultimos8) || $rowDigits === $digits)) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    public function upsertFromLoja(string $nome, string $telefone, ?string $email, ?string $endereco): ?int
+    {
+        $existente = $this->findByTelefone($telefone);
+        if ($existente !== null) {
+            $stmt = $this->db->prepare(
+                'UPDATE clientes
+                 SET razao_social = :nome,
+                     email = COALESCE(NULLIF(:email, ""), email),
+                     endereco = COALESCE(NULLIF(:endereco, ""), endereco),
+                     updated_at = NOW()
+                 WHERE id = :id'
+            );
+            $stmt->bindValue(':nome', trim($nome));
+            $stmt->bindValue(':email', trim((string) ($email ?? '')));
+            $stmt->bindValue(':endereco', trim((string) ($endereco ?? '')));
+            $stmt->bindValue(':id', (int) $existente['id'], PDO::PARAM_INT);
+            $stmt->execute();
+            return (int) $existente['id'];
+        }
+
+        $digits = preg_replace('/\D+/', '', $telefone) ?? '';
+        $docPseudo = 'W' . ($digits ?: (string) time());
+        try {
+            $stmt = $this->db->prepare(
+                'INSERT INTO clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
+                 VALUES (:nome, :doc, :email, :tel, :end, 1, NOW(), NOW())'
+            );
+            $stmt->bindValue(':nome', trim($nome));
+            $stmt->bindValue(':doc', substr($docPseudo, 0, 20));
+            $stmt->bindValue(':email', trim((string) ($email ?? '')) ?: null);
+            $stmt->bindValue(':tel', trim($telefone));
+            $stmt->bindValue(':end', trim((string) ($endereco ?? '')) ?: null);
+            $stmt->execute();
+            return (int) $this->db->lastInsertId();
+        } catch (PDOException) {
+            return null;
+        }
+    }
+
     public function create(array $dados): int
     {
         $sql = 'INSERT INTO clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)

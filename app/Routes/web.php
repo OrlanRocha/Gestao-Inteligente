@@ -10,6 +10,9 @@ return static function (Router $router): void {
     $router->add('GET', '/inicio', 'HomeController@index');
     $router->add('GET', '/planos', 'PlanoController@index');
     $router->add('GET', '/loja', 'LojaController@index');
+    $router->add('POST', '/loja/cliente/verificar', 'LojaController@verificarTelefone');
+    $router->add('POST', '/loja/cliente/confirmar-codigo', 'LojaController@confirmarCodigo');
+    $router->add('POST', '/loja/calcular-frete', 'LojaController@calcularFrete');
     $router->add('POST', '/loja/pedido', 'LojaController@pedir');
     $router->add('POST', '/contato', 'MensagemController@enviarContato');
 
@@ -134,6 +137,7 @@ return static function (Router $router): void {
     // Meu Plano, Faturamento, Empresa e Upgrade (permissão: meu_plano)
     $router->add('GET', '/meu-plano', 'MeuPlanoController@index', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/empresa', 'MeuPlanoController@atualizarEmpresa', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/meu-plano/loja', 'MeuPlanoController@atualizarLoja', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/pagar', 'MeuPlanoController@pagar', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/upgrade', 'MeuPlanoController@upgrade', auth: true, permission: 'meu_plano');
 

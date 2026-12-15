@@ -23,6 +23,9 @@ $licIlimitado = !empty($licencas['ilimitado']);
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-empresa">
         <?= Icon::svg('building'); ?> Empresa &amp; Logo
     </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-loja-cfg">
+        <?= Icon::svg('store'); ?> Loja Online, Frete &amp; Pagamento
+    </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-faturas">
         <?= Icon::svg('list'); ?> Faturas e Pagamentos
         <span class="gein-tab-count"><?= count($pagamentos ?? []); ?></span>
@@ -187,6 +190,96 @@ $licIlimitado = !empty($licencas['ilimitado']);
                 <div>
                     <button type="submit" class="gein-btn">Salvar Dados da Empresa e Logo</button>
                 </div>
+            </div>
+        </div>
+    </form>
+</section>
+
+<!-- 3.5. Configurações da Loja Online, Frete (KM Máximo) e Pagamento Online/Recebimento -->
+<section class="gein-card gein-tab-panel" id="mp-tab-loja-cfg">
+    <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
+        <div>
+            <h3 style="margin:0;">Configurações do Cardápio Online, Frete &amp; Pagamento</h3>
+            <small class="gein-muted">Defina como seus clientes pagam em <code>/loja</code>, valor do frete e distância máxima de entrega (em KM) a partir do endereço da loja.</small>
+        </div>
+        <a href="/loja" target="_blank" class="gein-btn sm secondary"><?= Icon::svg('store'); ?> Abrir Cardápio Online</a>
+    </div>
+
+    <form method="post" action="/meu-plano/loja" class="gein-form">
+        <div class="cfg-toggle-grid" style="margin-bottom:1rem;">
+            <label class="cfg-toggle-item" style="margin:0;">
+                <div>
+                    <strong style="display:block; font-size:0.86rem;">Habilitar Pagamento Online</strong>
+                    <small class="gein-muted" style="font-size:0.75rem;">PIX Online (chave/copia-e-cola) e Cartão Online</small>
+                </div>
+                <span class="gein-switch"><input type="checkbox" name="pagamento_online_ativo" value="1" <?= !empty($empresa['pagamento_online_ativo']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
+            </label>
+            <label class="cfg-toggle-item" style="margin:0;">
+                <div>
+                    <strong style="display:block; font-size:0.86rem;">Habilitar Pagamento no Recebimento</strong>
+                    <small class="gein-muted" style="font-size:0.75rem;">Pagar na entrega/retirada (Dinheiro, Cartão, PIX)</small>
+                </div>
+                <span class="gein-switch"><input type="checkbox" name="pagamento_entrega_ativo" value="1" <?= !empty($empresa['pagamento_entrega_ativo']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
+            </label>
+            <label class="cfg-toggle-item" style="margin:0;">
+                <div>
+                    <strong style="display:block; font-size:0.86rem;">Aceitar Retirada no Balcão</strong>
+                    <small class="gein-muted" style="font-size:0.75rem;">Permite cliente retirar na loja sem frete</small>
+                </div>
+                <span class="gein-switch"><input type="checkbox" name="aceita_retirada" value="1" <?= !empty($empresa['aceita_retirada']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
+            </label>
+            <label class="cfg-toggle-item" style="margin:0;">
+                <div>
+                    <strong style="display:block; font-size:0.86rem;">Verificar Cliente por Código no WhatsApp</strong>
+                    <small class="gein-muted" style="font-size:0.75rem;">Envia código OTP via Evolution API e puxa endereço salvo</small>
+                </div>
+                <span class="gein-switch"><input type="checkbox" name="loja_exigir_otp_whatsapp" value="1" <?= !empty($empresa['loja_exigir_otp_whatsapp']) ? 'checked' : ''; ?>><span class="gein-switch-slider"></span></span>
+            </label>
+        </div>
+
+        <div class="gein-fields two">
+            <div>
+                <label for="loja_horario">Horário de Funcionamento exibido na Loja</label>
+                <input type="text" id="loja_horario" name="loja_horario" value="<?= htmlspecialchars((string) ($empresa['loja_horario'] ?? 'Seg–Dom: 10h às 23h'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div>
+                <label for="pix_chave_online">Chave PIX para Pagamento Online</label>
+                <input type="text" id="pix_chave_online" name="pix_chave_online" value="<?= htmlspecialchars((string) ($empresa['pix_chave_online'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF, CNPJ, E-mail, Telefone ou Chave Aleatória">
+            </div>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--gein-border); margin:1rem 0;">
+        <h4 style="margin:0 0 0.65rem 0;">Cálculo de Frete e Raio Máximo de Entrega (KM)</h4>
+
+        <div class="gein-fields four">
+            <div>
+                <label for="frete_tipo">Tipo de Frete</label>
+                <select id="frete_tipo" name="frete_tipo">
+                    <option value="por_km" <?= ($empresa['frete_tipo'] ?? 'por_km') === 'por_km' ? 'selected' : ''; ?>>Taxa Base + R$ por KM</option>
+                    <option value="fixo" <?= ($empresa['frete_tipo'] ?? '') === 'fixo' ? 'selected' : ''; ?>>Taxa Fixa Única</option>
+                </select>
+            </div>
+            <div>
+                <label for="frete_taxa_fixa">Taxa Base / Fixa (R$)</label>
+                <input type="number" step="0.01" min="0" id="frete_taxa_fixa" name="frete_taxa_fixa" value="<?= htmlspecialchars((string) ($empresa['frete_taxa_fixa'] ?? '5.00'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div>
+                <label for="frete_valor_km">Valor Adicional por KM (R$)</label>
+                <input type="number" step="0.01" min="0" id="frete_valor_km" name="frete_valor_km" value="<?= htmlspecialchars((string) ($empresa['frete_valor_km'] ?? '2.00'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div>
+                <label for="frete_distancia_max_km">Distância Máxima (KM) *</label>
+                <input type="number" step="0.5" min="0.5" id="frete_distancia_max_km" name="frete_distancia_max_km" value="<?= htmlspecialchars((string) ($empresa['frete_distancia_max_km'] ?? '12.00'), ENT_QUOTES, 'UTF-8'); ?>" required>
+            </div>
+        </div>
+
+        <div class="gein-fields two" style="margin-top:0.75rem;">
+            <div>
+                <label for="frete_gratis_acima">Frete Grátis para pedidos acima de (R$ — 0 desativa)</label>
+                <input type="number" step="0.01" min="0" id="frete_gratis_acima" name="frete_gratis_acima" value="<?= htmlspecialchars((string) ($empresa['frete_gratis_acima'] ?? '0.00'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+                <button type="submit" class="gein-btn">Salvar Configurações da Loja Online</button>
             </div>
         </div>
     </form>

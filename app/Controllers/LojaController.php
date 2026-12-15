@@ -6,6 +6,8 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Logger;
+use App\Core\Session;
+use App\Models\ClienteModel;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
@@ -18,6 +20,7 @@ class LojaController extends Controller
         private readonly MeuPlanoModel $empresa = new MeuPlanoModel(),
         private readonly EstoqueModel $estoque = new EstoqueModel(),
         private readonly PdvModel $pdv = new PdvModel(),
+        private readonly ClienteModel $clientes = new ClienteModel(),
         private readonly NotificacaoService $notificacoes = new NotificacaoService()
     ) {
     }
@@ -38,8 +41,163 @@ class LojaController extends Controller
             'empresa' => $empresa,
             'produtos' => $produtos,
             'categorias' => array_keys($categorias),
-            'taxaEntrega' => 6.00,
+            'taxaEntrega' => (float) ($empresa['frete_taxa_fixa'] ?? 5.00),
         ], null);
+    }
+
+    /** Passo 1 do Checkout Guiado: recebe telefone, verifica cliente e envia OTP por WhatsApp (se habilitado) */
+    public function verificarTelefone(): void
+    {
+        $input = $this->input();
+        $telefone = trim((string) ($input['telefone'] ?? ''));
+        $digits = preg_replace('/\D+/', '', $telefone) ?? '';
+        if (strlen($digits) < 10) {
+            $this->json(['ok' => false, 'erro' => 'Informe um WhatsApp / telefone válido com DDD.'], 422);
+            return;
+        }
+
+        $emp = $this->empresa->empresa();
+        $exigeOtp = !array_key_exists('loja_exigir_otp_whatsapp', $emp) || !empty($emp['loja_exigir_otp_whatsapp']);
+        $cliente = $this->clientes->findByTelefone($telefone);
+
+        $clientePayload = $cliente ? [
+            'id' => (int) $cliente['id'],
+            'nome' => (string) $cliente['razao_social'],
+            'email' => (string) ($cliente['email'] ?? ''),
+            'telefone' => (string) ($cliente['telefone'] ?? $telefone),
+            'endereco' => (string) ($cliente['endereco'] ?? ''),
+        ] : null;
+
+        if (!$exigeOtp) {
+            $this->json([
+                'ok' => true,
+                'exige_otp' => false,
+                'cliente_existe' => $clientePayload !== null,
+                'cliente' => $clientePayload,
+            ]);
+            return;
+        }
+
+        $codigo = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
+        Session::set('loja_otp', [
+            'telefone' => $digits,
+            'codigo' => $codigo,
+            'expira' => time() + 600,
+            'cliente' => $clientePayload,
+            'verificado' => false,
+        ]);
+
+        $nomeLoja = (string) ($emp['nome_fantasia'] ?: ($emp['razao_social'] ?? 'Loja GEIN'));
+        $msg = "Seu código de verificação na *{$nomeLoja}* é: *{$codigo}*. Válido por 10 minutos.";
+        $envio = $this->notificacoes->enviarManual('whatsapp', $digits, '', $msg);
+
+        $this->json([
+            'ok' => true,
+            'exige_otp' => true,
+            'cliente_existe' => $clientePayload !== null,
+            'enviado_whatsapp' => (bool) ($envio['ok'] ?? false),
+            // Se Evolution API não estiver conectada no ambiente local, exibe código para validação imediata
+            'codigo_demo' => empty($envio['ok']) ? $codigo : null,
+            'mensagem' => !empty($envio['ok'])
+                ? 'Enviamos um código de 6 dígitos no seu WhatsApp!'
+                : 'WhatsApp da loja em modo de demonstração — use o código exibido abaixo para continuar.',
+        ]);
+    }
+
+    /** Passo 2 do Checkout Guiado: confirma código OTP e devolve dados salvos do cliente */
+    public function confirmarCodigo(): void
+    {
+        $input = $this->input();
+        $codigoInformado = preg_replace('/\D+/', '', (string) ($input['codigo'] ?? '')) ?? '';
+        $otp = Session::get('loja_otp');
+
+        if (!is_array($otp) || time() > (int) ($otp['expira'] ?? 0)) {
+            $this->json(['ok' => false, 'erro' => 'Código expirado. Solicite um novo código.'], 422);
+            return;
+        }
+
+        if ($codigoInformado === '' || $codigoInformado !== (string) ($otp['codigo'] ?? '')) {
+            $this->json(['ok' => false, 'erro' => 'Código incorreto. Verifique os 6 dígitos e tente novamente.'], 422);
+            return;
+        }
+
+        $otp['verificado'] = true;
+        Session::set('loja_otp', $otp);
+
+        $cliente = $otp['cliente'] ?? null;
+        $this->json([
+            'ok' => true,
+            'cliente_existe' => is_array($cliente),
+            'cliente' => $cliente,
+        ]);
+    }
+
+    /** Passo 3 do Checkout Guiado: calcula distância real (KM) entre endereço da loja e do cliente + frete */
+    public function calcularFrete(): void
+    {
+        $input = $this->input();
+        $enderecoCliente = trim((string) ($input['endereco'] ?? ''));
+        $subtotal = max(0.0, (float) ($input['subtotal'] ?? 0));
+
+        if ($enderecoCliente === '') {
+            $this->json(['ok' => false, 'erro' => 'Informe o endereço completo para calcular o frete.'], 422);
+            return;
+        }
+
+        $emp = $this->empresa->empresa();
+        $enderecoLoja = trim((string) ($emp['endereco'] ?? ''));
+        $freteTipo = (string) ($emp['frete_tipo'] ?? 'por_km');
+        $taxaBase = (float) ($emp['frete_taxa_fixa'] ?? 5.00);
+        $valorKm = (float) ($emp['frete_valor_km'] ?? 2.00);
+        $distMax = (float) ($emp['frete_distancia_max_km'] ?? 12.00);
+        $gratisAcima = (float) ($emp['frete_gratis_acima'] ?? 0.00);
+
+        $coordLoja = $enderecoLoja !== '' ? $this->geocodificar($enderecoLoja) : null;
+        $coordCliente = $this->geocodificar($enderecoCliente);
+
+        $distanciaKm = null;
+        $estimado = false;
+
+        if ($coordLoja !== null && $coordCliente !== null) {
+            // Haversine * 1.25 (fator aproximado de malha viária)
+            $distanciaKm = round($this->haversineKm($coordLoja[0], $coordLoja[1], $coordCliente[0], $coordCliente[1]) * 1.25, 2);
+            if ($distanciaKm > $distMax) {
+                $this->json([
+                    'ok' => false,
+                    'fora_area' => true,
+                    'distancia_km' => $distanciaKm,
+                    'distancia_max_km' => $distMax,
+                    'erro' => sprintf(
+                        'Seu endereço está a %.1f km da loja, acima do raio máximo de entrega (%.1f km). Você pode optar por Retirada no Balcão!',
+                        $distanciaKm,
+                        $distMax
+                    ),
+                ], 422);
+                return;
+            }
+        } else {
+            $estimado = true;
+        }
+
+        $frete = $taxaBase;
+        if ($freteTipo === 'por_km' && $distanciaKm !== null) {
+            $frete = round($taxaBase + ($distanciaKm * $valorKm), 2);
+        }
+
+        $freteGratis = $gratisAcima > 0 && $subtotal >= $gratisAcima;
+        if ($freteGratis) {
+            $frete = 0.0;
+        }
+
+        $this->json([
+            'ok' => true,
+            'fora_area' => false,
+            'distancia_km' => $distanciaKm,
+            'distancia_max_km' => $distMax,
+            'frete' => $frete,
+            'frete_gratis' => $freteGratis,
+            'estimado' => $estimado,
+        ]);
     }
 
     public function pedir(): void
@@ -47,12 +205,15 @@ class LojaController extends Controller
         $input = $this->input();
         $clienteNome = trim((string) ($input['cliente_nome'] ?? ''));
         $clienteTelefone = trim((string) ($input['cliente_telefone'] ?? ''));
-        $endereco = trim((string) ($input['endereco_entrega'] ?? ''));
+        $clienteEmail = trim((string) ($input['cliente_email'] ?? ''));
+        $modalidadeEntrega = ($input['modalidade_entrega'] ?? 'delivery') === 'retirada' ? 'retirada' : 'delivery';
+        $endereco = $modalidadeEntrega === 'delivery' ? trim((string) ($input['endereco_entrega'] ?? '')) : null;
+        $pagModalidade = ($input['pagamento_modalidade'] ?? 'recebimento') === 'online' ? 'online' : 'recebimento';
 
         if ($clienteNome === '') {
             throw new InvalidArgumentException('Informe seu nome para continuar o pedido.');
         }
-        if ($endereco === '') {
+        if ($modalidadeEntrega === 'delivery' && ($endereco === null || $endereco === '')) {
             throw new InvalidArgumentException('Informe o endereço completo para entrega.');
         }
 
@@ -77,24 +238,39 @@ class LojaController extends Controller
             throw new InvalidArgumentException('Adicione pelo menos um item ao carrinho antes de finalizar.');
         }
 
+        $emp = $this->empresa->empresa();
+        $taxaEntrega = $modalidadeEntrega === 'delivery'
+            ? max(0.0, (float) str_replace(',', '.', (string) ($input['taxa_entrega'] ?? ($emp['frete_taxa_fixa'] ?? 5.0))))
+            : 0.0;
+
+        // Salva/atualiza cliente pelo telefone para próximas compras guiadas
+        $clienteId = $clienteTelefone !== ''
+            ? $this->clientes->upsertFromLoja($clienteNome, $clienteTelefone, $clienteEmail, $endereco)
+            : null;
+
         $obsUsuario = trim((string) ($input['observacao'] ?? ''));
-        $obsFinal = '[Cardápio Online]';
+        $obsPartes = ['[Cardápio Online]'];
+        $obsPartes[] = $pagModalidade === 'online' ? 'Pagamento: ONLINE' : 'Pagamento: NO RECEBIMENTO';
+        if ($modalidadeEntrega === 'retirada') {
+            $obsPartes[] = 'RETIRADA NO BALCÃO';
+        }
         if ($clienteTelefone !== '') {
-            $obsFinal .= ' Tel: ' . $clienteTelefone;
+            $obsPartes[] = 'Tel: ' . $clienteTelefone;
         }
         if ($obsUsuario !== '') {
-            $obsFinal .= ' • ' . $obsUsuario;
+            $obsPartes[] = $obsUsuario;
         }
 
         $pedidoId = $this->pdv->criarVenda([
-            'tipo' => 'delivery',
+            'tipo' => $modalidadeEntrega === 'delivery' ? 'delivery' : 'balcao',
+            'cliente_id' => $clienteId,
             'cliente_nome' => $clienteNome,
             'cliente_telefone' => $clienteTelefone,
             'endereco_entrega' => $endereco,
             'forma_pagamento' => (string) ($input['forma_pagamento'] ?? 'pix'),
-            'taxa_entrega' => 6.00,
+            'taxa_entrega' => $taxaEntrega,
             'desconto' => 0.0,
-            'observacao' => $obsFinal,
+            'observacao' => implode(' • ', $obsPartes),
             'enviar_kds' => 1,
             'finalizar_agora' => 0,
             'origem' => 'loja_online',
@@ -102,7 +278,7 @@ class LojaController extends Controller
 
         $pedido = $this->pdv->findWithItems($pedidoId);
         if ($pedido !== null) {
-            $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, null);
+            $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, $clienteEmail ?: null);
         }
         Logger::info('loja', 'novo_pedido_online', sprintf('Pedido online %s recebido de %s', (string) ($pedido['numero_pedido'] ?? '#' . $pedidoId), $clienteNome));
 
@@ -121,5 +297,43 @@ class LojaController extends Controller
             'success',
             sprintf('Pedido %s recebido! Já está em preparo na cozinha.', (string) ($pedido['numero_pedido'] ?? ('#' . $pedidoId)))
         );
+    }
+
+    /** @return array{0: float, 1: float}|null */
+    private function geocodificar(string $endereco): ?array
+    {
+        if (!function_exists('curl_init')) {
+            return null;
+        }
+        $url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=' . urlencode($endereco);
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 5,
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_USERAGENT => 'GEIN-GestaoInteligente/2.1',
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($code !== 200 || !is_string($resp)) {
+            return null;
+        }
+        $json = json_decode($resp, true);
+        if (!is_array($json) || empty($json[0]['lat']) || empty($json[0]['lon'])) {
+            return null;
+        }
+        return [(float) $json[0]['lat'], (float) $json[0]['lon']];
+    }
+
+    private function haversineKm(float $lat1, float $lon1, float $lat2, float $lon2): float
+    {
+        $r = 6371.0;
+        $dLat = deg2rad($lat2 - $lat1);
+        $dLon = deg2rad($lon2 - $lon1);
+        $a = sin($dLat / 2) ** 2 + cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * sin($dLon / 2) ** 2;
+        return 2 * $r * asin(min(1.0, sqrt($a)));
     }
 }

@@ -6,12 +6,15 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\PdvModel;
+use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
 class KdsController extends Controller
 {
-    public function __construct(private readonly PdvModel $pdv = new PdvModel())
-    {
+    public function __construct(
+        private readonly PdvModel $pdv = new PdvModel(),
+        private readonly NotificacaoService $notificacoes = new NotificacaoService()
+    ) {
     }
 
     public function index(): void
@@ -57,6 +60,12 @@ class KdsController extends Controller
         }
 
         $this->pdv->atualizarKdsStatus($id, $kdsStatus);
+        if ($kdsStatus === 'pronto') {
+            $pedido = $this->pdv->findWithItems($id);
+            if ($pedido !== null) {
+                $this->notificacoes->dispararEventoPedido('pedido_pronto', $pedido);
+            }
+        }
 
         if ($this->wantsJson()) {
             $this->json(['message' => 'Status KDS atualizado.', 'kds_status' => $kdsStatus]);

@@ -10,6 +10,7 @@ use App\Models\ClienteModel;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
+use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
 class PdvController extends Controller
@@ -18,7 +19,8 @@ class PdvController extends Controller
         private readonly PdvModel $pdv = new PdvModel(),
         private readonly EstoqueModel $estoque = new EstoqueModel(),
         private readonly ClienteModel $clientes = new ClienteModel(),
-        private readonly MeuPlanoModel $empresa = new MeuPlanoModel()
+        private readonly MeuPlanoModel $empresa = new MeuPlanoModel(),
+        private readonly NotificacaoService $notificacoes = new NotificacaoService()
     ) {
     }
 
@@ -89,12 +91,22 @@ class PdvController extends Controller
         }
 
         $id = $this->pdv->criarVenda($input, $itens, Auth::id());
+        $pedidoCriado = $this->pdv->findWithItems($id);
+        if ($pedidoCriado !== null) {
+            $clienteInfo = !empty($pedidoCriado['cliente_id']) ? $this->clientes->find((int) $pedidoCriado['cliente_id']) : null;
+            $this->notificacoes->dispararEventoPedido(
+                'novo_pedido',
+                $pedidoCriado,
+                (string) ($clienteInfo['telefone'] ?? ''),
+                (string) ($clienteInfo['email'] ?? '')
+            );
+        }
 
         if ($this->wantsJson()) {
             $this->json([
                 'message' => 'Pedido registrado com sucesso.',
                 'id' => $id,
-                'pedido' => $this->pdv->findWithItems($id),
+                'pedido' => $pedidoCriado,
             ], 201);
             return;
         }
@@ -162,6 +174,16 @@ class PdvController extends Controller
         }
 
         $this->pdv->atualizarStatus($id, $status, Auth::id());
+        $pedidoAtualizado = $this->pdv->findWithItems($id);
+        if ($pedidoAtualizado !== null) {
+            $clienteInfo = !empty($pedidoAtualizado['cliente_id']) ? $this->clientes->find((int) $pedidoAtualizado['cliente_id']) : null;
+            $this->notificacoes->dispararEventoPedido(
+                'status_pedido',
+                $pedidoAtualizado,
+                (string) ($clienteInfo['telefone'] ?? ''),
+                (string) ($clienteInfo['email'] ?? '')
+            );
+        }
 
         if ($this->wantsJson()) {
             $this->json(['message' => 'Status do pedido atualizado.', 'status' => $status]);

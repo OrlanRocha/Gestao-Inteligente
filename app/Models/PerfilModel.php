@@ -25,6 +25,7 @@ class PerfilModel extends Model
         'clientes'      => ['label' => 'Gestão de Clientes', 'grupo' => 'Operação'],
         'relatorios'    => ['label' => 'Relatórios e Exportação CSV', 'grupo' => 'Gestão do Comércio'],
         'mensagens'     => ['label' => 'Caixa de Mensagens', 'grupo' => 'Gestão do Comércio'],
+        'integracoes'   => ['label' => 'Integrações (E-mail & WhatsApp)', 'grupo' => 'Gestão do Comércio'],
         'meu_plano'     => ['label' => 'Meu Plano / Pagamentos / Empresa', 'grupo' => 'Gestão do Comércio'],
         'usuarios'      => ['label' => 'Equipe e Licenças', 'grupo' => 'Gestão do Comércio'],
         'logs'          => ['label' => 'Auditoria / Logs', 'grupo' => 'Gestão do Comércio'],

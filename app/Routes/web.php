@@ -101,6 +101,20 @@ return static function (Router $router): void {
     $router->add('POST', '/mensagens/{id}/responder', 'MensagemController@responder', auth: true, permission: 'mensagens');
     $router->add('DELETE', '/mensagens/{id}', 'MensagemController@destroy', auth: true, permission: 'mensagens');
 
+    // Integrações: E-mail SMTP & WhatsApp Evolution API (permissão: integracoes)
+    $router->add('GET', '/integracoes', 'IntegracaoController@index', auth: true, permission: 'integracoes');
+    $router->add('POST', '/integracoes', 'IntegracaoController@salvar', auth: true, permission: 'integracoes');
+    $router->add('POST', '/integracoes/testar-evolution', 'IntegracaoController@testarEvolution', auth: true, permission: 'integracoes');
+    $router->add('POST', '/integracoes/enviar-teste', 'IntegracaoController@enviarTeste', auth: true, permission: 'integracoes');
+
+    // Central de Notificações e Polling em Tempo Real (todos os usuários autenticados)
+    $router->add('GET', '/notificacoes', 'NotificacaoController@index', auth: true);
+    $router->add('GET', '/notificacoes/poll', 'NotificacaoController@poll', auth: true);
+    $router->add('POST', '/notificacoes', 'NotificacaoController@criarInterna', auth: true);
+    $router->add('POST', '/notificacoes/ler-todas', 'NotificacaoController@marcarTodasLidas', auth: true);
+    $router->add('POST', '/notificacoes/{id}/lida', 'NotificacaoController@marcarLida', auth: true);
+    $router->add('DELETE', '/notificacoes/{id}', 'NotificacaoController@destroy', auth: true);
+
     // Meu Plano, Faturamento, Empresa e Upgrade (permissão: meu_plano)
     $router->add('GET', '/meu-plano', 'MeuPlanoController@index', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/empresa', 'MeuPlanoController@atualizarEmpresa', auth: true, permission: 'meu_plano');

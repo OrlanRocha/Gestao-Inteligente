@@ -55,6 +55,8 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
             <?php if (Auth::can('relatorios')): ?><a href="/relatorios"><li class="btn-nav <?= $path === '/relatorios' ? 'ativo' : ''; ?>">Relatórios</li></a><?php endif; ?>
             <?php if (Auth::can('mensagens')): ?><a href="/mensagens"><li class="btn-nav <?= $path === '/mensagens' ? 'ativo' : ''; ?>">Mensagens</li></a><?php endif; ?>
+            <?php if (Auth::can('integracoes')): ?><a href="/integracoes"><li class="btn-nav <?= $path === '/integracoes' ? 'ativo' : ''; ?>">Integrações</li></a><?php endif; ?>
+            <a href="/notificacoes"><li class="btn-nav <?= $path === '/notificacoes' ? 'ativo' : ''; ?>">Notificações</li></a>
             <?php if (Auth::can('meu_plano')): ?><a href="/meu-plano"><li class="btn-nav <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</li></a><?php endif; ?>
             <?php if (Auth::can('usuarios')): ?><a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Equipe / Licenças</li></a><?php endif; ?>
             <?php if (Auth::can('logs')): ?><a href="/logs"><li class="btn-nav <?= $path === '/logs' ? 'ativo' : ''; ?>">Auditoria / Logs</li></a><?php endif; ?>
@@ -91,6 +93,24 @@ use App\Models\PerfilModel;
                         <?= Icon::svg('keyboard'); ?>
                     </button>
                     <?php if (!empty($authUser)): ?>
+                        <div class="gein-bell-wrap" id="gein-bell-wrap">
+                            <button type="button" class="btn-nav p-3 gein-bell-btn" id="gein-bell-btn" title="Notificações em tempo real" aria-label="Notificações" aria-expanded="false">
+                                <?= Icon::svg('bell'); ?>
+                                <span class="gein-bell-badge" id="gein-bell-badge" style="display:none;">0</span>
+                            </button>
+                            <div class="gein-bell-dropdown" id="gein-bell-dropdown" aria-hidden="true">
+                                <div class="gein-bell-head">
+                                    <strong>Notificações</strong>
+                                    <button type="button" class="gein-bell-readall" id="gein-bell-readall">Marcar todas lidas</button>
+                                </div>
+                                <div class="gein-bell-list" id="gein-bell-list">
+                                    <div class="gein-bell-empty">Carregando notificações...</div>
+                                </div>
+                                <div class="gein-bell-foot">
+                                    <a href="/notificacoes">Abrir Central de Notificações →</a>
+                                </div>
+                            </div>
+                        </div>
                         <span class="dropdown">
                             <span class="btn-nav p-3 r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
                             <span class="drop_user d_hide txt-left">
@@ -282,6 +302,20 @@ use App\Models\PerfilModel;
                                     </div>
                                 </a>
                             <?php endif; ?>
+                            <?php if (Auth::can('integracoes')): ?>
+                                <a href="/integracoes" title="Integrações (E-mail e WhatsApp Evolution)">
+                                    <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/integracoes' ? 'ativo' : ''; ?>">
+                                        <span class="icon-menu"><?= Icon::svg('mobile'); ?><span class="tooltiptext">Integrações</span></span>
+                                        <p class="txt-menu">Integrações</p>
+                                    </div>
+                                </a>
+                            <?php endif; ?>
+                            <a href="/notificacoes" title="Central de Notificações">
+                                <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/notificacoes' ? 'ativo' : ''; ?>">
+                                    <span class="icon-menu"><?= Icon::svg('bell'); ?><span class="tooltiptext">Notificações</span></span>
+                                    <p class="txt-menu">Notificações</p>
+                                </div>
+                            </a>
                             <?php if (Auth::can('meu_plano')): ?>
                                 <a href="/meu-plano" title="Meu Plano e Empresa">
                                     <div class="btn btn-default m-t-1 defaul-color-bg-2 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">

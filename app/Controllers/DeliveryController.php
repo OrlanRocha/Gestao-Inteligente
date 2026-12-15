@@ -8,13 +8,15 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\DeliveryModel;
 use App\Models\PdvModel;
+use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
 class DeliveryController extends Controller
 {
     public function __construct(
         private readonly DeliveryModel $delivery = new DeliveryModel(),
-        private readonly PdvModel $pdv = new PdvModel()
+        private readonly PdvModel $pdv = new PdvModel(),
+        private readonly NotificacaoService $notificacoes = new NotificacaoService()
     ) {
     }
 
@@ -81,6 +83,15 @@ class DeliveryController extends Controller
 
         $this->pdv->atualizarStatus($id, $status, Auth::id());
         $atualizado = $this->delivery->findDetailed($id);
+        if ($atualizado !== null) {
+            $evento = $status === 'saiu_entrega' ? 'delivery_rota' : 'status_pedido';
+            $this->notificacoes->dispararEventoPedido(
+                $evento,
+                $atualizado,
+                (string) ($atualizado['cliente_telefone'] ?? ''),
+                (string) ($atualizado['cliente_email'] ?? '')
+            );
+        }
 
         if ($this->wantsJson()) {
             $this->json([
@@ -109,6 +120,14 @@ class DeliveryController extends Controller
 
         $this->delivery->atribuirMotoboy($id, $motoboyId, $statusMotoboy);
         $atualizado = $this->delivery->findDetailed($id);
+        if ($atualizado !== null && in_array($statusMotoboy, ['a_caminho', 'em_rota'], true)) {
+            $this->notificacoes->dispararEventoPedido(
+                'delivery_rota',
+                $atualizado,
+                (string) ($atualizado['cliente_telefone'] ?? ''),
+                (string) ($atualizado['cliente_email'] ?? '')
+            );
+        }
 
         if ($this->wantsJson()) {
             $this->json([

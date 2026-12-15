@@ -9,6 +9,7 @@ use App\Core\Logger;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
+use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
 class LojaController extends Controller
@@ -16,7 +17,8 @@ class LojaController extends Controller
     public function __construct(
         private readonly MeuPlanoModel $empresa = new MeuPlanoModel(),
         private readonly EstoqueModel $estoque = new EstoqueModel(),
-        private readonly PdvModel $pdv = new PdvModel()
+        private readonly PdvModel $pdv = new PdvModel(),
+        private readonly NotificacaoService $notificacoes = new NotificacaoService()
     ) {
     }
 
@@ -99,6 +101,9 @@ class LojaController extends Controller
         ], $itens, null);
 
         $pedido = $this->pdv->findWithItems($pedidoId);
+        if ($pedido !== null) {
+            $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, null);
+        }
         Logger::info('loja', 'novo_pedido_online', sprintf('Pedido online %s recebido de %s', (string) ($pedido['numero_pedido'] ?? '#' . $pedidoId), $clienteNome));
 
         if ($this->wantsJson()) {

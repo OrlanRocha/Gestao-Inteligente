@@ -473,4 +473,104 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (k === '4') { event.preventDefault(); window.location.href = '/kds'; }
         else if (k === '5') { event.preventDefault(); window.location.href = '/estoque'; }
     });
+
+    // 11. Sininho de Notificacoes em Tempo Real (Navbar Dropdown + Polling 15s)
+    const bellWrap = document.getElementById('gein-bell-wrap');
+    const bellBtn = document.getElementById('gein-bell-btn');
+    const bellDrop = document.getElementById('gein-bell-dropdown');
+    const bellBadge = document.getElementById('gein-bell-badge');
+    const bellList = document.getElementById('gein-bell-list');
+    const bellReadAll = document.getElementById('gein-bell-readall');
+
+    if (bellWrap && bellBtn && bellDrop && bellList) {
+        let lastTopId = 0;
+        let firstLoad = true;
+        const escHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+        const renderBell = (data) => {
+            const unread = Number(data?.unread || 0);
+            const items = Array.isArray(data?.items) ? data.items : [];
+
+            if (bellBadge) {
+                bellBadge.textContent = unread > 99 ? '99+' : String(unread);
+                bellBadge.style.display = unread > 0 ? 'inline-block' : 'none';
+            }
+
+            if (items.length === 0) {
+                bellList.innerHTML = '<div class="gein-bell-empty">Nenhuma notificação no momento.</div>';
+                return;
+            }
+
+            const newest = items[0];
+            const newestId = Number(newest?.id || 0);
+            if (!firstLoad && newestId > lastTopId && Number(newest?.lida || 0) === 0) {
+                window.GeinToast?.show(`🔔 ${newest.titulo}: ${newest.mensagem}`);
+            }
+            if (newestId > lastTopId) lastTopId = newestId;
+            firstLoad = false;
+
+            bellList.innerHTML = items.map((n) => {
+                const isUnread = Number(n.lida || 0) === 0;
+                const href = n.link ? escHtml(n.link) : '/notificacoes';
+                return `
+                    <a href="${href}" class="gein-bell-item ${isUnread ? 'is-unread' : ''}" data-notif-id="${Number(n.id)}">
+                        <div class="gein-bell-item-top">
+                            <strong>${escHtml(n.titulo)}</strong>
+                            ${isUnread ? '<span class="gein-badge danger" style="font-size:0.62rem;">Nova</span>' : ''}
+                        </div>
+                        <div class="gein-bell-item-msg">${escHtml(n.mensagem)}</div>
+                        <div class="gein-bell-item-time">${escHtml(n.created_at)}</div>
+                    </a>
+                `;
+            }).join('');
+
+            bellList.querySelectorAll('.gein-bell-item.is-unread').forEach((el) => {
+                el.addEventListener('click', () => {
+                    const nid = el.dataset.notifId;
+                    if (nid) {
+                        fetch(`/notificacoes/${nid}/lida`, {
+                            method: 'POST',
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                        }).catch(() => {});
+                    }
+                });
+            });
+        };
+
+        const pollNotifications = () => {
+            fetch('/notificacoes/poll', {
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            })
+                .then((r) => (r.ok ? r.json() : null))
+                .then((data) => { if (data) renderBell(data); })
+                .catch(() => {});
+        };
+
+        bellBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isOpen = bellDrop.classList.toggle('open');
+            bellBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+            bellDrop.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+            if (isOpen) pollNotifications();
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!bellWrap.contains(e.target) && bellDrop.classList.contains('open')) {
+                bellDrop.classList.remove('open');
+                bellBtn.setAttribute('aria-expanded', 'false');
+                bellDrop.setAttribute('aria-hidden', 'true');
+            }
+        });
+
+        bellReadAll?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            fetch('/notificacoes/ler-todas', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            }).then(() => pollNotifications()).catch(() => {});
+        });
+
+        pollNotifications();
+        setInterval(pollNotifications, 15000);
+    }
 });

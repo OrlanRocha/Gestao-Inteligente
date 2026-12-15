@@ -20,6 +20,12 @@ if (is_file($envFile) && is_readable($envFile)) {
     }
 }
 
+$localDbFile = __DIR__ . '/db.local.php';
+$localDb = is_file($localDbFile) ? (require $localDbFile) : [];
+if (!is_array($localDb)) {
+    $localDb = [];
+}
+
 return [
     'app' => [
         'name' => getenv('APP_NAME') ?: 'Gestão Inteligente',
@@ -29,11 +35,11 @@ return [
     ],
     'database' => [
         'driver' => 'mysql',
-        'host' => getenv('DB_HOST') ?: '127.0.0.1',
-        'port' => getenv('DB_PORT') ?: '3306',
-        'database' => getenv('DB_NAME') ?: 'gestao_inteligente',
-        'username' => getenv('DB_USER') ?: 'root',
-        'password' => getenv('DB_PASS') !== false ? getenv('DB_PASS') : '',
+        'host' => (string) ($localDb['host'] ?? (getenv('DB_HOST') ?: '127.0.0.1')),
+        'port' => (string) ($localDb['port'] ?? (getenv('DB_PORT') ?: '3306')),
+        'database' => (string) ($localDb['database'] ?? (getenv('DB_NAME') ?: 'gestao_inteligente')),
+        'username' => (string) ($localDb['username'] ?? (getenv('DB_USER') ?: 'root')),
+        'password' => (string) ($localDb['password'] ?? (getenv('DB_PASS') !== false ? getenv('DB_PASS') : '')),
         'charset' => 'utf8mb4',
         'options' => [
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,

@@ -21,6 +21,19 @@ return static function (Router $router): void {
     $router->add('GET', '/loja/pedido/{codigo}/status', 'LojaController@statusPedido');
     $router->add('POST', '/contato', 'MensagemController@enviarContato');
 
+    // Auto-Instalador & Manutenção Guiada (público antes de travar; restrito a Super Admin após travar)
+    $router->add('GET', '/instalador', 'InstallerController@index');
+    $router->add('POST', '/instalador/testar-banco', 'InstallerController@testarBanco');
+    $router->add('POST', '/instalador/salvar-banco', 'InstallerController@salvarBanco');
+    $router->add('POST', '/instalador/migrar', 'InstallerController@migrar');
+    $router->add('POST', '/instalador/admin-empresa', 'InstallerController@salvarAdminEmpresa');
+    $router->add('GET', '/instalador/backup', 'InstallerController@baixarBackup');
+    $router->add('POST', '/instalador/restore', 'InstallerController@restaurarBackup');
+    $router->add('GET', '/instalador/modelo-csv', 'InstallerController@modeloCsv');
+    $router->add('POST', '/instalador/importar-csv', 'InstallerController@importarCsv');
+    $router->add('GET', '/instalador/validar', 'InstallerController@validar');
+    $router->add('POST', '/instalador/trava', 'InstallerController@toggleTrava');
+
     // Autenticação
     $router->add('GET', '/login', 'AuthController@showLogin');
     $router->add('GET', '/entrar', 'AuthController@showLogin');

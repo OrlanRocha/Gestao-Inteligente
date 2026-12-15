@@ -3,3 +3,6 @@
 *.log
 .DS_Store
 Thumbs.db
+app/Config/db.local.php
+storage/installer.lock
+storage/backups/*.sql

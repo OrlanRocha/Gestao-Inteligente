@@ -191,6 +191,7 @@ use App\Models\PerfilModel;
                                         ['href' => '/perfis', 'label' => 'Perfis & Permissões', 'icon' => 'shield', 'active' => $path === '/perfis'],
                                         ['href' => '/assinaturas', 'label' => 'Assinaturas', 'icon' => 'file-signature', 'active' => $path === '/assinaturas'],
                                         ['href' => '/configuracoes', 'label' => 'Config. Home', 'icon' => 'settings', 'active' => $path === '/configuracoes'],
+                                        ['href' => '/instalador', 'label' => 'Instalador & Backup', 'icon' => 'shield', 'active' => $path === '/instalador'],
                                     ],
                                 ];
                             }

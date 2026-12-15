@@ -474,22 +474,26 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         .loja-tot-row { display: flex; justify-content: space-between; align-items: center; }
         .loja-tot-row.grand { font-size: 1.15rem; font-weight: 800; color: var(--loja-primary); padding-top: 0.4rem; border-top: 1px solid var(--gein-border); margin-top: 0.2rem; }
 
-        /* Modais (Personalização + Checkout Guiado) — Bottom Sheet no mobile! */
+        /* Modais Animados (Personalização + Checkout Guiado) — Bottom Sheet no mobile! */
         .wiz-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(15, 23, 42, 0.65);
-            backdrop-filter: blur(3px);
+            background: rgba(15, 23, 42, 0.62);
+            backdrop-filter: blur(6px);
             z-index: 200;
-            display: none;
+            display: flex;
             align-items: center;
             justify-content: center;
             padding: 1rem;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s ease;
         }
-        .wiz-backdrop.open { display: flex; }
-        @media (max-width: 640px) {
-            .wiz-backdrop { align-items: flex-end; padding: 0; }
-            .wiz-dialog { border-radius: 20px 20px 0 0 !important; max-height: 92dvh !important; }
+        .wiz-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
         }
         .wiz-dialog {
             width: 100%;
@@ -497,36 +501,218 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             max-height: 90dvh;
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
-            border-radius: 18px;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+            border-radius: 22px;
+            box-shadow: 0 28px 70px rgba(15, 23, 42, 0.34);
             display: flex;
             flex-direction: column;
             overflow: hidden;
+            transform: translateY(24px) scale(0.96);
+            opacity: 0;
+            transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
         }
-        .wiz-head { padding: 0.95rem 1.2rem; border-bottom: 1px solid var(--gein-border); display: flex; align-items: center; justify-content: space-between; }
-        .wiz-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; padding: 0.65rem 1.1rem; background: rgba(148, 163, 184, 0.08); border-bottom: 1px solid var(--gein-border); }
-        .wiz-step-pill { text-align: center; font-size: 0.72rem; font-weight: 700; padding: 0.32rem 0.2rem; border-radius: 8px; color: var(--gein-muted); }
-        .wiz-step-pill.active { background: var(--loja-primary); color: #fff; }
-        .wiz-step-pill.done { background: color-mix(in srgb, var(--loja-primary) 18%, transparent); color: var(--loja-primary); }
-        .wiz-body { padding: 1.15rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; }
-        .wiz-pane { display: none; flex-direction: column; gap: 0.8rem; }
-        .wiz-pane.active { display: flex; }
-        .wiz-field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--gein-text-dark); }
+        .wiz-backdrop.open .wiz-dialog {
+            transform: translateY(0) scale(1);
+            opacity: 1;
+        }
+        @media (max-width: 640px) {
+            .wiz-backdrop { align-items: flex-end; padding: 0; }
+            .wiz-dialog {
+                border-radius: 24px 24px 0 0 !important;
+                max-height: 92dvh !important;
+                transform: translateY(100%);
+            }
+            .wiz-backdrop.open .wiz-dialog { transform: translateY(0); }
+        }
+        .wiz-handle {
+            display: none;
+            width: 42px;
+            height: 4px;
+            border-radius: 999px;
+            background: var(--gein-border);
+            margin: 0.6rem auto 0;
+        }
+        @media (max-width: 640px) { .wiz-handle { display: block; } }
+
+        .wiz-head {
+            padding: 1.05rem 1.3rem 0.9rem;
+            border-bottom: 1px solid var(--gein-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+        .wiz-close-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid var(--gein-border);
+            background: rgba(148, 163, 184, 0.12);
+            color: var(--gein-text-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.18s ease, transform 0.18s ease;
+        }
+        .wiz-close-btn:hover {
+            background: rgba(239, 68, 68, 0.14);
+            color: #ef4444;
+            transform: rotate(90deg);
+        }
+
+        /* Barra de progresso animada + Stepper */
+        .wiz-progress-track {
+            height: 3px;
+            background: rgba(148, 163, 184, 0.2);
+            width: 100%;
+            overflow: hidden;
+        }
+        .wiz-progress-fill {
+            height: 100%;
+            width: 25%;
+            background: linear-gradient(90deg, var(--loja-secondary), var(--loja-primary));
+            transition: width 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wiz-steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.35rem;
+            padding: 0.7rem 1.15rem;
+            background: rgba(148, 163, 184, 0.06);
+            border-bottom: 1px solid var(--gein-border);
+        }
+        .wiz-step-pill {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 0.36rem 0.25rem;
+            border-radius: 999px;
+            color: var(--gein-muted);
+            transition: all 0.24s ease;
+        }
+        .wiz-step-num {
+            width: 19px;
+            height: 19px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.68rem;
+            background: rgba(148, 163, 184, 0.22);
+            color: inherit;
+            transition: all 0.24s ease;
+        }
+        .wiz-step-pill.active {
+            background: color-mix(in srgb, var(--loja-primary) 16%, transparent);
+            color: var(--loja-primary);
+        }
+        .wiz-step-pill.active .wiz-step-num {
+            background: var(--loja-primary);
+            color: #fff;
+            transform: scale(1.08);
+        }
+        .wiz-step-pill.done { color: var(--loja-primary); }
+        .wiz-step-pill.done .wiz-step-num { background: #10b981; color: #fff; }
+
+        .wiz-body { padding: 1.25rem 1.3rem 1.35rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.9rem; }
+        .wiz-pane { display: none; flex-direction: column; gap: 0.9rem; }
+        .wiz-pane.active { display: flex; animation: wizSlideIn 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+        .wiz-pane.active.from-left { animation: wizSlideBack 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+
+        @keyframes wizSlideIn {
+            from { opacity: 0; transform: translateX(22px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes wizSlideBack {
+            from { opacity: 0; transform: translateX(-22px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes wizShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            50% { transform: translateX(6px); }
+            75% { transform: translateX(-4px); }
+        }
+        .wiz-shake { animation: wizShake 0.32s ease; }
+
+        .wiz-hero-ico {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: color-mix(in srgb, var(--loja-primary) 15%, transparent);
+            color: var(--loja-primary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 0.35rem;
+        }
+        .wiz-field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.35rem; color: var(--gein-text-dark); }
         .wiz-field input, .wiz-field select, .wiz-field textarea {
             width: 100%;
             box-sizing: border-box;
-            padding: 0.65rem 0.85rem;
-            border: 1px solid var(--gein-border);
-            border-radius: 10px;
+            padding: 0.72rem 0.95rem;
+            border: 1.5px solid var(--gein-border);
+            border-radius: 12px;
             background: var(--gein-bg);
             color: var(--gein-text-dark);
-            font-size: 0.92rem;
+            font-size: 0.95rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
         }
+        .wiz-field input:focus, .wiz-field select:focus, .wiz-field textarea:focus {
+            outline: none;
+            border-color: var(--loja-primary);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--loja-primary) 20%, transparent);
+            background: var(--gein-surface);
+        }
+
+        /* 6 caixinhas interativas do código OTP */
+        .wiz-otp-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 0.5rem;
+        }
+        .wiz-otp-digit {
+            width: 100%;
+            height: 52px;
+            text-align: center;
+            font-size: 1.35rem;
+            font-weight: 800;
+            border: 1.5px solid var(--gein-border);
+            border-radius: 12px;
+            background: var(--gein-bg);
+            color: var(--gein-text-dark);
+            transition: border-color 0.18s ease, transform 0.14s ease, box-shadow 0.18s ease;
+        }
+        .wiz-otp-digit:focus {
+            outline: none;
+            border-color: var(--loja-primary);
+            box-shadow: 0 0 0 4px color-mix(in srgb, var(--loja-primary) 22%, transparent);
+            transform: translateY(-2px);
+        }
+
         .wiz-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
-        .wiz-radio-card { border: 1.5px solid var(--gein-border); border-radius: 12px; padding: 0.8rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem; transition: all 0.16s; }
-        .wiz-radio-card.selected { border-color: var(--loja-primary); background: color-mix(in srgb, var(--loja-primary) 12%, transparent); }
-        .wiz-msg { padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.84rem; display: none; }
-        .wiz-msg.show { display: block; }
+        .wiz-radio-card {
+            border: 1.5px solid var(--gein-border);
+            border-radius: 14px;
+            padding: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .wiz-radio-card:hover { border-color: var(--loja-primary); transform: translateY(-1px); }
+        .wiz-radio-card.selected {
+            border-color: var(--loja-primary);
+            background: color-mix(in srgb, var(--loja-primary) 12%, transparent);
+            box-shadow: 0 4px 14px color-mix(in srgb, var(--loja-primary) 18%, transparent);
+        }
+        .wiz-msg { padding: 0.72rem 0.95rem; border-radius: 12px; font-size: 0.84rem; display: none; }
+        .wiz-msg.show { display: block; animation: wizSlideIn 0.22s ease; }
         .wiz-msg.ok { background: rgba(16, 185, 129, 0.14); border: 1px solid #10b981; color: var(--gein-text-dark); }
         .wiz-msg.err { background: rgba(239, 68, 68, 0.14); border: 1px solid #ef4444; color: var(--gein-text-dark); }
         .loja-banner-ok {
@@ -728,12 +914,13 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <!-- Modal de Personalização de Componentes -->
     <div class="wiz-backdrop" id="cust-backdrop" aria-hidden="true">
         <div class="wiz-dialog" role="dialog" aria-modal="true" style="max-width:480px;">
+            <div class="wiz-handle"></div>
             <div class="wiz-head">
                 <div>
-                    <strong id="cust-title" style="font-size:1.02rem; display:block;">Personalizar Produto</strong>
+                    <strong id="cust-title" style="font-size:1.05rem; display:block;">Personalizar Produto</strong>
                     <small class="gein-muted" id="cust-subtitle"></small>
                 </div>
-                <button type="button" class="gein-btn sm secondary" id="cust-close">Fechar</button>
+                <button type="button" class="wiz-close-btn" id="cust-close" aria-label="Fechar">✕</button>
             </div>
             <div class="wiz-body" id="cust-body"></div>
             <div style="padding:0.9rem 1.2rem; border-top:1px solid var(--gein-border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
@@ -750,17 +937,25 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
     <!-- Checkout Guiado em 4 Etapas -->
     <div class="wiz-backdrop" id="wiz-backdrop" aria-hidden="true">
-        <div class="wiz-dialog" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+        <div class="wiz-dialog" id="wiz-dialog" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
+            <div class="wiz-handle"></div>
             <div class="wiz-head">
-                <strong id="wiz-title" style="font-size:1.02rem;">Finalizar Pedido</strong>
-                <button type="button" class="gein-btn sm secondary" id="wiz-close">Fechar</button>
+                <div>
+                    <strong id="wiz-title" style="font-size:1.06rem; display:block;">Finalizar Pedido</strong>
+                    <small class="gein-muted" id="wiz-step-caption" style="font-size:0.76rem;">Etapa 1 de 4 • Identificação rápida</small>
+                </div>
+                <button type="button" class="wiz-close-btn" id="wiz-close" aria-label="Fechar">✕</button>
+            </div>
+
+            <div class="wiz-progress-track">
+                <div class="wiz-progress-fill" id="wiz-progress-fill"></div>
             </div>
 
             <div class="wiz-steps">
-                <div class="wiz-step-pill active" data-step-ind="1">1. WhatsApp</div>
-                <div class="wiz-step-pill" data-step-ind="2">2. Código</div>
-                <div class="wiz-step-pill" data-step-ind="3">3. Entrega</div>
-                <div class="wiz-step-pill" data-step-ind="4">4. Pagamento</div>
+                <div class="wiz-step-pill active" data-step-ind="1"><span class="wiz-step-num">1</span><span>WhatsApp</span></div>
+                <div class="wiz-step-pill" data-step-ind="2"><span class="wiz-step-num">2</span><span>Código</span></div>
+                <div class="wiz-step-pill" data-step-ind="3"><span class="wiz-step-num">3</span><span>Entrega</span></div>
+                <div class="wiz-step-pill" data-step-ind="4"><span class="wiz-step-num">4</span><span>Pagar</span></div>
             </div>
 
             <form method="post" action="/loja/pedido" id="loja-checkout-form" class="wiz-body">
@@ -773,26 +968,33 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
                 <div class="wiz-pane active" data-step-pane="1">
                     <div>
-                        <h3 style="margin:0 0 0.25rem;">Qual é o seu WhatsApp?</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.84rem;">Se você já comprou aqui, puxamos seus dados e endereço automaticamente!</p>
+                        <div class="wiz-hero-ico"><?= Icon::svg('mobile'); ?></div>
+                        <h3 style="margin:0 0 0.25rem; font-size:1.18rem;">Qual é o seu WhatsApp?</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.85rem;">Se você já comprou aqui, puxamos seu nome e endereço automaticamente!</p>
                     </div>
                     <div class="wiz-field">
                         <label for="wiz-tel">Número do WhatsApp (com DDD) *</label>
-                        <input id="wiz-tel" type="tel" name="cliente_telefone" required placeholder="(11) 99999-9999" autocomplete="tel">
+                        <input id="wiz-tel" type="tel" name="cliente_telefone" required placeholder="(11) 99999-9999" autocomplete="tel" maxlength="15">
                     </div>
-                    <button type="button" class="gein-btn" id="wiz-btn-step1" style="width:100%; justify-content:center;">Continuar →</button>
+                    <button type="button" class="gein-btn" id="wiz-btn-step1" style="width:100%; justify-content:center; padding:0.8rem;">Continuar →</button>
                 </div>
 
                 <div class="wiz-pane" data-step-pane="2">
                     <div>
-                        <h3 style="margin:0 0 0.25rem;">Código de Verificação</h3>
+                        <div class="wiz-hero-ico"><?= Icon::svg('key'); ?></div>
+                        <h3 style="margin:0 0 0.25rem; font-size:1.18rem;">Código de Verificação</h3>
                         <p class="gein-muted" style="margin:0; font-size:0.84rem;" id="wiz-otp-desc">Digite os 6 dígitos enviados no seu WhatsApp.</p>
                     </div>
-                    <div class="wiz-field">
-                        <label for="wiz-otp">Código (6 dígitos) *</label>
-                        <input id="wiz-otp" type="text" maxlength="6" inputmode="numeric" placeholder="000000" style="font-size:1.35rem; letter-spacing:0.35em; text-align:center; font-weight:800;">
+                    <input type="hidden" id="wiz-otp" value="">
+                    <div class="wiz-otp-grid" id="wiz-otp-grid">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 1">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 2">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 3">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 4">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 5">
+                        <input type="text" class="wiz-otp-digit" maxlength="1" inputmode="numeric" aria-label="Dígito 6">
                     </div>
-                    <div class="gein-inline" style="justify-content:space-between;">
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
                         <button type="button" class="gein-btn secondary" data-go-step="1">← Alterar</button>
                         <button type="button" class="gein-btn" id="wiz-btn-step2">Verificar →</button>
                     </div>
@@ -1138,34 +1340,120 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             });
         });
 
-        // Wizard Checkout Guiado
+        // Wizard Checkout Guiado com animações, máscara de telefone e 6 caixas OTP
         const backdrop = document.getElementById('wiz-backdrop');
+        const wizDialog = document.getElementById('wiz-dialog');
         const msgBox = document.getElementById('wiz-msg');
-        const showMsg = (text, type = 'ok') => { msgBox.textContent = text; msgBox.className = `wiz-msg show ${type}`; };
+        const progressFill = document.getElementById('wiz-progress-fill');
+        const stepCaption = document.getElementById('wiz-step-caption');
+        const telInput = document.getElementById('wiz-tel');
+        const otpHidden = document.getElementById('wiz-otp');
+        const otpDigits = Array.from(document.querySelectorAll('.wiz-otp-digit'));
+        let currentStep = 1;
+
+        const CAPTIONS = {
+            1: 'Etapa 1 de 4 • Identificação rápida',
+            2: 'Etapa 2 de 4 • Validação por WhatsApp',
+            3: 'Etapa 3 de 4 • Dados e cálculo de frete',
+            4: 'Etapa 4 de 4 • Pagamento e confirmação'
+        };
+
+        const showMsg = (text, type = 'ok') => {
+            msgBox.textContent = text;
+            msgBox.className = `wiz-msg show ${type}`;
+            if (type === 'err' && wizDialog) {
+                wizDialog.classList.remove('wiz-shake');
+                void wizDialog.offsetWidth;
+                wizDialog.classList.add('wiz-shake');
+            }
+        };
         const clearMsg = () => { msgBox.className = 'wiz-msg'; };
 
+        // Máscara automática de telefone brasileiro
+        telInput?.addEventListener('input', () => {
+            let v = telInput.value.replace(/\D/g, '').slice(0, 11);
+            if (v.length > 6) v = `(${v.slice(0,2)}) ${v.slice(2,7)}-${v.slice(7)}`;
+            else if (v.length > 2) v = `(${v.slice(0,2)}) ${v.slice(2)}`;
+            else if (v.length > 0) v = `(${v}`;
+            telInput.value = v;
+        });
+        telInput?.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); document.getElementById('wiz-btn-step1')?.click(); }
+        });
+
+        // 6 caixinhas OTP interativas (auto-avanço, backspace, colar 6 dígitos e auto-submit)
+        const syncOtp = () => {
+            const val = otpDigits.map((d) => d.value.replace(/\D/g, '')).join('');
+            if (otpHidden) otpHidden.value = val;
+            return val;
+        };
+        otpDigits.forEach((inp, idx) => {
+            inp.addEventListener('input', () => {
+                inp.value = inp.value.replace(/\D/g, '').slice(0, 1);
+                const code = syncOtp();
+                if (inp.value && idx < otpDigits.length - 1) otpDigits[idx + 1].focus();
+                if (code.length === 6) document.getElementById('wiz-btn-step2')?.click();
+            });
+            inp.addEventListener('keydown', (e) => {
+                if (e.key === 'Backspace' && !inp.value && idx > 0) otpDigits[idx - 1].focus();
+            });
+            inp.addEventListener('paste', (e) => {
+                const pasted = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 6);
+                if (pasted.length > 0) {
+                    e.preventDefault();
+                    otpDigits.forEach((d, i) => { d.value = pasted[i] || ''; });
+                    const code = syncOtp();
+                    if (code.length === 6) document.getElementById('wiz-btn-step2')?.click();
+                }
+            });
+        });
+
         const goStep = (step) => {
+            const goingBack = step < currentStep;
+            currentStep = step;
             clearMsg();
-            document.querySelectorAll('[data-step-pane]').forEach((p) => p.classList.toggle('active', Number(p.dataset.stepPane) === step));
+            document.querySelectorAll('[data-step-pane]').forEach((p) => {
+                const isTarget = Number(p.dataset.stepPane) === step;
+                p.classList.toggle('from-left', isTarget && goingBack);
+                p.classList.toggle('active', isTarget);
+            });
             document.querySelectorAll('[data-step-ind]').forEach((ind) => {
                 const n = Number(ind.dataset.stepInd);
                 ind.classList.toggle('active', n === step);
                 ind.classList.toggle('done', n < step);
+                const numEl = ind.querySelector('.wiz-step-num');
+                if (numEl) numEl.textContent = n < step ? '✓' : String(n);
             });
+            if (progressFill) progressFill.style.width = `${step * 25}%`;
+            if (stepCaption) stepCaption.textContent = CAPTIONS[step] || '';
+            if (step === 2) {
+                otpDigits.forEach((d) => { d.value = ''; });
+                syncOtp();
+                setTimeout(() => otpDigits[0]?.focus(), 100);
+            }
             renderCart();
         };
 
+        const closeWizard = () => {
+            backdrop.classList.remove('open');
+            backdrop.setAttribute('aria-hidden', 'true');
+        };
         openCheckoutBtn.addEventListener('click', () => {
             if (cart.size === 0) return;
             closeCartMob();
             backdrop.classList.add('open');
             backdrop.setAttribute('aria-hidden', 'false');
             goStep(1);
-            setTimeout(() => document.getElementById('wiz-tel')?.focus(), 80);
+            setTimeout(() => telInput?.focus(), 120);
         });
-        document.getElementById('wiz-close')?.addEventListener('click', () => {
-            backdrop.classList.remove('open');
-            backdrop.setAttribute('aria-hidden', 'true');
+        document.getElementById('wiz-close')?.addEventListener('click', closeWizard);
+        backdrop?.addEventListener('click', (e) => { if (e.target === backdrop) closeWizard(); });
+        custBackdrop?.addEventListener('click', (e) => { if (e.target === custBackdrop) { custBackdrop.classList.remove('open'); custBackdrop.setAttribute('aria-hidden', 'true'); } });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeWizard();
+                custBackdrop?.classList.remove('open');
+            }
         });
         document.querySelectorAll('[data-go-step]').forEach((b) => b.addEventListener('click', () => goStep(Number(b.dataset.goStep))));
 

@@ -10,6 +10,16 @@ use PDO;
 
 class MeuPlanoModel extends Model
 {
+    /** @var array<string, array{nome: string, primaria: string, secundaria: string}> */
+    public const array PALETAS_LOJA = [
+        'gein_verde'   => ['nome' => 'GEIN Verde',           'primaria' => '#3DBFA7', 'secundaria' => '#2ca992'],
+        'burger_fogo'  => ['nome' => 'Hamburgueria / Fogo',  'primaria' => '#ea580c', 'secundaria' => '#b91c1c'],
+        'pizza_rubi'   => ['nome' => 'Pizzaria Clássica',    'primaria' => '#dc2626', 'secundaria' => '#991b1b'],
+        'acai_roxo'    => ['nome' => 'Açaí & Sorveteria',    'primaria' => '#7c3aed', 'secundaria' => '#4c1d95'],
+        'cafe_caramelo'=> ['nome' => 'Cafeteria & Padaria',  'primaria' => '#b45309', 'secundaria' => '#78350f'],
+        'oceano_azul'  => ['nome' => 'Oceano Moderno',       'primaria' => '#2563eb', 'secundaria' => '#0f766e'],
+    ];
+
     public function empresa(): array
     {
         $row = $this->db->query('SELECT * FROM empresa ORDER BY id ASC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
@@ -169,6 +179,16 @@ class MeuPlanoModel extends Model
         $distMax = max(0.5, (float) str_replace(',', '.', (string) ($dados['frete_distancia_max_km'] ?? 12.0)));
         $freteGratis = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_gratis_acima'] ?? 0.0)));
 
+        $paleta = trim((string) ($dados['loja_paleta'] ?? ($atual['loja_paleta'] ?? 'gein_verde')));
+        $cor1 = trim((string) ($dados['loja_cor_primaria'] ?? ($atual['loja_cor_primaria'] ?? '#3DBFA7')));
+        $cor2 = trim((string) ($dados['loja_cor_secundaria'] ?? ($atual['loja_cor_secundaria'] ?? '#2ca992')));
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $cor1)) $cor1 = '#3DBFA7';
+        if (!preg_match('/^#[0-9a-fA-F]{6}$/', $cor2)) $cor2 = '#2ca992';
+
+        $heroBg = !empty($dados['remover_hero_bg'])
+            ? null
+            : (trim((string) ($dados['loja_hero_bg'] ?? ($atual['loja_hero_bg'] ?? ''))) ?: null);
+
         $stmt = $this->db->prepare(
             'UPDATE empresa
              SET loja_horario = :horario,
@@ -183,6 +203,10 @@ class MeuPlanoModel extends Model
                  frete_valor_km = :valor_km,
                  frete_distancia_max_km = :dist_max,
                  frete_gratis_acima = :gratis,
+                 loja_hero_bg = :hero_bg,
+                 loja_paleta = :paleta,
+                 loja_cor_primaria = :cor1,
+                 loja_cor_secundaria = :cor2,
                  updated_at = NOW()
              WHERE id = :id'
         );
@@ -198,6 +222,10 @@ class MeuPlanoModel extends Model
         $stmt->bindValue(':valor_km', $valorKm);
         $stmt->bindValue(':dist_max', $distMax);
         $stmt->bindValue(':gratis', $freteGratis);
+        $stmt->bindValue(':hero_bg', $heroBg);
+        $stmt->bindValue(':paleta', $paleta !== '' ? $paleta : 'personalizado');
+        $stmt->bindValue(':cor1', $cor1);
+        $stmt->bindValue(':cor2', $cor2);
         $stmt->bindValue(':id', (int) ($atual['id'] ?? 1), PDO::PARAM_INT);
         $stmt->execute();
     }

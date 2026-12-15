@@ -205,7 +205,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
         <a href="/loja" target="_blank" class="gein-btn sm secondary"><?= Icon::svg('store'); ?> Abrir Cardápio Online</a>
     </div>
 
-    <form method="post" action="/meu-plano/loja" class="gein-form">
+    <form method="post" action="/meu-plano/loja" enctype="multipart/form-data" class="gein-form">
         <div class="cfg-toggle-grid" style="margin-bottom:1rem;">
             <label class="cfg-toggle-item" style="margin:0;">
                 <div>
@@ -285,11 +285,108 @@ $licIlimitado = !empty($licencas['ilimitado']);
                 <label for="frete_gratis_acima">Frete Grátis para pedidos acima de (R$ — 0 desativa)</label>
                 <input type="number" step="0.01" min="0" id="frete_gratis_acima" name="frete_gratis_acima" value="<?= htmlspecialchars((string) ($empresa['frete_gratis_acima'] ?? '0.00'), ENT_QUOTES, 'UTF-8'); ?>">
             </div>
-            <div style="display:flex; align-items:flex-end;">
-                <button type="submit" class="gein-btn">Salvar Configurações da Loja Online</button>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--gein-border); margin:1.15rem 0;">
+        <h4 style="margin:0 0 0.35rem 0;">Aparência Exclusiva da Página da Loja (<code>/loja</code>)</h4>
+        <p class="gein-muted" style="margin:0 0 0.85rem; font-size:0.82rem;">
+            Personalize o fundo do cabeçalho (Hero) e escolha um perfil de cores pré-cadastrado ou 2 cores da sua marca. Estas cores afetam <strong>apenas a página pública <code>/loja</code></strong>.
+        </p>
+
+        <?php
+            $paletas = \App\Models\MeuPlanoModel::PALETAS_LOJA;
+            $palAtual = (string) ($empresa['loja_paleta'] ?? 'gein_verde');
+            $c1Atual = (string) ($empresa['loja_cor_primaria'] ?? '#3DBFA7');
+            $c2Atual = (string) ($empresa['loja_cor_secundaria'] ?? '#2ca992');
+            $heroBgAtual = (string) ($empresa['loja_hero_bg'] ?? '');
+        ?>
+
+        <!-- Preview ao vivo do Hero -->
+        <div id="loja-hero-preview" style="border-radius:12px; padding:1.1rem 1.25rem; color:#fff; margin-bottom:0.9rem; background: <?= $heroBgAtual !== '' ? "linear-gradient(rgba(15,23,42,0.52), rgba(15,23,42,0.62)), url('" . htmlspecialchars($heroBgAtual, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat" : "linear-gradient(135deg, {$c2Atual} 0%, {$c1Atual} 100%)"; ?>;">
+            <span style="display:inline-block; background:rgba(255,255,255,0.22); padding:0.18rem 0.6rem; border-radius:999px; font-size:0.72rem; font-weight:700;">Preview do Hero da Loja</span>
+            <div style="font-size:1.25rem; font-weight:800; margin-top:0.25rem;"><?= htmlspecialchars((string) ($empresa['nome_fantasia'] ?? 'Minha Loja'), ENT_QUOTES, 'UTF-8'); ?></div>
+        </div>
+
+        <!-- Perfis de cores pré-cadastrados -->
+        <input type="hidden" name="loja_paleta" id="loja_paleta_input" value="<?= htmlspecialchars($palAtual, ENT_QUOTES, 'UTF-8'); ?>">
+        <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.9rem;">
+            <?php foreach ($paletas as $pKey => $pMeta): ?>
+                <button
+                    type="button"
+                    class="gein-btn sm secondary btn-paleta-loja <?= $palAtual === $pKey ? 'active' : ''; ?>"
+                    data-key="<?= htmlspecialchars($pKey, ENT_QUOTES, 'UTF-8'); ?>"
+                    data-c1="<?= htmlspecialchars($pMeta['primaria'], ENT_QUOTES, 'UTF-8'); ?>"
+                    data-c2="<?= htmlspecialchars($pMeta['secundaria'], ENT_QUOTES, 'UTF-8'); ?>"
+                    style="gap:0.45rem;"
+                >
+                    <span style="display:inline-flex; gap:3px;">
+                        <span style="width:12px; height:12px; border-radius:50%; background:<?= $pMeta['primaria']; ?>; display:inline-block;"></span>
+                        <span style="width:12px; height:12px; border-radius:50%; background:<?= $pMeta['secundaria']; ?>; display:inline-block;"></span>
+                    </span>
+                    <?= htmlspecialchars($pMeta['nome'], ENT_QUOTES, 'UTF-8'); ?>
+                </button>
+            <?php endforeach; ?>
+        </div>
+
+        <div class="gein-fields four" style="align-items:end;">
+            <div>
+                <label for="loja_cor_primaria">Cor Principal (1 de 2)</label>
+                <input type="color" id="loja_cor_primaria" name="loja_cor_primaria" value="<?= htmlspecialchars($c1Atual, ENT_QUOTES, 'UTF-8'); ?>" style="height:40px; padding:3px; cursor:pointer;">
+            </div>
+            <div>
+                <label for="loja_cor_secundaria">Cor Secundária (2 de 2)</label>
+                <input type="color" id="loja_cor_secundaria" name="loja_cor_secundaria" value="<?= htmlspecialchars($c2Atual, ENT_QUOTES, 'UTF-8'); ?>" style="height:40px; padding:3px; cursor:pointer;">
+            </div>
+            <div>
+                <label for="loja_hero_bg_file">Imagem de Fundo do Hero (Upload)</label>
+                <input type="file" id="loja_hero_bg_file" name="loja_hero_bg_file" accept=".png,.jpg,.jpeg,.webp">
+            </div>
+            <div>
+                <label for="loja_hero_bg">Ou URL da Imagem de Fundo</label>
+                <input type="url" id="loja_hero_bg" name="loja_hero_bg" value="<?= htmlspecialchars($heroBgAtual, ENT_QUOTES, 'UTF-8'); ?>" placeholder="https://...">
             </div>
         </div>
+
+        <?php if ($heroBgAtual !== ''): ?>
+            <label class="cfg-toggle-item" style="max-width:340px; margin-top:0.65rem; padding:0.45rem 0.7rem;">
+                <span style="font-size:0.82rem; font-weight:600;">Remover imagem do Hero (usar gradiente)</span>
+                <span class="gein-switch sm"><input type="checkbox" name="remover_hero_bg" value="1"><span class="gein-switch-slider"></span></span>
+            </label>
+        <?php endif; ?>
+
+        <div style="margin-top:1rem;">
+            <button type="submit" class="gein-btn">Salvar Configurações da Loja Online</button>
+        </div>
     </form>
+
+    <script>
+    (() => {
+        const c1 = document.getElementById('loja_cor_primaria');
+        const c2 = document.getElementById('loja_cor_secundaria');
+        const palInput = document.getElementById('loja_paleta_input');
+        const bgUrl = document.getElementById('loja_hero_bg');
+        const preview = document.getElementById('loja-hero-preview');
+        const updatePrev = () => {
+            if (!preview) return;
+            const url = (bgUrl?.value || '').trim();
+            if (url) {
+                preview.style.background = `linear-gradient(rgba(15,23,42,0.52), rgba(15,23,42,0.62)), url('${url}') center/cover no-repeat`;
+            } else {
+                preview.style.background = `linear-gradient(135deg, ${c2.value} 0%, ${c1.value} 100%)`;
+            }
+        };
+        document.querySelectorAll('.btn-paleta-loja').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                c1.value = btn.dataset.c1;
+                c2.value = btn.dataset.c2;
+                palInput.value = btn.dataset.key;
+                updatePrev();
+            });
+        });
+        [c1, c2].forEach((inp) => inp?.addEventListener('input', () => { palInput.value = 'personalizado'; updatePrev(); }));
+        bgUrl?.addEventListener('input', updatePrev);
+    })();
+    </script>
 </section>
 
 <!-- 4. Histórico de Pagamentos -->

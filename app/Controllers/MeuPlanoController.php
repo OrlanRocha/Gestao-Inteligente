@@ -72,15 +72,22 @@ class MeuPlanoController extends Controller
 
     public function atualizarLoja(): void
     {
-        $this->meuPlano->salvarConfigLoja($this->input());
-        Audit::log('meu_plano', 'config_loja_online', 'Atualizou configurações de Pagamento, Frete e Distância Máxima do Cardápio Online');
+        $input = $this->input();
+
+        if (!empty($_FILES['loja_hero_bg_file']['name']) && (int) ($_FILES['loja_hero_bg_file']['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+            $input['loja_hero_bg'] = $this->salvarLogo($_FILES['loja_hero_bg_file']);
+            unset($input['remover_hero_bg']);
+        }
+
+        $this->meuPlano->salvarConfigLoja($input);
+        Audit::log('meu_plano', 'config_loja_online', 'Atualizou configurações visuais, Pagamento, Frete e Distância Máxima do Cardápio Online');
 
         if ($this->wantsJson()) {
             $this->json(['message' => 'Configurações da Loja Online atualizadas com sucesso.']);
             return;
         }
 
-        $this->redirect('/meu-plano', 'success', 'Configurações de Pagamento, Frete e Distância Máxima salvas com sucesso!');
+        $this->redirect('/meu-plano', 'success', 'Aparência do Hero, Cores, Pagamento e Frete da Loja Online salvos com sucesso!');
     }
 
     public function pagar(): void

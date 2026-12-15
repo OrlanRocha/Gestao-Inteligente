@@ -17,6 +17,9 @@ $pixChave = (string) ($emp['pix_chave_online'] ?? '');
 $taxaBase = (float) ($emp['frete_taxa_fixa'] ?? 5.00);
 $distMaxKm = (float) ($emp['frete_distancia_max_km'] ?? 12.0);
 $gratisAcima = (float) ($emp['frete_gratis_acima'] ?? 0.0);
+$lojaCor1 = (string) ($emp['loja_cor_primaria'] ?? '#3DBFA7');
+$lojaCor2 = (string) ($emp['loja_cor_secundaria'] ?? '#2ca992');
+$lojaHeroBg = trim((string) ($emp['loja_hero_bg'] ?? ''));
 $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : '';
 ?>
 <!DOCTYPE html>
@@ -29,15 +32,34 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
     <style>
-        .loja-page { min-height: 100vh; display: flex; flex-direction: column; background: var(--gein-bg); }
+        .loja-page {
+            --loja-primary: <?= htmlspecialchars($lojaCor1, ENT_QUOTES, 'UTF-8'); ?>;
+            --loja-secondary: <?= htmlspecialchars($lojaCor2, ENT_QUOTES, 'UTF-8'); ?>;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background: var(--gein-bg);
+        }
+        .loja-page .gein-btn:not(.secondary):not(.danger) {
+            background: var(--loja-primary);
+            border-color: var(--loja-primary);
+        }
+        .loja-page .gein-btn:not(.secondary):not(.danger):hover {
+            background: var(--loja-secondary);
+            border-color: var(--loja-secondary);
+        }
         .loja-hero {
-            background: linear-gradient(135deg, #2ca992 0%, #3DBFA7 100%);
+            background: <?= $lojaHeroBg !== ''
+                ? "linear-gradient(rgba(15, 23, 42, 0.52), rgba(15, 23, 42, 0.65)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
+                : 'linear-gradient(135deg, var(--loja-secondary) 0%, var(--loja-primary) 100%)'; ?>;
             color: #fff;
             padding: 1.75rem 1.25rem;
         }
         html[data-theme="dark"] .loja-hero {
-            background: linear-gradient(135deg, #0d2b26 0%, #143d35 100%);
-            border-bottom: 1px solid rgba(61, 191, 167, 0.25);
+            background: <?= $lojaHeroBg !== ''
+                ? "linear-gradient(rgba(10, 16, 22, 0.64), rgba(10, 16, 22, 0.78)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
+                : 'linear-gradient(135deg, color-mix(in srgb, var(--loja-secondary) 48%, #0b1318) 0%, color-mix(in srgb, var(--loja-primary) 55%, #0b1318) 100%)'; ?>;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
         }
         .loja-wrap { max-width: 1240px; width: 100%; margin: 0 auto; }
         .loja-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
@@ -95,7 +117,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             cursor: pointer;
             transition: all 0.18s;
         }
-        .loja-cat-btn.active, .loja-cat-btn:hover { background: #3DBFA7; color: #fff; border-color: #3DBFA7; }
+        .loja-cat-btn.active, .loja-cat-btn:hover { background: var(--loja-primary); color: #fff; border-color: var(--loja-primary); }
 
         .loja-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
         .loja-product-card {
@@ -110,8 +132,8 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
             transition: transform 0.15s, border-color 0.2s;
         }
-        .loja-product-card:hover { transform: translateY(-2px); border-color: #3DBFA7; }
-        .loja-prod-price { font-size: 1.18rem; font-weight: 800; color: #3DBFA7; }
+        .loja-product-card:hover { transform: translateY(-2px); border-color: var(--loja-primary); }
+        .loja-prod-price { font-size: 1.18rem; font-weight: 800; color: var(--loja-primary); }
 
         /* Carrinho Moderno */
         .loja-cart {
@@ -177,7 +199,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         .loja-tot-row.grand {
             font-size: 1.18rem;
             font-weight: 800;
-            color: #3DBFA7;
+            color: var(--loja-primary);
             padding-top: 0.45rem;
             border-top: 1px solid var(--gein-border);
             margin-top: 0.25rem;
@@ -232,8 +254,8 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             color: var(--gein-muted);
             background: transparent;
         }
-        .wiz-step-pill.active { background: #3DBFA7; color: #fff; }
-        .wiz-step-pill.done { background: rgba(61, 191, 167, 0.18); color: #3DBFA7; }
+        .wiz-step-pill.active { background: var(--loja-primary); color: #fff; }
+        .wiz-step-pill.done { background: color-mix(in srgb, var(--loja-primary) 18%, transparent); color: var(--loja-primary); }
         .wiz-body {
             padding: 1.25rem;
             overflow-y: auto;
@@ -264,7 +286,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             gap: 0.25rem;
             transition: all 0.16s;
         }
-        .wiz-radio-card.selected { border-color: #3DBFA7; background: rgba(61, 191, 167, 0.10); }
+        .wiz-radio-card.selected { border-color: var(--loja-primary); background: color-mix(in srgb, var(--loja-primary) 12%, transparent); }
         .wiz-msg { padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.84rem; display: none; }
         .wiz-msg.show { display: block; }
         .wiz-msg.ok { background: rgba(16, 185, 129, 0.14); border: 1px solid #10b981; color: var(--gein-text-dark); }

@@ -109,6 +109,7 @@ final class NotificacaoService
             '{loja}' => $nomeLoja,
             '{endereco}' => $endereco ?: 'Retirada no local',
             '{motoboy}' => $motoboy,
+            '{link_acompanhamento}' => (isset($_SERVER['HTTP_HOST']) ? ((isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://') . $_SERVER['HTTP_HOST']) : '') . '/loja/pedido/' . rawurlencode(ltrim($numero, '#')),
         ]);
 
         // Extrai telefone/email do próprio pedido caso não informados explicitamente

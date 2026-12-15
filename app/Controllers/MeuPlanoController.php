@@ -87,7 +87,21 @@ class MeuPlanoController extends Controller
             return;
         }
 
-        $this->redirect('/meu-plano', 'success', 'Aparência do Hero, Cores, Pagamento e Frete da Loja Online salvos com sucesso!');
+        $this->redirect('/meu-plano', 'success', 'Aparência, Horários, Pagamentos e Frete da Loja Online salvos com sucesso!');
+    }
+
+    public function atualizarOperacao(): void
+    {
+        $input = $this->input();
+        $this->meuPlano->salvarConfigOperacao($input);
+        Audit::log('meu_plano', 'config_operacao', 'Atualizou configurações de Cupom Térmico (58/80mm), POS e Alertas do KDS');
+
+        if ($this->wantsJson()) {
+            $this->json(['message' => 'Configurações operacionais salvas com sucesso.']);
+            return;
+        }
+
+        $this->redirect('/meu-plano', 'success', 'Configurações de POS, Cupom Térmico e KDS salvas com sucesso!');
     }
 
     public function pagar(): void

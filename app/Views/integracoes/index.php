@@ -196,7 +196,7 @@ $temSmtpPass = !empty($c['smtp_senha']);
 
         <div class="gein-hint" style="margin-bottom:1rem;">
             <strong>Variáveis disponíveis nos templates:</strong>
-            <code>{cliente}</code> <code>{numero_pedido}</code> <code>{status}</code> <code>{total}</code> <code>{loja}</code> <code>{endereco}</code> <code>{motoboy}</code>
+            <code>{cliente}</code> <code>{numero_pedido}</code> <code>{status}</code> <code>{total}</code> <code>{loja}</code> <code>{endereco}</code> <code>{motoboy}</code> <code>{link_acompanhamento}</code>
         </div>
 
         <div class="gein-fields two">

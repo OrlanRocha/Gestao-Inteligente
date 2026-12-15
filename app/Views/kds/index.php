@@ -115,10 +115,14 @@
         return remH > 0 ? `${d}d ${remH}h` : `${d}d`;
     };
 
+    const KDS_WARN_MIN = <?= (int) ($kdsAlertaAmarelo ?? 15); ?>;
+    const KDS_URGENT_MIN = <?= (int) ($kdsAlertaVermelho ?? 30); ?>;
+    const KDS_REFRESH_MS = <?= max(5, (int) ($kdsAutoRefreshSeg ?? 15)) * 1000; ?>;
+
     const waitClass = (mins) => {
         const m = Number(mins) || 0;
-        if (m >= 30) return 'urgent';
-        if (m >= 15) return 'warn';
+        if (m >= KDS_URGENT_MIN) return 'urgent';
+        if (m >= KDS_WARN_MIN) return 'warn';
         return 'ok';
     };
 
@@ -577,8 +581,8 @@
         }
     });
 
-    // Render inicial + auto-refresh em segundo plano a cada 15s (mantém Fullscreen)
+    // Render inicial + auto-refresh configurável em segundo plano (mantém Fullscreen)
     renderBoard(pedidosState);
-    setInterval(() => recarregarFilaAjax(true), 15000);
+    setInterval(() => recarregarFilaAjax(true), KDS_REFRESH_MS);
 })();
 </script>

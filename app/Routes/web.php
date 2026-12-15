@@ -14,6 +14,7 @@ return static function (Router $router): void {
     $router->add('POST', '/loja/cliente/confirmar-codigo', 'LojaController@confirmarCodigo');
     $router->add('POST', '/loja/endereco-por-gps', 'LojaController@enderecoPorGps');
     $router->add('POST', '/loja/calcular-frete', 'LojaController@calcularFrete');
+    $router->add('POST', '/loja/validar-cupom', 'LojaController@validarCupom');
     $router->add('POST', '/loja/pedido', 'LojaController@pedir');
     $router->add('POST', '/loja/meus-pedidos', 'LojaController@meusPedidos');
     $router->add('GET', '/loja/pedido/{codigo}', 'LojaController@acompanhar');
@@ -146,12 +147,20 @@ return static function (Router $router): void {
     $router->add('POST', '/notificacoes/{id}/lida', 'NotificacaoController@marcarLida', auth: true);
     $router->add('DELETE', '/notificacoes/{id}', 'NotificacaoController@destroy', auth: true);
 
-    // Meu Plano, Faturamento, Empresa e Upgrade (permissão: meu_plano)
+    // Meu Plano, Faturamento, Empresa, Loja e Operação (permissão: meu_plano)
     $router->add('GET', '/meu-plano', 'MeuPlanoController@index', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/empresa', 'MeuPlanoController@atualizarEmpresa', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/loja', 'MeuPlanoController@atualizarLoja', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/meu-plano/operacao', 'MeuPlanoController@atualizarOperacao', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/pagar', 'MeuPlanoController@pagar', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/upgrade', 'MeuPlanoController@upgrade', auth: true, permission: 'meu_plano');
+
+    // Cupons de Desconto (permissão: meu_plano)
+    $router->add('GET', '/cupons', 'CupomController@index', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/cupons/criar', 'CupomController@store', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/cupons/{id}/editar', 'CupomController@update', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/cupons/{id}/toggle', 'CupomController@toggle', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/cupons/{id}/excluir', 'CupomController@destroy', auth: true, permission: 'meu_plano');
 
     // Usuários / Licenças de Funcionários (permissão: usuarios)
     $router->add('GET', '/usuarios', 'UserController@index', auth: true, permission: 'usuarios');

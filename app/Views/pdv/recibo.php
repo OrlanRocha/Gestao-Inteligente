@@ -2,6 +2,9 @@
 $emp = $empresa ?? [];
 $ped = $pedido ?? [];
 $itens = $ped['itens'] ?? [];
+$larguraMm = ((int) ($emp['cupom_largura_mm'] ?? 80)) === 58 ? 58 : 80;
+$rodapeCupom = trim((string) ($emp['cupom_rodape'] ?? 'Obrigado pela preferência! Volte sempre.')) ?: 'Obrigado pela preferência! Volte sempre.';
+$exibirCnpj = !isset($emp['cupom_exibir_cnpj']) || !empty($emp['cupom_exibir_cnpj']);
 
 $formas = [
     'dinheiro' => 'Dinheiro',
@@ -58,12 +61,12 @@ $tipos = [
         .btn-primary:hover { background: #2ea690; }
         .btn-secondary { background: #fff; color: #1f2937; border: 1px solid #cbd5e1; }
         .receipt {
-            width: 80mm;
+            width: <?= $larguraMm; ?>mm;
             max-width: 100%;
             background: #fff;
-            padding: 14px 12px;
+            padding: <?= $larguraMm === 58 ? '10px 8px' : '14px 12px'; ?>;
             box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
-            font-size: 12px;
+            font-size: <?= $larguraMm === 58 ? '11px' : '12px'; ?>;
             line-height: 1.4;
         }
         .center { text-align: center; }
@@ -252,7 +255,7 @@ $tipos = [
 
         <hr class="divider">
         <div class="footer">
-            Obrigado pela preferência!<br>
+            <?= htmlspecialchars($rodapeCupom, ENT_QUOTES, 'UTF-8'); ?><br>
             Sistema GEIN — Gestão Inteligente
         </div>
     </div>

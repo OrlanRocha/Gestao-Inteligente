@@ -21,6 +21,21 @@ $lojaCor1 = (string) ($emp['loja_cor_primaria'] ?? '#3DBFA7');
 $lojaCor2 = (string) ($emp['loja_cor_secundaria'] ?? '#2ca992');
 $lojaHeroBg = trim((string) ($emp['loja_hero_bg'] ?? ''));
 $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : '';
+$tempoEstimado = trim((string) ($emp['loja_tempo_estimado'] ?? '30–45 min')) ?: '30–45 min';
+$pedidoMinimo = max(0.0, (float) ($emp['loja_pedido_minimo'] ?? 0));
+$statusAbertura = \App\Models\MeuPlanoModel::lojaEstaAberta($emp);
+$lojaAberta = (bool) $statusAbertura['aberta'];
+$lojaStatusTexto = (string) $statusAbertura['motivo'];
+$meiosPag = json_decode((string) ($emp['pagamentos_habilitados_json'] ?? ''), true) ?: [
+    'pix' => true, 'cartao_credito' => true, 'cartao_debito' => true, 'dinheiro' => true, 'vale_refeicao' => false,
+];
+$labelsMeios = [
+    'pix' => 'PIX',
+    'cartao_credito' => 'Cartão de Crédito',
+    'cartao_debito' => 'Cartão de Débito',
+    'dinheiro' => 'Dinheiro',
+    'vale_refeicao' => 'Vale-Refeição',
+];
 ?>
 <!DOCTYPE html>
 <html lang="pt-BR">
@@ -755,7 +770,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 <div style="min-width:0;">
                     <h1 class="if-store-name"><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?></h1>
                     <div class="if-store-sub">
-                        <span class="if-open-dot">Aberto agora</span>
+                        <span class="if-open-dot" style="<?= $lojaAberta ? '' : 'color:#dc2626;'; ?>"><?= $lojaAberta ? 'Aberto agora' : 'Fechado agora'; ?></span>
                         <span>• <?= htmlspecialchars($horarioLoja, ENT_QUOTES, 'UTF-8'); ?></span>
                         <span>• <?= htmlspecialchars($enderecoLoja, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
@@ -764,13 +779,19 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <div style="display:flex; align-items:center; gap:0.55rem; flex-wrap:wrap;">
                 <div class="if-delivery-pill">
                     <?= Icon::svg('truck'); ?>
-                    <span>30–45 min • até <?= number_format($distMaxKm, 1, ',', '.'); ?> km<?= $gratisAcima > 0 ? ' • Grátis acima R$ ' . number_format($gratisAcima, 0, ',', '.') : ''; ?></span>
+                    <span><?= htmlspecialchars($tempoEstimado, ENT_QUOTES, 'UTF-8'); ?> • até <?= number_format($distMaxKm, 1, ',', '.'); ?> km<?= $pedidoMinimo > 0 ? ' • Mín. R$ ' . number_format($pedidoMinimo, 2, ',', '.') : ''; ?><?= $gratisAcima > 0 ? ' • Grátis acima R$ ' . number_format($gratisAcima, 0, ',', '.') : ''; ?></span>
                 </div>
                 <button type="button" class="gein-btn sm" id="loja-btn-track-open" style="white-space:nowrap;">
                     📦 Acompanhar Pedido
                 </button>
             </div>
         </header>
+
+        <?php if (!$lojaAberta): ?>
+            <div style="margin:0.75rem 1rem 0; padding:0.85rem 1rem; border-radius:14px; background:rgba(239,68,68,0.12); border:1.5px solid rgba(239,68,68,0.35); color:#991b1b; font-size:0.88rem; font-weight:600;">
+                🔒 <?= htmlspecialchars($lojaStatusTexto, ENT_QUOTES, 'UTF-8'); ?> Você pode navegar pelo cardápio, mas novos pedidos estão temporariamente indisponíveis.
+            </div>
+        <?php endif; ?>
 
         <!-- Barra interativa de pedido em andamento (preenchida via localStorage + polling ao vivo) -->
         <div id="loja-active-order-bar" style="display:none; margin:0.75rem 1rem 0; padding:0.75rem 1rem; border-radius:14px; background:linear-gradient(135deg, var(--loja-secondary), var(--loja-primary)); color:#fff; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap; box-shadow:0 8px 22px rgba(15,23,42,0.16);">
@@ -1171,23 +1192,41 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     <div class="wiz-field">
                         <label for="wiz-forma">Meio de Pagamento</label>
                         <select id="wiz-forma" name="forma_pagamento">
-                            <option value="pix">PIX</option>
-                            <option value="cartao_credito">Cartão de Crédito</option>
-                            <option value="cartao_debito">Cartão de Débito</option>
-                            <option value="dinheiro">Dinheiro</option>
+                            <?php foreach ($labelsMeios as $mk => $ml): ?>
+                                <?php if (!empty($meiosPag[$mk])): ?>
+                                    <option value="<?= htmlspecialchars($mk, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($ml, ENT_QUOTES, 'UTF-8'); ?></option>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     <?php if ($pagOnlineAtivo && $pixChave !== ''): ?>
-                        <div id="wiz-pix-box" class="gein-hint" style="font-size:0.82rem;">
-                            <strong>Chave PIX Online:</strong> <code><?= htmlspecialchars($pixChave, ENT_QUOTES, 'UTF-8'); ?></code>
+                        <div id="wiz-pix-box" class="gein-hint" style="font-size:0.82rem; display:flex; flex-direction:column; gap:0.45rem;">
+                            <div><strong>Chave PIX Online:</strong> <code><?= htmlspecialchars($pixChave, ENT_QUOTES, 'UTF-8'); ?></code></div>
+                            <div style="display:flex; gap:0.45rem; align-items:center; flex-wrap:wrap;">
+                                <input type="text" id="wiz-pix-brcode" readonly style="flex:1; min-width:160px; font-family:monospace; font-size:0.74rem; padding:0.4rem 0.55rem; border-radius:8px; border:1px solid var(--gein-border); background:var(--gein-surface); color:var(--gein-text);">
+                                <button type="button" class="gein-btn sm" id="wiz-btn-copy-pix">📋 Copiar PIX</button>
+                            </div>
                         </div>
                     <?php endif; ?>
+
+                    <!-- Cupom de Desconto -->
+                    <input type="hidden" name="cupom_codigo" id="wiz-cupom-hidden" value="">
+                    <div class="wiz-field">
+                        <label for="wiz-cupom-input">Cupom de Desconto (opcional)</label>
+                        <div style="display:flex; gap:0.45rem;">
+                            <input id="wiz-cupom-input" type="text" placeholder="Ex: BEMVINDO10" style="flex:1; text-transform:uppercase;">
+                            <button type="button" class="gein-btn sm secondary" id="wiz-btn-cupom">Aplicar</button>
+                        </div>
+                        <small id="wiz-cupom-msg" style="display:none; font-size:0.78rem; margin-top:0.2rem;"></small>
+                    </div>
+
                     <div class="wiz-field">
                         <label for="wiz-obs">Observações do Pedido (opcional)</label>
                         <textarea id="wiz-obs" name="observacao" rows="2" placeholder="Ex: Troco para R$ 50 • Portão azul • Sem cebola • Tocar interfone 12" style="width:100%; border:1.5px solid var(--gein-border); border-radius:10px; padding:0.65rem 0.8rem; font-family:inherit; font-size:0.86rem; background:var(--gein-surface); color:var(--gein-text); resize:vertical;"></textarea>
                     </div>
                     <div class="loja-totals" style="padding:0.7rem; border-radius:10px; background:rgba(148,163,184,0.08); border:1px solid var(--gein-border);">
                         <div class="loja-tot-row"><span>Subtotal</span><strong id="wiz-sum-sub">R$ 0,00</strong></div>
+                        <div class="loja-tot-row" id="wiz-sum-desc-row" style="display:none; color:#15803d;"><span>Desconto Cupom</span><strong id="wiz-sum-desc">- R$ 0,00</strong></div>
                         <div class="loja-tot-row"><span>Frete</span><strong id="wiz-sum-frete">R$ 0,00</strong></div>
                         <div class="loja-tot-row grand"><span>Total a Pagar</span><span id="wiz-sum-total">R$ 0,00</span></div>
                     </div>
@@ -1203,9 +1242,43 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <script>
     (() => {
         const TAXA_BASE = <?= json_encode($taxaBase); ?>;
+        const LOJA_ABERTA = <?= json_encode($lojaAberta); ?>;
+        const LOJA_STATUS_TXT = <?= json_encode($lojaStatusTexto); ?>;
+        const PEDIDO_MINIMO = <?= json_encode($pedidoMinimo); ?>;
+        const PIX_CHAVE = <?= json_encode($pixChave); ?>;
+        const LOJA_NOME_PIX = <?= json_encode(preg_replace('/[^A-Za-z0-9 ]/', '', $nomeLoja) ?: 'LOJA GEIN'); ?>;
         const cart = new Map();
         let currentFrete = TAXA_BASE;
+        let currentDesconto = 0;
+        let cupomFreteGratis = false;
         let freteBloqueadoForaArea = false;
+
+        // Gerador nativo de Payload PIX Copia e Cola (EMV / BR Code com CRC16-CCITT)
+        const gerarPixBrCode = (chave, valor, nome) => {
+            if (!chave) return '';
+            const f = (id, val) => id + String(val.length).padStart(2, '0') + val;
+            const merchantAcc = f('00', 'BR.GOV.BCB.PIX') + f('01', chave.slice(0, 77));
+            const nomeLimpo = String(nome || 'LOJA').toUpperCase().slice(0, 25);
+            let payload = f('00', '01')
+                + f('26', merchantAcc)
+                + f('52', '0000')
+                + f('53', '986')
+                + (valor > 0 ? f('54', valor.toFixed(2)) : '')
+                + f('58', 'BR')
+                + f('59', nomeLimpo)
+                + f('60', 'BRASIL')
+                + f('62', f('05', 'GEINPEDIDO'))
+                + '6304';
+            let crc = 0xFFFF;
+            for (let i = 0; i < payload.length; i++) {
+                crc ^= payload.charCodeAt(i) << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                    crc &= 0xFFFF;
+                }
+            }
+            return payload + crc.toString(16).toUpperCase().padStart(4, '0');
+        };
 
         const fmt = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1321,14 +1394,29 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             if (mobTotalEl) mobTotalEl.textContent = fmt(subtotal);
             bottomBar?.classList.add('has-items');
             subEl.textContent = fmt(subtotal);
-            taxaEl.textContent = currentFrete === 0 ? 'Grátis' : fmt(currentFrete);
-            totalEl.textContent = fmt(subtotal + currentFrete);
-            openCheckoutBtn.disabled = false;
+            const freteFinal = cupomFreteGratis ? 0 : currentFrete;
+            const totalFinal = Math.max(0, subtotal - currentDesconto + freteFinal);
+            taxaEl.textContent = freteFinal === 0 ? 'Grátis' : fmt(freteFinal);
+            totalEl.textContent = fmt(totalFinal);
+            openCheckoutBtn.disabled = !LOJA_ABERTA;
+            if (!LOJA_ABERTA) {
+                openCheckoutBtn.textContent = '🔒 Loja fechada no momento';
+            }
 
             document.getElementById('wiz-sum-sub').textContent = fmt(subtotal);
-            document.getElementById('wiz-sum-frete').textContent = currentFrete === 0 ? 'Grátis' : fmt(currentFrete);
-            document.getElementById('wiz-sum-total').textContent = fmt(subtotal + currentFrete);
-            document.getElementById('wiz-taxa-input').value = currentFrete.toFixed(2);
+            const descRow = document.getElementById('wiz-sum-desc-row');
+            const descEl = document.getElementById('wiz-sum-desc');
+            if (descRow && descEl) {
+                descRow.style.display = currentDesconto > 0 ? 'flex' : 'none';
+                descEl.textContent = '- ' + fmt(currentDesconto);
+            }
+            document.getElementById('wiz-sum-frete').textContent = freteFinal === 0 ? 'Grátis' : fmt(freteFinal);
+            document.getElementById('wiz-sum-total').textContent = fmt(totalFinal);
+            document.getElementById('wiz-taxa-input').value = freteFinal.toFixed(2);
+            const brCodeInput = document.getElementById('wiz-pix-brcode');
+            if (brCodeInput && PIX_CHAVE) {
+                brCodeInput.value = gerarPixBrCode(PIX_CHAVE, totalFinal, LOJA_NOME_PIX);
+            }
 
             listEl.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
                 const k = b.dataset.dec; const it = cart.get(k);
@@ -1883,10 +1971,63 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
         document.getElementById('wiz-btn-step4')?.addEventListener('click', async () => {
             if (modInput.value === 'delivery') {
+                if (PEDIDO_MINIMO > 0 && getSubtotal() < PEDIDO_MINIMO) {
+                    showMsg(`O pedido mínimo para Delivery é de ${fmt(PEDIDO_MINIMO)}. Adicione mais itens ou escolha Retirada no Balcão.`, 'err');
+                    return;
+                }
                 const ok = await calcularFrete();
                 if (!ok || freteBloqueadoForaArea) return;
             }
             goStep(5);
+        });
+
+        // Aplicar Cupom de Desconto
+        document.getElementById('wiz-btn-cupom')?.addEventListener('click', async () => {
+            const inp = document.getElementById('wiz-cupom-input');
+            const msgEl = document.getElementById('wiz-cupom-msg');
+            const hiddenEl = document.getElementById('wiz-cupom-hidden');
+            const cod = (inp?.value || '').trim().toUpperCase();
+            if (!cod) {
+                currentDesconto = 0; cupomFreteGratis = false;
+                if (hiddenEl) hiddenEl.value = '';
+                if (msgEl) msgEl.style.display = 'none';
+                renderCart();
+                return;
+            }
+            try {
+                const resp = await fetch('/loja/validar-cupom', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                    body: JSON.stringify({ codigo: cod, subtotal: getSubtotal(), frete: currentFrete })
+                });
+                const data = await resp.json();
+                if (msgEl) msgEl.style.display = 'block';
+                if (!data.ok) {
+                    currentDesconto = 0; cupomFreteGratis = false;
+                    if (hiddenEl) hiddenEl.value = '';
+                    if (msgEl) { msgEl.style.color = '#dc2626'; msgEl.textContent = data.erro || 'Cupom inválido.'; }
+                } else {
+                    currentDesconto = Number(data.desconto || 0);
+                    cupomFreteGratis = Boolean(data.frete_gratis);
+                    if (hiddenEl) hiddenEl.value = data.codigo || cod;
+                    if (msgEl) { msgEl.style.color = '#15803d'; msgEl.textContent = '✓ ' + (data.mensagem || 'Cupom aplicado!'); }
+                }
+                renderCart();
+            } catch (_) {
+                showMsg('Não foi possível validar o cupom agora.', 'err');
+            }
+        });
+
+        // Copiar PIX Copia e Cola
+        document.getElementById('wiz-btn-copy-pix')?.addEventListener('click', async () => {
+            const br = document.getElementById('wiz-pix-brcode')?.value || PIX_CHAVE;
+            if (!br) return;
+            try {
+                await navigator.clipboard.writeText(br);
+                showMsg('Código PIX Copia e Cola copiado! Cole no app do seu banco.', 'ok');
+            } catch (_) {
+                showMsg('Selecione e copie o código PIX acima.', 'ok');
+            }
         });
 
         const pagModInput = document.getElementById('wiz-pag-mod');

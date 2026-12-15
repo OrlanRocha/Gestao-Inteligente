@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Logger;
 use App\Core\Session;
 use App\Models\ClienteModel;
+use App\Models\CupomModel;
 use App\Models\EstoqueModel;
 use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
@@ -23,7 +24,8 @@ class LojaController extends Controller
         private readonly PdvModel $pdv = new PdvModel(),
         private readonly ClienteModel $clientes = new ClienteModel(),
         private readonly NotificacaoService $notificacoes = new NotificacaoService(),
-        private readonly ProdutoModel $produtos = new ProdutoModel()
+        private readonly ProdutoModel $produtos = new ProdutoModel(),
+        private readonly CupomModel $cupons = new CupomModel()
     ) {
     }
 
@@ -299,7 +301,12 @@ class LojaController extends Controller
         }
 
         $frete = $taxaBase;
-        if ($freteTipo === 'por_km' && $distanciaKm !== null) {
+        if ($freteTipo === 'faixas' && $distanciaKm !== null) {
+            $faixaVal = MeuPlanoModel::calcularFretePorFaixas($emp, $distanciaKm);
+            if ($faixaVal !== null) {
+                $frete = round($faixaVal, 2);
+            }
+        } elseif ($freteTipo === 'por_km' && $distanciaKm !== null) {
             $frete = round($taxaBase + ($distanciaKm * $valorKm), 2);
         }
 
@@ -319,8 +326,26 @@ class LojaController extends Controller
         ]);
     }
 
+    /** Valida cupom de desconto via AJAX na etapa final do checkout */
+    public function validarCupom(): void
+    {
+        $input = $this->input();
+        $codigo = trim((string) ($input['codigo'] ?? ''));
+        $subtotal = max(0.0, (float) ($input['subtotal'] ?? 0));
+        $frete = max(0.0, (float) ($input['frete'] ?? 0));
+
+        $res = $this->cupons->validarParaPedido($codigo, $subtotal, $frete);
+        $this->json($res, 200);
+    }
+
     public function pedir(): void
     {
+        $empCheck = $this->empresa->empresa();
+        $statusLoja = MeuPlanoModel::lojaEstaAberta($empCheck);
+        if (!$statusLoja['aberta']) {
+            throw new InvalidArgumentException($statusLoja['motivo']);
+        }
+
         $input = $this->input();
         $clienteNome = trim((string) ($input['cliente_nome'] ?? ''));
         $clienteTelefone = preg_replace('/\D+/', '', (string) ($input['cliente_telefone'] ?? ''));
@@ -402,6 +427,40 @@ class LojaController extends Controller
             ? max(0.0, (float) str_replace(',', '.', (string) ($input['taxa_entrega'] ?? ($emp['frete_taxa_fixa'] ?? 5.0))))
             : 0.0;
 
+        // Calcula subtotal preliminar para validar pedido mínimo e cupom
+        $subtotalCalc = 0.0;
+        foreach ($itens as $itTmp) {
+            $qTmp = max(1, (int) ($itTmp['quantidade'] ?? 1));
+            $pTmp = (float) ($itTmp['preco_override'] ?? 0);
+            if ($pTmp <= 0 && !empty($itTmp['produto_id'])) {
+                $estRow = $this->estoque->find((int) $itTmp['produto_id']);
+                $pTmp = (float) ($estRow['preco_venda'] ?? 0);
+            }
+            $subtotalCalc += ($pTmp + (float) ($itTmp['acrescimo'] ?? 0)) * $qTmp;
+        }
+
+        $pedidoMinimo = (float) ($emp['loja_pedido_minimo'] ?? 0);
+        if ($modalidadeEntrega === 'delivery' && $pedidoMinimo > 0 && $subtotalCalc < $pedidoMinimo) {
+            throw new InvalidArgumentException(sprintf(
+                'O pedido mínimo para Delivery é de R$ %s.',
+                number_format($pedidoMinimo, 2, ',', '.')
+            ));
+        }
+
+        $descontoCupom = 0.0;
+        $cupomAplicadoId = null;
+        $cupomCodigo = strtoupper(trim((string) ($input['cupom_codigo'] ?? '')));
+        if ($cupomCodigo !== '') {
+            $valCupom = $this->cupons->validarParaPedido($cupomCodigo, $subtotalCalc, $taxaEntrega);
+            if (!empty($valCupom['ok'])) {
+                $cupomAplicadoId = (int) $valCupom['id'];
+                $descontoCupom = (float) ($valCupom['desconto'] ?? 0);
+                if (!empty($valCupom['frete_gratis'])) {
+                    $taxaEntrega = 0.0;
+                }
+            }
+        }
+
         // Salva/atualiza cliente pelo telefone para próximas compras guiadas
         $clienteId = $clienteTelefone !== ''
             ? $this->clientes->upsertFromLoja($clienteNome, $clienteTelefone, $clienteEmail, $endereco)
@@ -419,6 +478,9 @@ class LojaController extends Controller
         if ($obsUsuario !== '') {
             $obsPartes[] = $obsUsuario;
         }
+        if ($cupomAplicadoId !== null && $cupomCodigo !== '') {
+            $obsPartes[] = 'Cupom: ' . $cupomCodigo;
+        }
 
         $pedidoId = $this->pdv->criarVenda([
             'tipo' => $modalidadeEntrega === 'delivery' ? 'delivery' : 'balcao',
@@ -428,12 +490,16 @@ class LojaController extends Controller
             'endereco_entrega' => $endereco,
             'forma_pagamento' => (string) ($input['forma_pagamento'] ?? 'pix'),
             'taxa_entrega' => $taxaEntrega,
-            'desconto' => 0.0,
+            'desconto' => $descontoCupom,
             'observacao' => implode(' • ', $obsPartes),
             'enviar_kds' => 1,
             'finalizar_agora' => 0,
             'origem' => 'loja_online',
         ], $itens, null);
+
+        if ($cupomAplicadoId !== null) {
+            $this->cupons->registrarUso($cupomAplicadoId);
+        }
 
         $pedido = $this->pdv->findWithItems($pedidoId);
         // Dá baixa nos insumos da ficha técnica para cada produto composto vendido

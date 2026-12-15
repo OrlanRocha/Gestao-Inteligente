@@ -173,11 +173,52 @@ class MeuPlanoModel extends Model
             throw new DomainException('Mantenha pelo menos uma opção de pagamento habilitada (Online ou no Recebimento).');
         }
 
-        $freteTipo = ($dados['frete_tipo'] ?? 'por_km') === 'fixo' ? 'fixo' : 'por_km';
+        $freteTipoRaw = (string) ($dados['frete_tipo'] ?? 'por_km');
+        $freteTipo = in_array($freteTipoRaw, ['fixo', 'por_km', 'faixas'], true) ? $freteTipoRaw : 'por_km';
         $taxaFixa = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_taxa_fixa'] ?? 5.0)));
         $valorKm = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_valor_km'] ?? 2.0)));
         $distMax = max(0.5, (float) str_replace(',', '.', (string) ($dados['frete_distancia_max_km'] ?? 12.0)));
         $freteGratis = max(0.0, (float) str_replace(',', '.', (string) ($dados['frete_gratis_acima'] ?? 0.0)));
+        $pedidoMinimo = max(0.0, (float) str_replace(',', '.', (string) ($dados['loja_pedido_minimo'] ?? 0.0)));
+        $tempoEst = trim((string) ($dados['loja_tempo_estimado'] ?? '30–45 min')) ?: '30–45 min';
+        $lojaPausada = !empty($dados['loja_pausada']) ? 1 : 0;
+
+        // Horários por dia da semana
+        $dias = ['seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom'];
+        $horarios = [];
+        foreach ($dias as $d) {
+            $horarios[$d] = [
+                'ativo' => !empty($dados["hor_{$d}_ativo"]),
+                'abre' => trim((string) ($dados["hor_{$d}_abre"] ?? '10:00')) ?: '10:00',
+                'fecha' => trim((string) ($dados["hor_{$d}_fecha"] ?? '23:00')) ?: '23:00',
+            ];
+        }
+
+        // Meios de pagamento habilitados
+        $meios = [
+            'pix' => !empty($dados['pag_meio_pix']),
+            'cartao_credito' => !empty($dados['pag_meio_credito']),
+            'cartao_debito' => !empty($dados['pag_meio_debito']),
+            'dinheiro' => !empty($dados['pag_meio_dinheiro']),
+            'vale_refeicao' => !empty($dados['pag_meio_vr']),
+        ];
+        if (!in_array(true, $meios, true)) {
+            $meios['pix'] = true;
+        }
+
+        // Faixas de frete por KM (ex: até 3 km = R$ 5,00)
+        $faixas = [];
+        if (isset($dados['faixa_ate_km']) && is_array($dados['faixa_ate_km'])) {
+            $vals = is_array($dados['faixa_valor'] ?? null) ? $dados['faixa_valor'] : [];
+            foreach ($dados['faixa_ate_km'] as $idx => $kmRaw) {
+                $km = (float) str_replace(',', '.', (string) $kmRaw);
+                $v = (float) str_replace(',', '.', (string) ($vals[$idx] ?? 0));
+                if ($km > 0) {
+                    $faixas[] = ['ate_km' => round($km, 2), 'valor' => max(0.0, round($v, 2))];
+                }
+            }
+            usort($faixas, static fn(array $a, array $b): int => $a['ate_km'] <=> $b['ate_km']);
+        }
 
         $paleta = trim((string) ($dados['loja_paleta'] ?? ($atual['loja_paleta'] ?? 'gein_verde')));
         $cor1 = trim((string) ($dados['loja_cor_primaria'] ?? ($atual['loja_cor_primaria'] ?? '#3DBFA7')));
@@ -192,9 +233,14 @@ class MeuPlanoModel extends Model
         $stmt = $this->db->prepare(
             'UPDATE empresa
              SET loja_horario = :horario,
+                 loja_pausada = :pausada,
+                 loja_horarios_json = :horarios_json,
+                 loja_pedido_minimo = :pedido_minimo,
+                 loja_tempo_estimado = :tempo_est,
                  loja_exigir_otp_whatsapp = :otp,
                  pagamento_online_ativo = :pag_online,
                  pagamento_entrega_ativo = :pag_entrega,
+                 pagamentos_habilitados_json = :pag_meios,
                  pix_chave_online = :pix,
                  aceita_retirada = :retirada,
                  loja_permite_personalizar = :pers,
@@ -203,6 +249,7 @@ class MeuPlanoModel extends Model
                  frete_valor_km = :valor_km,
                  frete_distancia_max_km = :dist_max,
                  frete_gratis_acima = :gratis,
+                 frete_faixas_json = :faixas_json,
                  loja_hero_bg = :hero_bg,
                  loja_paleta = :paleta,
                  loja_cor_primaria = :cor1,
@@ -211,9 +258,14 @@ class MeuPlanoModel extends Model
              WHERE id = :id'
         );
         $stmt->bindValue(':horario', trim((string) ($dados['loja_horario'] ?? 'Seg–Dom: 10h às 23h')) ?: 'Seg–Dom: 10h às 23h');
+        $stmt->bindValue(':pausada', $lojaPausada, PDO::PARAM_INT);
+        $stmt->bindValue(':horarios_json', json_encode($horarios, JSON_UNESCAPED_UNICODE));
+        $stmt->bindValue(':pedido_minimo', $pedidoMinimo);
+        $stmt->bindValue(':tempo_est', $tempoEst);
         $stmt->bindValue(':otp', !empty($dados['loja_exigir_otp_whatsapp']) ? 1 : 0, PDO::PARAM_INT);
         $stmt->bindValue(':pag_online', $pagOnline, PDO::PARAM_INT);
         $stmt->bindValue(':pag_entrega', $pagEntrega, PDO::PARAM_INT);
+        $stmt->bindValue(':pag_meios', json_encode($meios, JSON_UNESCAPED_UNICODE));
         $stmt->bindValue(':pix', trim((string) ($dados['pix_chave_online'] ?? '')) ?: null);
         $stmt->bindValue(':retirada', !empty($dados['aceita_retirada']) ? 1 : 0, PDO::PARAM_INT);
         $stmt->bindValue(':pers', !empty($dados['loja_permite_personalizar']) ? 1 : 0, PDO::PARAM_INT);
@@ -222,12 +274,99 @@ class MeuPlanoModel extends Model
         $stmt->bindValue(':valor_km', $valorKm);
         $stmt->bindValue(':dist_max', $distMax);
         $stmt->bindValue(':gratis', $freteGratis);
+        $stmt->bindValue(':faixas_json', json_encode($faixas, JSON_UNESCAPED_UNICODE));
         $stmt->bindValue(':hero_bg', $heroBg);
         $stmt->bindValue(':paleta', $paleta !== '' ? $paleta : 'personalizado');
         $stmt->bindValue(':cor1', $cor1);
         $stmt->bindValue(':cor2', $cor2);
         $stmt->bindValue(':id', (int) ($atual['id'] ?? 1), PDO::PARAM_INT);
         $stmt->execute();
+    }
+
+    public function salvarConfigOperacao(array $dados): void
+    {
+        $atual = $this->empresa();
+        $largura = ((int) ($dados['cupom_largura_mm'] ?? 80)) === 58 ? 58 : 80;
+        $rodape = trim((string) ($dados['cupom_rodape'] ?? 'Obrigado pela preferência! Volte sempre.')) ?: 'Obrigado pela preferência! Volte sempre.';
+        $exibirCnpj = !empty($dados['cupom_exibir_cnpj']) ? 1 : 0;
+        $impAuto = !empty($dados['pos_imprimir_auto']) ? 1 : 0;
+        $taxaServ = max(0.0, min(30.0, (float) str_replace(',', '.', (string) ($dados['pos_taxa_servico_pct'] ?? 0))));
+        $kdsAmarelo = max(1, min(180, (int) ($dados['kds_alerta_amarelo_min'] ?? 15)));
+        $kdsVermelho = max($kdsAmarelo + 1, min(360, (int) ($dados['kds_alerta_vermelho_min'] ?? 30)));
+        $kdsRefresh = max(5, min(120, (int) ($dados['kds_auto_refresh_seg'] ?? 15)));
+
+        $stmt = $this->db->prepare(
+            'UPDATE empresa
+             SET cupom_largura_mm = :largura,
+                 cupom_rodape = :rodape,
+                 cupom_exibir_cnpj = :exibir_cnpj,
+                 pos_imprimir_auto = :imp_auto,
+                 pos_taxa_servico_pct = :taxa_serv,
+                 kds_alerta_amarelo_min = :kds_amarelo,
+                 kds_alerta_vermelho_min = :kds_vermelho,
+                 kds_auto_refresh_seg = :kds_refresh,
+                 updated_at = NOW()
+             WHERE id = :id'
+        );
+        $stmt->bindValue(':largura', $largura, PDO::PARAM_INT);
+        $stmt->bindValue(':rodape', $rodape);
+        $stmt->bindValue(':exibir_cnpj', $exibirCnpj, PDO::PARAM_INT);
+        $stmt->bindValue(':imp_auto', $impAuto, PDO::PARAM_INT);
+        $stmt->bindValue(':taxa_serv', $taxaServ);
+        $stmt->bindValue(':kds_amarelo', $kdsAmarelo, PDO::PARAM_INT);
+        $stmt->bindValue(':kds_vermelho', $kdsVermelho, PDO::PARAM_INT);
+        $stmt->bindValue(':kds_refresh', $kdsRefresh, PDO::PARAM_INT);
+        $stmt->bindValue(':id', (int) ($atual['id'] ?? 1), PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
+    /** Verifica se a loja está aberta agora (respeitando pausa manual + horários por dia da semana) */
+    public static function lojaEstaAberta(array $emp): array
+    {
+        if (!empty($emp['loja_pausada'])) {
+            return ['aberta' => false, 'motivo' => 'Loja pausada temporariamente pelo estabelecimento.'];
+        }
+        $raw = (string) ($emp['loja_horarios_json'] ?? '');
+        if ($raw === '') {
+            return ['aberta' => true, 'motivo' => 'Aberto agora'];
+        }
+        $horarios = json_decode($raw, true);
+        if (!is_array($horarios) || empty($horarios)) {
+            return ['aberta' => true, 'motivo' => 'Aberto agora'];
+        }
+        $mapDia = [1 => 'seg', 2 => 'ter', 3 => 'qua', 4 => 'qui', 5 => 'sex', 6 => 'sab', 7 => 'dom'];
+        $hojeKey = $mapDia[(int) date('N')] ?? 'seg';
+        $cfg = $horarios[$hojeKey] ?? null;
+        if (!is_array($cfg)) {
+            return ['aberta' => true, 'motivo' => 'Aberto agora'];
+        }
+        if (empty($cfg['ativo'])) {
+            return ['aberta' => false, 'motivo' => 'Fechado hoje conforme horário de funcionamento.'];
+        }
+        $agora = date('H:i');
+        $abre = (string) ($cfg['abre'] ?? '00:00');
+        $fecha = (string) ($cfg['fecha'] ?? '23:59');
+        if ($agora < $abre || $agora > $fecha) {
+            return ['aberta' => false, 'motivo' => "Fechado agora • Funcionamento hoje: {$abre} às {$fecha}."];
+        }
+        return ['aberta' => true, 'motivo' => "Aberto agora • Até {$fecha}"];
+    }
+
+    /** Calcula o frete com base nas faixas de KM configuradas */
+    public static function calcularFretePorFaixas(array $emp, float $distanciaKm): ?float
+    {
+        $raw = (string) ($emp['frete_faixas_json'] ?? '');
+        if ($raw === '') return null;
+        $faixas = json_decode($raw, true);
+        if (!is_array($faixas) || empty($faixas)) return null;
+        foreach ($faixas as $f) {
+            $ate = (float) ($f['ate_km'] ?? 0);
+            if ($ate > 0 && $distanciaKm <= $ate) {
+                return max(0.0, (float) ($f['valor'] ?? 0));
+            }
+        }
+        $ultima = end($faixas);
+        return is_array($ultima) ? max(0.0, (float) ($ultima['valor'] ?? 0)) : null;
     }
 
     public function pagarAgora(string $formaPagamento): array

@@ -26,6 +26,9 @@ $licIlimitado = !empty($licencas['ilimitado']);
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-loja-cfg">
         <?= Icon::svg('store'); ?> Loja Online, Frete &amp; Pagamento
     </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-operacao">
+        <?= Icon::svg('settings'); ?> Operação (POS, KDS &amp; Cupom)
+    </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-faturas">
         <?= Icon::svg('list'); ?> Faturas e Pagamentos
         <span class="gein-tab-count"><?= count($pagamentos ?? []); ?></span>
@@ -244,25 +247,99 @@ $licIlimitado = !empty($licencas['ilimitado']);
             </label>
         </div>
 
-        <div class="gein-fields two">
+        <div class="gein-fields four">
             <div>
-                <label for="loja_horario">Horário de Funcionamento exibido na Loja</label>
+                <label for="loja_horario">Texto de Horário exibido na Loja</label>
                 <input type="text" id="loja_horario" name="loja_horario" value="<?= htmlspecialchars((string) ($empresa['loja_horario'] ?? 'Seg–Dom: 10h às 23h'), ENT_QUOTES, 'UTF-8'); ?>">
             </div>
             <div>
-                <label for="pix_chave_online">Chave PIX para Pagamento Online</label>
+                <label for="loja_tempo_estimado">Tempo Estimado de Entrega</label>
+                <input type="text" id="loja_tempo_estimado" name="loja_tempo_estimado" value="<?= htmlspecialchars((string) ($empresa['loja_tempo_estimado'] ?? '30–45 min'), ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex: 30–45 min">
+            </div>
+            <div>
+                <label for="loja_pedido_minimo">Pedido Mínimo Delivery (R$)</label>
+                <input type="number" step="0.01" min="0" id="loja_pedido_minimo" name="loja_pedido_minimo" value="<?= htmlspecialchars((string) ($empresa['loja_pedido_minimo'] ?? '0.00'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div>
+                <label for="pix_chave_online">Chave PIX (Gera Copia e Cola)</label>
                 <input type="text" id="pix_chave_online" name="pix_chave_online" value="<?= htmlspecialchars((string) ($empresa['pix_chave_online'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="CPF, CNPJ, E-mail, Telefone ou Chave Aleatória">
             </div>
         </div>
 
+        <?php
+            $lojaPausada = !empty($empresa['loja_pausada']);
+            $horariosSalvos = json_decode((string) ($empresa['loja_horarios_json'] ?? ''), true) ?: [];
+            $meiosSalvos = json_decode((string) ($empresa['pagamentos_habilitados_json'] ?? ''), true) ?: [
+                'pix' => true, 'cartao_credito' => true, 'cartao_debito' => true, 'dinheiro' => true, 'vale_refeicao' => false
+            ];
+            $faixasSalvas = json_decode((string) ($empresa['frete_faixas_json'] ?? ''), true) ?: [
+                ['ate_km' => 3, 'valor' => 5.00],
+                ['ate_km' => 7, 'valor' => 9.00],
+                ['ate_km' => 12, 'valor' => 14.00],
+            ];
+            $diasSemana = [
+                'seg' => 'Segunda', 'ter' => 'Terça', 'qua' => 'Quarta',
+                'qui' => 'Quinta', 'sex' => 'Sexta', 'sab' => 'Sábado', 'dom' => 'Domingo',
+            ];
+        ?>
+
+        <div style="margin-top:0.85rem; padding:0.75rem 0.9rem; border-radius:12px; border:1px solid var(--gein-border); background:rgba(239,68,68,0.05); display:flex; align-items:center; justify-content:space-between; gap:0.75rem; flex-wrap:wrap;">
+            <div>
+                <strong style="font-size:0.9rem;">Pausar Loja Online Agora</strong>
+                <div class="gein-muted" style="font-size:0.78rem;">Quando ativado, a <code>/loja</code> exibe "Fechado temporariamente" e impede novos pedidos.</div>
+            </div>
+            <label class="gein-switch">
+                <input type="checkbox" name="loja_pausada" value="1" <?= $lojaPausada ? 'checked' : ''; ?>>
+                <span class="gein-switch-slider"></span>
+            </label>
+        </div>
+
         <hr style="border:none; border-top:1px solid var(--gein-border); margin:1rem 0;">
-        <h4 style="margin:0 0 0.65rem 0;">Cálculo de Frete e Raio Máximo de Entrega (KM)</h4>
+        <h4 style="margin:0 0 0.5rem 0;">Meios de Pagamento Aceitos na Loja Online</h4>
+        <div class="gein-inline" style="gap:0.65rem; flex-wrap:wrap; margin-bottom:0.85rem;">
+            <?php foreach (['pix' => ['pag_meio_pix', 'PIX'], 'cartao_credito' => ['pag_meio_credito', 'Cartão Crédito'], 'cartao_debito' => ['pag_meio_debito', 'Cartão Débito'], 'dinheiro' => ['pag_meio_dinheiro', 'Dinheiro'], 'vale_refeicao' => ['pag_meio_vr', 'Vale-Refeição']] as $mk => $mInfo): ?>
+                <label class="cfg-toggle-item" style="padding:0.45rem 0.75rem;">
+                    <span style="font-size:0.82rem; font-weight:600;"><?= $mInfo[1]; ?></span>
+                    <span class="gein-switch sm">
+                        <input type="checkbox" name="<?= $mInfo[0]; ?>" value="1" <?= !empty($meiosSalvos[$mk]) ? 'checked' : ''; ?>>
+                        <span class="gein-switch-slider"></span>
+                    </span>
+                </label>
+            <?php endforeach; ?>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--gein-border); margin:1rem 0;">
+        <h4 style="margin:0 0 0.5rem 0;">Horários de Funcionamento Automático (Seg–Dom)</h4>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.55rem; margin-bottom:0.85rem;">
+            <?php foreach ($diasSemana as $dk => $dLabel): ?>
+                <?php
+                    $hd = $horariosSalvos[$dk] ?? ['ativo' => true, 'abre' => '10:00', 'fecha' => '23:00'];
+                ?>
+                <div style="padding:0.55rem 0.7rem; border:1px solid var(--gein-border); border-radius:10px; display:flex; flex-direction:column; gap:0.4rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong style="font-size:0.84rem;"><?= $dLabel; ?></strong>
+                        <label class="gein-switch sm">
+                            <input type="checkbox" name="hor_<?= $dk; ?>_ativo" value="1" <?= !empty($hd['ativo']) ? 'checked' : ''; ?>>
+                            <span class="gein-switch-slider"></span>
+                        </label>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                        <input type="time" name="hor_<?= $dk; ?>_abre" value="<?= htmlspecialchars((string) ($hd['abre'] ?? '10:00'), ENT_QUOTES, 'UTF-8'); ?>" style="padding:0.3rem 0.45rem; font-size:0.8rem;">
+                        <input type="time" name="hor_<?= $dk; ?>_fecha" value="<?= htmlspecialchars((string) ($hd['fecha'] ?? '23:00'), ENT_QUOTES, 'UTF-8'); ?>" style="padding:0.3rem 0.45rem; font-size:0.8rem;">
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--gein-border); margin:1rem 0;">
+        <h4 style="margin:0 0 0.65rem 0;">Cálculo de Frete, Faixas por KM e Raio Máximo de Entrega</h4>
 
         <div class="gein-fields four">
             <div>
                 <label for="frete_tipo">Tipo de Frete</label>
                 <select id="frete_tipo" name="frete_tipo">
                     <option value="por_km" <?= ($empresa['frete_tipo'] ?? 'por_km') === 'por_km' ? 'selected' : ''; ?>>Taxa Base + R$ por KM</option>
+                    <option value="faixas" <?= ($empresa['frete_tipo'] ?? '') === 'faixas' ? 'selected' : ''; ?>>Tabela por Faixas de KM</option>
                     <option value="fixo" <?= ($empresa['frete_tipo'] ?? '') === 'fixo' ? 'selected' : ''; ?>>Taxa Fixa Única</option>
                 </select>
             </div>
@@ -277,6 +354,25 @@ $licIlimitado = !empty($licencas['ilimitado']);
             <div>
                 <label for="frete_distancia_max_km">Distância Máxima (KM) *</label>
                 <input type="number" step="0.5" min="0.5" id="frete_distancia_max_km" name="frete_distancia_max_km" value="<?= htmlspecialchars((string) ($empresa['frete_distancia_max_km'] ?? '12.00'), ENT_QUOTES, 'UTF-8'); ?>" required>
+            </div>
+        </div>
+
+        <div style="margin-top:0.75rem; padding:0.75rem; border:1px dashed var(--gein-border); border-radius:10px;">
+            <strong style="font-size:0.84rem; display:block; margin-bottom:0.45rem;">Faixas de Frete por Distância (usado quando Tipo = "Tabela por Faixas de KM")</strong>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:0.55rem;">
+                <?php for ($fi = 0; $fi < 3; $fi++): ?>
+                    <?php $fx = $faixasSalvas[$fi] ?? ['ate_km' => '', 'valor' => '']; ?>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.4rem;">
+                        <div>
+                            <label style="font-size:0.75rem;">Faixa <?= $fi + 1; ?> — Até (KM)</label>
+                            <input type="number" step="0.5" min="0" name="faixa_ate_km[]" value="<?= htmlspecialchars((string) ($fx['ate_km'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex: 3">
+                        </div>
+                        <div>
+                            <label style="font-size:0.75rem;">Valor (R$)</label>
+                            <input type="number" step="0.01" min="0" name="faixa_valor[]" value="<?= htmlspecialchars((string) ($fx['valor'] ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="Ex: 5.00">
+                        </div>
+                    </div>
+                <?php endfor; ?>
             </div>
         </div>
 
@@ -387,6 +483,72 @@ $licIlimitado = !empty($licencas['ilimitado']);
         bgUrl?.addEventListener('input', updatePrev);
     })();
     </script>
+</section>
+
+<!-- 3B. Configurações Operacionais: POS, Cupom Térmico e KDS -->
+<section class="gein-card gein-tab-panel" id="mp-tab-operacao">
+    <h3 style="margin-top:0;">Configurações Operacionais (POS, Cupom Térmico &amp; KDS)</h3>
+    <p class="gein-muted" style="margin:0 0 1rem; font-size:0.84rem;">
+        Personalize o comportamento do Ponto de Venda, largura da impressora térmica (80mm/58mm) e tempos de alerta do Monitor de Cozinha (KDS).
+    </p>
+    <form method="post" action="/meu-plano/operacao" class="gein-form">
+        <h4 style="margin:0 0 0.5rem;">Cupom Térmico / Recibo Não-Fiscal</h4>
+        <div class="gein-fields three">
+            <div>
+                <label for="cupom_largura_mm">Largura da Bobina Térmica</label>
+                <select id="cupom_largura_mm" name="cupom_largura_mm">
+                    <option value="80" <?= (int) ($empresa['cupom_largura_mm'] ?? 80) === 80 ? 'selected' : ''; ?>>80 mm (Padrão Comercial)</option>
+                    <option value="58" <?= (int) ($empresa['cupom_largura_mm'] ?? 80) === 58 ? 'selected' : ''; ?>>58 mm (Mini / Bluetooth)</option>
+                </select>
+            </div>
+            <div style="grid-column: span 2;">
+                <label for="cupom_rodape">Mensagem de Rodapé do Cupom</label>
+                <input type="text" id="cupom_rodape" name="cupom_rodape" value="<?= htmlspecialchars((string) ($empresa['cupom_rodape'] ?? 'Obrigado pela preferência! Volte sempre.'), ENT_QUOTES, 'UTF-8'); ?>" maxlength="255">
+            </div>
+        </div>
+
+        <div class="gein-inline" style="gap:0.75rem; flex-wrap:wrap; margin-top:0.65rem;">
+            <label class="cfg-toggle-item" style="padding:0.5rem 0.85rem;">
+                <span style="font-size:0.84rem; font-weight:600;">Exibir CPF/CNPJ no cabeçalho do cupom</span>
+                <span class="gein-switch sm">
+                    <input type="checkbox" name="cupom_exibir_cnpj" value="1" <?= !isset($empresa['cupom_exibir_cnpj']) || !empty($empresa['cupom_exibir_cnpj']) ? 'checked' : ''; ?>>
+                    <span class="gein-switch-slider"></span>
+                </span>
+            </label>
+            <label class="cfg-toggle-item" style="padding:0.5rem 0.85rem;">
+                <span style="font-size:0.84rem; font-weight:600;">Abrir impressão automática ao finalizar venda no POS</span>
+                <span class="gein-switch sm">
+                    <input type="checkbox" name="pos_imprimir_auto" value="1" <?= !empty($empresa['pos_imprimir_auto']) ? 'checked' : ''; ?>>
+                    <span class="gein-switch-slider"></span>
+                </span>
+            </label>
+        </div>
+
+        <hr style="border:none; border-top:1px solid var(--gein-border); margin:1rem 0;">
+        <h4 style="margin:0 0 0.5rem;">Mesas / Comandas &amp; Alertas do KDS (Cozinha)</h4>
+        <div class="gein-fields four">
+            <div>
+                <label for="pos_taxa_servico_pct">Taxa de Serviço Mesas (% — 0 desativa)</label>
+                <input type="number" step="0.5" min="0" max="30" id="pos_taxa_servico_pct" name="pos_taxa_servico_pct" value="<?= htmlspecialchars((string) ($empresa['pos_taxa_servico_pct'] ?? '0.00'), ENT_QUOTES, 'UTF-8'); ?>">
+            </div>
+            <div>
+                <label for="kds_alerta_amarelo_min">KDS: Alerta Amarelo (minutos)</label>
+                <input type="number" min="1" max="180" id="kds_alerta_amarelo_min" name="kds_alerta_amarelo_min" value="<?= (int) ($empresa['kds_alerta_amarelo_min'] ?? 15); ?>">
+            </div>
+            <div>
+                <label for="kds_alerta_vermelho_min">KDS: Alerta Urgente / Pulsante (min)</label>
+                <input type="number" min="2" max="360" id="kds_alerta_vermelho_min" name="kds_alerta_vermelho_min" value="<?= (int) ($empresa['kds_alerta_vermelho_min'] ?? 30); ?>">
+            </div>
+            <div>
+                <label for="kds_auto_refresh_seg">KDS: Auto-atualização (segundos)</label>
+                <input type="number" min="5" max="120" id="kds_auto_refresh_seg" name="kds_auto_refresh_seg" value="<?= (int) ($empresa['kds_auto_refresh_seg'] ?? 15); ?>">
+            </div>
+        </div>
+
+        <div style="margin-top:1rem;">
+            <button type="submit" class="gein-btn">Salvar Configurações Operacionais</button>
+        </div>
+    </form>
 </section>
 
 <!-- 4. Histórico de Pagamentos -->

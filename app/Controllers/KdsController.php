@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Models\MeuPlanoModel;
 use App\Models\PdvModel;
 use App\Services\NotificacaoService;
 use InvalidArgumentException;
@@ -13,7 +14,8 @@ class KdsController extends Controller
 {
     public function __construct(
         private readonly PdvModel $pdv = new PdvModel(),
-        private readonly NotificacaoService $notificacoes = new NotificacaoService()
+        private readonly NotificacaoService $notificacoes = new NotificacaoService(),
+        private readonly MeuPlanoModel $empresa = new MeuPlanoModel()
     ) {
     }
 
@@ -39,10 +41,14 @@ class KdsController extends Controller
             }
         }
 
+        $emp = $this->empresa->empresa();
         $this->render('kds/index', [
             'title' => 'KDS — Monitor de Cozinha',
             'grupos' => $grupos,
             'totalFila' => count($pedidos),
+            'kdsAlertaAmarelo' => max(1, (int) ($emp['kds_alerta_amarelo_min'] ?? 15)),
+            'kdsAlertaVermelho' => max(2, (int) ($emp['kds_alerta_vermelho_min'] ?? 30)),
+            'kdsAutoRefreshSeg' => max(5, (int) ($emp['kds_auto_refresh_seg'] ?? 15)),
         ]);
     }
 

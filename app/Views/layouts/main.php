@@ -202,6 +202,7 @@ use App\Models\PerfilModel;
                             if (Auth::can('delivery'))        $vendasItems[] = ['href' => '/delivery', 'label' => 'Delivery', 'icon' => 'truck', 'active' => $path === '/delivery'];
                             if (Auth::can('minhas_entregas')) $vendasItems[] = ['href' => '/minhas-entregas', 'label' => 'Minhas Entregas', 'icon' => 'pin', 'active' => $path === '/minhas-entregas'];
                             if (Auth::can('kds'))             $vendasItems[] = ['href' => '/kds', 'label' => 'KDS (Cozinha)', 'icon' => 'utensils', 'active' => $path === '/kds'];
+                            if (Auth::can('meu_plano'))       $vendasItems[] = ['href' => '/cupons', 'label' => 'Cupons', 'icon' => 'tag', 'active' => $path === '/cupons'];
                             $vendasItems[] = ['href' => '/loja', 'label' => 'Cardápio Online', 'icon' => 'store', 'active' => false, 'blank' => true];
                             if (!empty($vendasItems)) {
                                 $navGroups['vendas'] = ['label' => 'Vendas & Delivery', 'icon' => 'cash-register', 'items' => $vendasItems];

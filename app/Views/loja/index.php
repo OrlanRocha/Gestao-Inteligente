@@ -26,7 +26,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 <html lang="pt-BR">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?> — Cardápio Online</title>
     <link rel="shortcut icon" href="/assets/images/logo-icone.png" type="image/x-icon">
     <link rel="stylesheet" href="/assets/css/estilo.css">
@@ -39,168 +39,418 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             display: flex;
             flex-direction: column;
             background: var(--gein-bg);
+            padding-bottom: 84px;
         }
+        @media (min-width: 961px) { .loja-page { padding-bottom: 0; } }
+
         .loja-page .gein-btn:not(.secondary):not(.danger) {
             background: var(--loja-primary);
             border-color: var(--loja-primary);
+            color: #fff;
         }
         .loja-page .gein-btn:not(.secondary):not(.danger):hover {
             background: var(--loja-secondary);
             border-color: var(--loja-secondary);
         }
-        .loja-hero {
+
+        .loja-wrap { max-width: 1200px; width: 100%; margin: 0 auto; }
+
+        /* 1. Banner Capa estilo iFood */
+        .if-banner {
+            height: 168px;
+            position: relative;
             background: <?= $lojaHeroBg !== ''
-                ? "linear-gradient(rgba(15, 23, 42, 0.52), rgba(15, 23, 42, 0.65)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
+                ? "linear-gradient(rgba(15, 23, 42, 0.25), rgba(15, 23, 42, 0.55)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
                 : 'linear-gradient(135deg, var(--loja-secondary) 0%, var(--loja-primary) 100%)'; ?>;
-            color: #fff;
-            padding: 1.75rem 1.25rem;
         }
-        html[data-theme="dark"] .loja-hero {
+        html[data-theme="dark"] .if-banner {
             background: <?= $lojaHeroBg !== ''
-                ? "linear-gradient(rgba(10, 16, 22, 0.64), rgba(10, 16, 22, 0.78)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
-                : 'linear-gradient(135deg, color-mix(in srgb, var(--loja-secondary) 48%, #0b1318) 0%, color-mix(in srgb, var(--loja-primary) 55%, #0b1318) 100%)'; ?>;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+                ? "linear-gradient(rgba(10, 16, 22, 0.42), rgba(10, 16, 22, 0.72)), url('" . htmlspecialchars($lojaHeroBg, ENT_QUOTES, 'UTF-8') . "') center/cover no-repeat"
+                : 'linear-gradient(135deg, color-mix(in srgb, var(--loja-secondary) 55%, #0b1318) 0%, color-mix(in srgb, var(--loja-primary) 65%, #0b1318) 100%)'; ?>;
         }
-        .loja-wrap { max-width: 1240px; width: 100%; margin: 0 auto; }
-        .loja-hero-inner { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; }
-        .loja-brand { display: flex; align-items: center; gap: 1rem; }
-        .loja-logo-img, .loja-logo-initials {
-            width: 72px;
-            height: 72px;
+        .if-banner-actions {
+            position: absolute;
+            top: 0.85rem;
+            right: 1rem;
+            display: flex;
+            gap: 0.45rem;
+        }
+        .if-top-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.35rem;
+            height: 36px;
+            padding: 0 0.8rem;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.28);
+            background: rgba(15, 23, 42, 0.45);
+            backdrop-filter: blur(6px);
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .if-top-pill:hover { background: rgba(15, 23, 42, 0.68); color: #fff; }
+
+        /* Cartão de informações da Loja sobrepondo o banner (iFood style) */
+        .if-store-card {
+            margin: -46px 1rem 0;
+            background: var(--gein-surface);
+            border: 1px solid var(--gein-border);
+            border-radius: 18px;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+            position: relative;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .if-store-left { display: flex; align-items: center; gap: 0.95rem; min-width: 0; }
+        .if-logo, .if-logo-initials {
+            width: 68px;
+            height: 68px;
             border-radius: 50%;
-            border: 3px solid rgba(255,255,255,0.65);
-            box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+            border: 3px solid var(--gein-surface);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
             flex-shrink: 0;
         }
-        .loja-logo-img { object-fit: cover; background: #fff; }
-        .loja-logo-initials {
+        .if-logo { object-fit: cover; background: #fff; }
+        .if-logo-initials {
             display: flex;
             align-items: center;
             justify-content: center;
-            background: linear-gradient(135deg, #0f3d35, #1e6d5f);
+            background: linear-gradient(135deg, var(--loja-secondary), var(--loja-primary));
             color: #fff;
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 800;
-            letter-spacing: 0.04em;
         }
-        .loja-meta { display: flex; flex-wrap: wrap; gap: 0.85rem; margin-top: 0.4rem; font-size: 0.86rem; opacity: 0.95; }
-        .loja-meta span { display: inline-flex; align-items: center; gap: 0.35rem; }
-
-        .loja-grid {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 380px;
-            gap: 1.5rem;
-            padding: 1.5rem 1.25rem 3rem;
-            align-items: start;
+        .if-store-name { margin: 0; font-size: 1.3rem; font-weight: 800; color: var(--gein-text-dark); line-height: 1.2; }
+        .if-store-sub {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.45rem 0.75rem;
+            margin-top: 0.3rem;
+            font-size: 0.8rem;
+            color: var(--gein-muted);
         }
-        @media (max-width: 960px) { .loja-grid { grid-template-columns: 1fr; } }
-
-        .loja-search {
-            width: 100%;
-            max-width: 300px;
-            padding: 0.58rem 0.95rem;
-            border: 1px solid var(--gein-border);
+        .if-open-dot {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            font-weight: 700;
+            color: #16a34a;
+        }
+        .if-open-dot::before {
+            content: "";
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        .if-delivery-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.8rem;
             border-radius: 10px;
+            background: color-mix(in srgb, var(--loja-primary) 12%, transparent);
+            color: var(--loja-primary);
+            font-size: 0.8rem;
+            font-weight: 700;
+        }
+
+        /* 2. Barra Sticky de Busca + Categorias horizontais (swipe mobile) */
+        .if-sticky-bar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: var(--gein-bg);
+            padding: 0.85rem 1rem 0.65rem;
+            border-bottom: 1px solid var(--gein-border);
+            margin-top: 0.75rem;
+        }
+        .if-sticky-inner {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .if-search-box {
+            position: relative;
+            flex: 1;
+            min-width: 210px;
+            max-width: 340px;
+        }
+        .if-search-box svg {
+            position: absolute;
+            left: 0.85rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 16px;
+            height: 16px;
+            color: var(--gein-muted);
+            pointer-events: none;
+        }
+        .if-search-input {
+            width: 100%;
+            padding: 0.56rem 0.9rem 0.56rem 2.35rem;
+            border-radius: 999px;
+            border: 1px solid var(--gein-border);
             background: var(--gein-surface);
             color: var(--gein-text-dark);
-            font-size: 0.9rem;
+            font-size: 0.88rem;
         }
-        .loja-cats { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0 1.25rem; }
+        .if-search-input:focus { outline: none; border-color: var(--loja-primary); }
+
+        .if-cats {
+            display: flex;
+            gap: 0.45rem;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+            padding: 2px 0;
+            flex: 1;
+        }
+        .if-cats::-webkit-scrollbar { display: none; }
         .loja-cat-btn {
             border: 1px solid var(--gein-border);
             background: var(--gein-surface);
             color: var(--gein-text);
             padding: 0.45rem 0.95rem;
             border-radius: 999px;
-            font-size: 0.84rem;
-            font-weight: 600;
+            font-size: 0.82rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.18s;
+            flex-shrink: 0;
+            transition: all 0.16s;
         }
-        .loja-cat-btn.active, .loja-cat-btn:hover { background: var(--loja-primary); color: #fff; border-color: var(--loja-primary); }
+        .loja-cat-btn.active, .loja-cat-btn:hover {
+            background: var(--loja-primary);
+            color: #fff;
+            border-color: var(--loja-primary);
+        }
 
-        .loja-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1rem; }
-        .loja-product-card {
+        /* 3. Layout Principal + Cards Horizontais estilo iFood */
+        .loja-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 360px;
+            gap: 1.5rem;
+            padding: 1.15rem 1rem 2.5rem;
+            align-items: start;
+        }
+        @media (max-width: 960px) {
+            .loja-grid { grid-template-columns: 1fr; padding: 0.9rem 0.85rem 2rem; }
+            .if-banner { height: 132px; }
+            .if-store-card { margin: -38px 0.85rem 0; padding: 0.85rem 1rem; }
+            .if-logo, .if-logo-initials { width: 56px; height: 56px; font-size: 1.15rem; }
+            .if-store-name { font-size: 1.12rem; }
+            .if-search-box { max-width: 100%; width: 100%; flex-basis: 100%; }
+        }
+
+        .loja-products {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.9rem;
+        }
+        @media (max-width: 680px) {
+            .loja-products { grid-template-columns: 1fr; gap: 0.75rem; }
+        }
+
+        /* Card Horizontal iFood: Info à esquerda + Foto quadrada à direita */
+        .if-prod-card {
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
             border-radius: 14px;
-            overflow: hidden;
+            padding: 0.85rem;
+            display: flex;
+            align-items: stretch;
+            justify-content: space-between;
+            gap: 0.85rem;
+            cursor: pointer;
+            transition: transform 0.14s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+        .if-prod-card:hover {
+            border-color: var(--loja-primary);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+            transform: translateY(-1px);
+        }
+        .if-prod-info {
+            flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-            transition: transform 0.15s, border-color 0.2s;
+            gap: 0.35rem;
         }
-        .loja-product-card:hover { transform: translateY(-2px); border-color: var(--loja-primary); }
-        .loja-prod-thumb {
-            width: 100%;
-            height: 148px;
+        .if-prod-title {
+            margin: 0;
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--gein-text-dark);
+            line-height: 1.25;
+        }
+        .if-prod-desc {
+            margin: 0;
+            font-size: 0.8rem;
+            color: var(--gein-muted);
+            line-height: 1.35;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .if-prod-foot {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.3rem;
+        }
+        .loja-prod-price { font-size: 1.02rem; font-weight: 800; color: var(--loja-primary); }
+
+        .if-prod-media {
+            position: relative;
+            width: 104px;
+            height: 104px;
+            border-radius: 12px;
+            overflow: hidden;
+            flex-shrink: 0;
             background: linear-gradient(135deg, color-mix(in srgb, var(--loja-primary) 16%, var(--gein-bg)), color-mix(in srgb, var(--loja-secondary) 24%, var(--gein-bg)));
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden;
-            position: relative;
         }
-        .loja-prod-thumb img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            display: block;
+        @media (max-width: 480px) {
+            .if-prod-media { width: 92px; height: 92px; }
         }
-        .loja-prod-placeholder {
+        .if-prod-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .if-prod-placeholder {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 0.3rem;
             color: var(--loja-primary);
             opacity: 0.85;
         }
-        .loja-prod-placeholder svg { width: 38px; height: 38px; }
-        .loja-prod-body {
-            padding: 0.9rem 1rem 1rem;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 0.65rem;
-            flex: 1;
+        .if-prod-placeholder svg { width: 32px; height: 32px; }
+        .if-add-fab {
+            position: absolute;
+            right: 6px;
+            bottom: 6px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: none;
+            background: var(--loja-primary);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+            cursor: pointer;
         }
-        .loja-prod-price { font-size: 1.18rem; font-weight: 800; color: var(--loja-primary); }
+        .if-add-fab:hover { background: var(--loja-secondary); transform: scale(1.06); }
+        .if-add-fab svg { width: 16px; height: 16px; }
 
-        /* Carrinho Moderno */
+        /* 4. Carrinho Desktop + Bottom Bar Mobile estilo iFood */
         .loja-cart {
             position: sticky;
-            top: 1.25rem;
+            top: 84px;
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
             border-radius: 16px;
-            padding: 1.25rem;
+            padding: 1.15rem;
             box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 0.9rem;
         }
+        @media (max-width: 960px) {
+            .loja-cart {
+                position: fixed;
+                inset: auto 0 0 0;
+                top: auto;
+                z-index: 150;
+                border-radius: 20px 20px 0 0;
+                max-height: 82dvh;
+                transform: translateY(110%);
+                transition: transform 0.24s ease;
+                box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.3);
+            }
+            .loja-cart.mobile-open { transform: translateY(0); }
+        }
+        .if-cart-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            z-index: 140;
+        }
+        .if-cart-backdrop.open { display: block; }
+        .if-cart-close-mob { display: none; }
+        @media (max-width: 960px) { .if-cart-close-mob { display: inline-flex; } }
+
+        /* Barra Inferior Fixa Mobile (iFood Sacola Bar) */
+        .if-bottom-bar {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 120;
+            padding: 0.65rem 0.9rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+            background: var(--gein-surface);
+            border-top: 1px solid var(--gein-border);
+            box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.12);
+        }
+        @media (max-width: 960px) {
+            .if-bottom-bar.has-items { display: block; }
+        }
+        .if-bottom-btn {
+            width: 100%;
+            border: none;
+            border-radius: 12px;
+            background: var(--loja-primary);
+            color: #fff;
+            padding: 0.8rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 18px color-mix(in srgb, var(--loja-primary) 35%, transparent);
+        }
+        .if-bottom-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 0.2rem 0.55rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+        }
+
         .loja-cart-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding-bottom: 0.75rem;
+            padding-bottom: 0.65rem;
             border-bottom: 1px solid var(--gein-border);
         }
-        .loja-cart-items {
-            display: flex;
-            flex-direction: column;
-            gap: 0.65rem;
-            max-height: 320px;
-            overflow-y: auto;
-        }
+        .loja-cart-items { display: flex; flex-direction: column; gap: 0.55rem; max-height: 300px; overflow-y: auto; }
         .loja-cart-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 0.65rem;
-            padding: 0.65rem 0.75rem;
+            padding: 0.6rem 0.75rem;
             border-radius: 10px;
             background: rgba(148, 163, 184, 0.08);
             border: 1px solid var(--gein-border);
@@ -219,26 +469,12 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             align-items: center;
             justify-content: center;
         }
-        .loja-qty-btn:hover { border-color: #3DBFA7; color: #3DBFA7; }
-        .loja-totals {
-            border-top: 1px dashed var(--gein-border);
-            padding-top: 0.85rem;
-            display: flex;
-            flex-direction: column;
-            gap: 0.4rem;
-            font-size: 0.92rem;
-        }
+        .loja-qty-btn:hover { border-color: var(--loja-primary); color: var(--loja-primary); }
+        .loja-totals { border-top: 1px dashed var(--gein-border); padding-top: 0.75rem; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.9rem; }
         .loja-tot-row { display: flex; justify-content: space-between; align-items: center; }
-        .loja-tot-row.grand {
-            font-size: 1.18rem;
-            font-weight: 800;
-            color: var(--loja-primary);
-            padding-top: 0.45rem;
-            border-top: 1px solid var(--gein-border);
-            margin-top: 0.25rem;
-        }
+        .loja-tot-row.grand { font-size: 1.15rem; font-weight: 800; color: var(--loja-primary); padding-top: 0.4rem; border-top: 1px solid var(--gein-border); margin-top: 0.2rem; }
 
-        /* Wizard de Checkout Guiado (Modal) */
+        /* Modais (Personalização + Checkout Guiado) — Bottom Sheet no mobile! */
         .wiz-backdrop {
             position: fixed;
             inset: 0;
@@ -251,10 +487,14 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             padding: 1rem;
         }
         .wiz-backdrop.open { display: flex; }
+        @media (max-width: 640px) {
+            .wiz-backdrop { align-items: flex-end; padding: 0; }
+            .wiz-dialog { border-radius: 20px 20px 0 0 !important; max-height: 92dvh !important; }
+        }
         .wiz-dialog {
             width: 100%;
-            max-width: 540px;
-            max-height: 92dvh;
+            max-width: 520px;
+            max-height: 90dvh;
             background: var(--gein-surface);
             border: 1px solid var(--gein-border);
             border-radius: 18px;
@@ -263,44 +503,18 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             flex-direction: column;
             overflow: hidden;
         }
-        .wiz-head {
-            padding: 1rem 1.25rem;
-            border-bottom: 1px solid var(--gein-border);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .wiz-steps {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 0.35rem;
-            padding: 0.75rem 1.25rem;
-            background: rgba(148, 163, 184, 0.08);
-            border-bottom: 1px solid var(--gein-border);
-        }
-        .wiz-step-pill {
-            text-align: center;
-            font-size: 0.72rem;
-            font-weight: 700;
-            padding: 0.35rem 0.25rem;
-            border-radius: 8px;
-            color: var(--gein-muted);
-            background: transparent;
-        }
+        .wiz-head { padding: 0.95rem 1.2rem; border-bottom: 1px solid var(--gein-border); display: flex; align-items: center; justify-content: space-between; }
+        .wiz-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; padding: 0.65rem 1.1rem; background: rgba(148, 163, 184, 0.08); border-bottom: 1px solid var(--gein-border); }
+        .wiz-step-pill { text-align: center; font-size: 0.72rem; font-weight: 700; padding: 0.32rem 0.2rem; border-radius: 8px; color: var(--gein-muted); }
         .wiz-step-pill.active { background: var(--loja-primary); color: #fff; }
         .wiz-step-pill.done { background: color-mix(in srgb, var(--loja-primary) 18%, transparent); color: var(--loja-primary); }
-        .wiz-body {
-            padding: 1.25rem;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 0.9rem;
-        }
-        .wiz-pane { display: none; flex-direction: column; gap: 0.85rem; }
+        .wiz-body { padding: 1.15rem; overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; }
+        .wiz-pane { display: none; flex-direction: column; gap: 0.8rem; }
         .wiz-pane.active { display: flex; }
         .wiz-field label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 0.3rem; color: var(--gein-text-dark); }
         .wiz-field input, .wiz-field select, .wiz-field textarea {
             width: 100%;
+            box-sizing: border-box;
             padding: 0.65rem 0.85rem;
             border: 1px solid var(--gein-border);
             border-radius: 10px;
@@ -309,16 +523,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             font-size: 0.92rem;
         }
         .wiz-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
-        .wiz-radio-card {
-            border: 1.5px solid var(--gein-border);
-            border-radius: 12px;
-            padding: 0.85rem;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            gap: 0.25rem;
-            transition: all 0.16s;
-        }
+        .wiz-radio-card { border: 1.5px solid var(--gein-border); border-radius: 12px; padding: 0.8rem; cursor: pointer; display: flex; flex-direction: column; gap: 0.2rem; transition: all 0.16s; }
         .wiz-radio-card.selected { border-color: var(--loja-primary); background: color-mix(in srgb, var(--loja-primary) 12%, transparent); }
         .wiz-msg { padding: 0.7rem 0.9rem; border-radius: 10px; font-size: 0.84rem; display: none; }
         .wiz-msg.show { display: block; }
@@ -328,9 +533,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             background: rgba(16, 185, 129, 0.14);
             border: 1px solid #10b981;
             color: var(--gein-text-dark);
-            border-radius: 12px;
-            padding: 1rem 1.25rem;
-            margin: 1rem 1.25rem 0;
+            border-radius: 14px;
+            padding: 0.95rem 1.15rem;
+            margin: 0.85rem 1rem 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -340,57 +545,63 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     </style>
 </head>
 <body class="loja-page">
-    <header class="loja-hero">
-        <div class="loja-wrap loja-hero-inner">
-            <div class="loja-brand">
+    <!-- Banner Capa estilo iFood -->
+    <div class="if-banner">
+        <div class="if-banner-actions">
+            <button type="button" class="if-top-pill theme-toggle-btn" title="Alternar tema Claro / Escuro">
+                <?= Icon::svg('moon', 'gein-ico ico-moon'); ?>
+                <?= Icon::svg('sun', 'gein-ico ico-sun'); ?>
+            </button>
+            <a href="/" class="if-top-pill">Início</a>
+            <a href="/login" class="if-top-pill">Lojista</a>
+        </div>
+    </div>
+
+    <!-- Cartão da Loja sobreposto -->
+    <div class="loja-wrap">
+        <header class="if-store-card">
+            <div class="if-store-left">
                 <?php if ($temLogoCustom): ?>
-                    <img src="<?= htmlspecialchars($logoLoja, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?>" class="loja-logo-img">
+                    <img src="<?= htmlspecialchars($logoLoja, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?>" class="if-logo">
                 <?php else: ?>
-                    <div class="loja-logo-initials"><?= htmlspecialchars($siglaLoja, ENT_QUOTES, 'UTF-8'); ?></div>
+                    <div class="if-logo-initials"><?= htmlspecialchars($siglaLoja, ENT_QUOTES, 'UTF-8'); ?></div>
                 <?php endif; ?>
-                <div>
-                    <span class="gein-badge" style="background:rgba(255,255,255,0.2); color:#fff; margin-bottom:0.3rem;">
-                        Aberto agora • Delivery (até <?= number_format($distMaxKm, 1, ',', '.'); ?> km)<?= $aceitaRetirada ? ' &amp; Retirada' : ''; ?>
-                    </span>
-                    <h1 style="margin:0; font-size:1.7rem; color:#fff;"><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?></h1>
-                    <div class="loja-meta">
-                        <span><?= Icon::svg('pin'); ?> <?= htmlspecialchars($enderecoLoja, ENT_QUOTES, 'UTF-8'); ?></span>
-                        <span><?= Icon::svg('mobile'); ?> <?= htmlspecialchars($telefoneLoja, ENT_QUOTES, 'UTF-8'); ?></span>
-                        <span><?= Icon::svg('clock'); ?> <?= htmlspecialchars($horarioLoja, ENT_QUOTES, 'UTF-8'); ?></span>
+                <div style="min-width:0;">
+                    <h1 class="if-store-name"><?= htmlspecialchars($nomeLoja, ENT_QUOTES, 'UTF-8'); ?></h1>
+                    <div class="if-store-sub">
+                        <span class="if-open-dot">Aberto agora</span>
+                        <span>• <?= htmlspecialchars($horarioLoja, ENT_QUOTES, 'UTF-8'); ?></span>
+                        <span>• <?= htmlspecialchars($enderecoLoja, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 </div>
             </div>
-            <div class="gein-inline">
-                <button type="button" class="gein-btn sm secondary theme-toggle-btn" title="Alternar tema Claro / Escuro">
-                    <?= Icon::svg('moon', 'gein-ico ico-moon'); ?>
-                    <?= Icon::svg('sun', 'gein-ico ico-sun'); ?>
-                </button>
-                <a href="/" class="gein-btn sm secondary">Início</a>
-                <a href="/login" class="gein-btn sm secondary">Área do Lojista</a>
+            <div class="if-delivery-pill">
+                <?= Icon::svg('truck'); ?>
+                <span>30–45 min • até <?= number_format($distMaxKm, 1, ',', '.'); ?> km<?= $gratisAcima > 0 ? ' • Grátis acima R$ ' . number_format($gratisAcima, 0, ',', '.') : ''; ?></span>
             </div>
-        </div>
-    </header>
+        </header>
+    </div>
 
     <?php if ($pedidoConfirmado !== ''): ?>
         <div class="loja-wrap">
             <div class="loja-banner-ok">
                 <div>
-                    <strong>Pedido <?= htmlspecialchars($pedidoConfirmado, ENT_QUOTES, 'UTF-8'); ?> recebido com sucesso!</strong><br>
-                    <small>Seu pedido já foi enviado para a cozinha (KDS) e para o Delivery. Você receberá as atualizações no WhatsApp!</small>
+                    <strong>Pedido <?= htmlspecialchars($pedidoConfirmado, ENT_QUOTES, 'UTF-8'); ?> recebido!</strong><br>
+                    <small>Já está em preparo na cozinha (KDS). Você receberá as atualizações no WhatsApp.</small>
                 </div>
                 <a href="/loja" class="gein-btn sm">Fazer novo pedido</a>
             </div>
         </div>
     <?php endif; ?>
 
-    <main class="loja-wrap loja-grid">
-        <section>
-            <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
-                <h2 style="margin:0;">Cardápio / Catálogo Disponível</h2>
-                <input type="search" id="loja-search" class="loja-search" placeholder="Buscar produto...">
+    <!-- Barra Sticky de Busca + Categorias horizontais (swipe) -->
+    <div class="if-sticky-bar">
+        <div class="loja-wrap if-sticky-inner">
+            <div class="if-search-box">
+                <?= Icon::svg('search'); ?>
+                <input type="search" id="loja-search" class="if-search-input" placeholder="Buscar no cardápio...">
             </div>
-
-            <div class="loja-cats">
+            <div class="if-cats">
                 <button type="button" class="loja-cat-btn active" data-cat="todos">Todos (<?= count($produtos ?? []); ?>)</button>
                 <?php foreach (($categorias ?? []) as $cat): ?>
                     <button type="button" class="loja-cat-btn" data-cat="<?= htmlspecialchars(mb_strtolower($cat), ENT_QUOTES, 'UTF-8'); ?>">
@@ -398,7 +609,12 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     </button>
                 <?php endforeach; ?>
             </div>
+        </div>
+    </div>
 
+    <main class="loja-wrap loja-grid">
+        <!-- Lista de Produtos estilo iFood -->
+        <section>
             <?php if (empty($produtos)): ?>
                 <div class="gein-card"><p class="gein-muted">Nenhum produto disponível no momento.</p></div>
             <?php else: ?>
@@ -414,50 +630,42 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                             $placeholderIcon = str_contains($catNorm, 'lanche') || str_contains($catNorm, 'combo') || str_contains($catNorm, 'pizza') ? 'utensils' : 'boxes';
                         ?>
                         <article
-                            class="loja-product-card"
+                            class="if-prod-card btn-add-cart"
+                            role="button"
+                            tabindex="0"
                             data-cat="<?= htmlspecialchars($catNorm, ENT_QUOTES, 'UTF-8'); ?>"
-                            data-name="<?= htmlspecialchars(mb_strtolower($nomePrd . ' ' . (string) $p['sku']), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-name="<?= htmlspecialchars(mb_strtolower($nomePrd . ' ' . $descPrd . ' ' . (string) $p['sku']), ENT_QUOTES, 'UTF-8'); ?>"
+                            data-id="<?= (int) $p['id']; ?>"
+                            data-cardapio-id="<?= empty($p['origem_estoque']) ? (int) $p['id'] : 0; ?>"
+                            data-estoque-id="<?= (int) ($p['estoque_id'] ?? $p['id']); ?>"
+                            data-nome="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>"
+                            data-preco="<?= number_format((float) $p['preco_venda'], 2, '.', ''); ?>"
+                            data-personalizar="<?= $temPersonalizacao ? '1' : '0'; ?>"
+                            data-componentes="<?= htmlspecialchars(json_encode($comps, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
                         >
-                            <div class="loja-prod-thumb">
+                            <div class="if-prod-info">
+                                <div>
+                                    <h3 class="if-prod-title"><?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?></h3>
+                                    <?php if ($descPrd !== ''): ?>
+                                        <p class="if-prod-desc"><?= htmlspecialchars($descPrd, ENT_QUOTES, 'UTF-8'); ?></p>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="if-prod-foot">
+                                    <span class="loja-prod-price">R$ <?= number_format((float) $p['preco_venda'], 2, ',', '.'); ?></span>
+                                    <?php if ($temPersonalizacao): ?>
+                                        <span class="gein-badge success" style="font-size:0.66rem;">Personalizável</span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <div class="if-prod-media">
                                 <?php if ($imgPrd !== ''): ?>
                                     <img src="<?= htmlspecialchars($imgPrd, ENT_QUOTES, 'UTF-8'); ?>" alt="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>" loading="lazy">
                                 <?php else: ?>
-                                    <div class="loja-prod-placeholder">
+                                    <div class="if-prod-placeholder">
                                         <?= Icon::svg($placeholderIcon); ?>
-                                        <span style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em;"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Cardápio'), ENT_QUOTES, 'UTF-8'); ?></span>
                                     </div>
                                 <?php endif; ?>
-                            </div>
-                            <div class="loja-prod-body">
-                                <div>
-                                    <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.35rem;">
-                                        <span class="gein-badge info"><?= htmlspecialchars((string) ($p['categoria'] ?? 'Geral'), ENT_QUOTES, 'UTF-8'); ?></span>
-                                        <?php if ($temPersonalizacao): ?>
-                                            <span class="gein-badge success" style="font-size:0.68rem;">Personalizável</span>
-                                        <?php endif; ?>
-                                    </div>
-                                    <h4 style="margin:0.2rem 0 0.25rem;"><?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?></h4>
-                                    <?php if ($descPrd !== ''): ?>
-                                        <small class="gein-muted" style="display:block; line-height:1.35;"><?= htmlspecialchars($descPrd, ENT_QUOTES, 'UTF-8'); ?></small>
-                                    <?php endif; ?>
-                                </div>
-                                <div class="gein-inline" style="justify-content:space-between; margin-top:0.35rem;">
-                                    <span class="loja-prod-price">R$ <?= number_format((float) $p['preco_venda'], 2, ',', '.'); ?></span>
-                                    <button
-                                        type="button"
-                                        class="gein-btn sm btn-add-cart"
-                                        title="Adicionar ao carrinho"
-                                        data-id="<?= (int) $p['id']; ?>"
-                                        data-cardapio-id="<?= empty($p['origem_estoque']) ? (int) $p['id'] : 0; ?>"
-                                        data-estoque-id="<?= (int) ($p['estoque_id'] ?? $p['id']); ?>"
-                                        data-nome="<?= htmlspecialchars($nomePrd, ENT_QUOTES, 'UTF-8'); ?>"
-                                        data-preco="<?= number_format((float) $p['preco_venda'], 2, '.', ''); ?>"
-                                        data-personalizar="<?= $temPersonalizacao ? '1' : '0'; ?>"
-                                        data-componentes="<?= htmlspecialchars(json_encode($comps, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
-                                    >
-                                        <?= Icon::svg('cart'); ?> <?= Icon::svg('plus'); ?>
-                                    </button>
-                                </div>
+                                <span class="if-add-fab" aria-label="Adicionar"><?= Icon::svg('plus'); ?></span>
                             </div>
                         </article>
                     <?php endforeach; ?>
@@ -465,26 +673,24 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             <?php endif; ?>
         </section>
 
-        <!-- Carrinho Moderno (ícone de carrinho no lugar do texto) -->
-        <aside class="loja-cart">
+        <!-- Backdrop mobile da Sacola -->
+        <div class="if-cart-backdrop" id="if-cart-backdrop"></div>
+
+        <!-- Carrinho Desktop / Bottom-Sheet Mobile (com ícone de carrinho) -->
+        <aside class="loja-cart" id="loja-cart-drawer">
             <div class="loja-cart-head">
                 <div class="gein-inline" style="gap:0.5rem;" title="Carrinho de Compras" aria-label="Carrinho de Compras">
-                    <span style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:rgba(61,191,167,0.16); color:#3DBFA7;">
+                    <span style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:color-mix(in srgb, var(--loja-primary) 16%, transparent); color:var(--loja-primary);">
                         <?= Icon::svg('cart'); ?>
                     </span>
+                    <span class="gein-badge info" id="loja-cart-count">0 itens</span>
                 </div>
-                <span class="gein-badge info" id="loja-cart-count">0 itens</span>
+                <button type="button" class="gein-btn sm secondary if-cart-close-mob" id="if-cart-close-mob">Fechar</button>
             </div>
 
             <div class="loja-cart-items" id="loja-cart-list">
-                <p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Seu carrinho está vazio. Clique em <strong>+ Adicionar</strong> nos produtos ao lado.</p>
+                <p class="gein-muted" style="font-size:0.86rem; margin:0.5rem 0;">Toque em qualquer produto do cardápio para adicionar.</p>
             </div>
-
-            <?php if ($gratisAcima > 0): ?>
-                <div class="gein-hint" style="font-size:0.78rem; padding:0.5rem 0.7rem;">
-                    Frete grátis para pedidos acima de <strong>R$ <?= number_format($gratisAcima, 2, ',', '.'); ?></strong>!
-                </div>
-            <?php endif; ?>
 
             <div class="loja-totals">
                 <div class="loja-tot-row">
@@ -492,7 +698,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     <strong id="loja-subtotal">R$ 0,00</strong>
                 </div>
                 <div class="loja-tot-row">
-                    <span>Frete (a calcular no endereço)</span>
+                    <span>Frete (calculado no endereço)</span>
                     <strong id="loja-taxa">R$ <?= number_format($taxaBase, 2, ',', '.'); ?></strong>
                 </div>
                 <div class="loja-tot-row grand">
@@ -501,13 +707,25 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 </div>
             </div>
 
-            <button type="button" id="btn-abrir-checkout" class="gein-btn" style="width:100%; justify-content:center; padding:0.8rem;" disabled>
+            <button type="button" id="btn-abrir-checkout" class="gein-btn" style="width:100%; justify-content:center; padding:0.82rem;" disabled>
                 <?= Icon::svg('truck'); ?> Continuar para Finalizar Pedido →
             </button>
         </aside>
     </main>
 
-    <!-- Modal de Personalização de Componentes do Lanche -->
+    <!-- Barra Inferior Fixa Mobile (iFood Sacola Bar) -->
+    <div class="if-bottom-bar" id="if-bottom-bar">
+        <button type="button" class="if-bottom-btn" id="if-open-cart-mob">
+            <span class="if-bottom-badge">
+                <?= Icon::svg('cart'); ?>
+                <span id="if-mob-count">0</span>
+            </span>
+            <span>Ver pedido</span>
+            <span id="if-mob-total">R$ 0,00</span>
+        </button>
+    </div>
+
+    <!-- Modal de Personalização de Componentes -->
     <div class="wiz-backdrop" id="cust-backdrop" aria-hidden="true">
         <div class="wiz-dialog" role="dialog" aria-modal="true" style="max-width:480px;">
             <div class="wiz-head">
@@ -518,10 +736,10 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 <button type="button" class="gein-btn sm secondary" id="cust-close">Fechar</button>
             </div>
             <div class="wiz-body" id="cust-body"></div>
-            <div style="padding:0.9rem 1.25rem; border-top:1px solid var(--gein-border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
+            <div style="padding:0.9rem 1.2rem; border-top:1px solid var(--gein-border); display:flex; align-items:center; justify-content:space-between; gap:0.75rem;">
                 <div>
                     <small class="gein-muted" style="display:block;">Preço unitário</small>
-                    <strong id="cust-price-view" style="font-size:1.15rem; color:#3DBFA7;">R$ 0,00</strong>
+                    <strong id="cust-price-view" style="font-size:1.15rem; color:var(--loja-primary);">R$ 0,00</strong>
                 </div>
                 <button type="button" class="gein-btn" id="cust-confirm-btn">
                     <?= Icon::svg('cart'); ?> Adicionar
@@ -534,7 +752,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
     <div class="wiz-backdrop" id="wiz-backdrop" aria-hidden="true">
         <div class="wiz-dialog" role="dialog" aria-modal="true" aria-labelledby="wiz-title">
             <div class="wiz-head">
-                <strong id="wiz-title" style="font-size:1.05rem;">Finalizar Pedido (Modo Guiado)</strong>
+                <strong id="wiz-title" style="font-size:1.02rem;">Finalizar Pedido</strong>
                 <button type="button" class="gein-btn sm secondary" id="wiz-close">Fechar</button>
             </div>
 
@@ -553,67 +771,56 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
                 <div class="wiz-msg" id="wiz-msg"></div>
 
-                <!-- ETAPA 1: Telefone / WhatsApp -->
                 <div class="wiz-pane active" data-step-pane="1">
                     <div>
                         <h3 style="margin:0 0 0.25rem;">Qual é o seu WhatsApp?</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.86rem;">
-                            Vamos verificar se você já comprou aqui para puxar seu nome e endereço automaticamente!
-                        </p>
+                        <p class="gein-muted" style="margin:0; font-size:0.84rem;">Se você já comprou aqui, puxamos seus dados e endereço automaticamente!</p>
                     </div>
                     <div class="wiz-field">
                         <label for="wiz-tel">Número do WhatsApp (com DDD) *</label>
                         <input id="wiz-tel" type="tel" name="cliente_telefone" required placeholder="(11) 99999-9999" autocomplete="tel">
                     </div>
-                    <button type="button" class="gein-btn" id="wiz-btn-step1" style="width:100%; justify-content:center;">
-                        Continuar →
-                    </button>
+                    <button type="button" class="gein-btn" id="wiz-btn-step1" style="width:100%; justify-content:center;">Continuar →</button>
                 </div>
 
-                <!-- ETAPA 2: Código de Verificação WhatsApp -->
                 <div class="wiz-pane" data-step-pane="2">
                     <div>
-                        <h3 style="margin:0 0 0.25rem;">Digite o código enviado no WhatsApp</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.86rem;" id="wiz-otp-desc">
-                            Enviamos um código de 6 dígitos para o seu WhatsApp.
-                        </p>
+                        <h3 style="margin:0 0 0.25rem;">Código de Verificação</h3>
+                        <p class="gein-muted" style="margin:0; font-size:0.84rem;" id="wiz-otp-desc">Digite os 6 dígitos enviados no seu WhatsApp.</p>
                     </div>
                     <div class="wiz-field">
-                        <label for="wiz-otp">Código de 6 dígitos *</label>
+                        <label for="wiz-otp">Código (6 dígitos) *</label>
                         <input id="wiz-otp" type="text" maxlength="6" inputmode="numeric" placeholder="000000" style="font-size:1.35rem; letter-spacing:0.35em; text-align:center; font-weight:800;">
                     </div>
                     <div class="gein-inline" style="justify-content:space-between;">
-                        <button type="button" class="gein-btn secondary" data-go-step="1">← Alterar telefone</button>
-                        <button type="button" class="gein-btn" id="wiz-btn-step2">Verificar código →</button>
+                        <button type="button" class="gein-btn secondary" data-go-step="1">← Alterar</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step2">Verificar →</button>
                     </div>
                 </div>
 
-                <!-- ETAPA 3: Dados do Cliente + Endereço + Cálculo de Frete KM -->
                 <div class="wiz-pane" data-step-pane="3">
                     <div>
                         <h3 style="margin:0 0 0.25rem;">Seus Dados &amp; Entrega</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.84rem;" id="wiz-client-badge">Confirme seus dados e o endereço para calcularmos o frete.</p>
+                        <p class="gein-muted" style="margin:0; font-size:0.82rem;" id="wiz-client-badge">Confirme seus dados e o endereço.</p>
                     </div>
-
                     <div class="wiz-radio-grid">
                         <div class="wiz-radio-card selected" data-entrega-opt="delivery">
                             <strong>🛵 Delivery</strong>
-                            <small class="gein-muted">Raio até <?= number_format($distMaxKm, 1, ',', '.'); ?> km</small>
+                            <small class="gein-muted">Até <?= number_format($distMaxKm, 1, ',', '.'); ?> km</small>
                         </div>
                         <?php if ($aceitaRetirada): ?>
                             <div class="wiz-radio-card" data-entrega-opt="retirada">
-                                <strong>🏪 Retirada na Loja</strong>
+                                <strong>🏪 Retirada</strong>
                                 <small class="gein-muted">Sem taxa de frete</small>
                             </div>
                         <?php endif; ?>
                     </div>
-
                     <div class="wiz-field">
                         <label for="wiz-nome">Seu Nome Completo *</label>
                         <input id="wiz-nome" type="text" name="cliente_nome" required placeholder="Ex: Maria Souza">
                     </div>
                     <div class="wiz-field">
-                        <label for="wiz-email">E-mail (opcional — para receber resumo)</label>
+                        <label for="wiz-email">E-mail (opcional)</label>
                         <input id="wiz-email" type="email" name="cliente_email" placeholder="cliente@email.com">
                     </div>
                     <div id="wiz-delivery-fields" style="display:flex; flex-direction:column; gap:0.65rem;">
@@ -626,35 +833,31 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         </button>
                         <div id="wiz-frete-info" class="gein-hint" style="display:none; font-size:0.82rem;"></div>
                     </div>
-
-                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.2rem;">
                         <button type="button" class="gein-btn secondary" data-go-step="1">← Voltar</button>
-                        <button type="button" class="gein-btn" id="wiz-btn-step3">Ir para Pagamento →</button>
+                        <button type="button" class="gein-btn" id="wiz-btn-step3">Pagamento →</button>
                     </div>
                 </div>
 
-                <!-- ETAPA 4: Pagamento (Online ou no Recebimento) + Confirmação -->
                 <div class="wiz-pane" data-step-pane="4">
                     <div>
                         <h3 style="margin:0 0 0.25rem;">Forma de Pagamento</h3>
-                        <p class="gein-muted" style="margin:0; font-size:0.84rem;">Escolha como prefere pagar seu pedido.</p>
+                        <p class="gein-muted" style="margin:0; font-size:0.82rem;">Escolha como prefere pagar.</p>
                     </div>
-
                     <div class="wiz-radio-grid">
                         <?php if ($pagOnlineAtivo): ?>
                             <div class="wiz-radio-card selected" data-pag-mod="online">
-                                <strong>⚡ Pagamento Online</strong>
-                                <small class="gein-muted">PIX Online ou Cartão</small>
+                                <strong>⚡ Online</strong>
+                                <small class="gein-muted">PIX / Cartão</small>
                             </div>
                         <?php endif; ?>
                         <?php if ($pagEntregaAtivo): ?>
                             <div class="wiz-radio-card <?= !$pagOnlineAtivo ? 'selected' : ''; ?>" data-pag-mod="recebimento">
-                                <strong>🤝 No Recebimento</strong>
-                                <small class="gein-muted">Pague ao entregador/balcão</small>
+                                <strong>🤝 Na Entrega</strong>
+                                <small class="gein-muted">Pague ao receber</small>
                             </div>
                         <?php endif; ?>
                     </div>
-
                     <div class="wiz-field">
                         <label for="wiz-forma">Meio de Pagamento</label>
                         <select id="wiz-forma" name="forma_pagamento">
@@ -664,29 +867,23 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                             <option value="dinheiro">Dinheiro</option>
                         </select>
                     </div>
-
                     <?php if ($pagOnlineAtivo && $pixChave !== ''): ?>
                         <div id="wiz-pix-box" class="gein-hint" style="font-size:0.82rem;">
-                            <strong>Chave PIX Online da Loja:</strong> <code><?= htmlspecialchars($pixChave, ENT_QUOTES, 'UTF-8'); ?></code>
+                            <strong>Chave PIX Online:</strong> <code><?= htmlspecialchars($pixChave, ENT_QUOTES, 'UTF-8'); ?></code>
                         </div>
                     <?php endif; ?>
-
                     <div class="wiz-field">
-                        <label for="wiz-obs">Observação (troco, ponto de referência, sem cebola...)</label>
+                        <label for="wiz-obs">Observação (troco, referência...)</label>
                         <input id="wiz-obs" type="text" name="observacao" placeholder="Ex: Troco para R$ 50 • Portão azul">
                     </div>
-
-                    <div class="loja-totals" style="padding:0.75rem; border-radius:10px; background:rgba(148,163,184,0.08); border:1px solid var(--gein-border);">
+                    <div class="loja-totals" style="padding:0.7rem; border-radius:10px; background:rgba(148,163,184,0.08); border:1px solid var(--gein-border);">
                         <div class="loja-tot-row"><span>Subtotal</span><strong id="wiz-sum-sub">R$ 0,00</strong></div>
                         <div class="loja-tot-row"><span>Frete</span><strong id="wiz-sum-frete">R$ 0,00</strong></div>
                         <div class="loja-tot-row grand"><span>Total a Pagar</span><span id="wiz-sum-total">R$ 0,00</span></div>
                     </div>
-
-                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.25rem;">
+                    <div class="gein-inline" style="justify-content:space-between; margin-top:0.2rem;">
                         <button type="button" class="gein-btn secondary" data-go-step="3">← Voltar</button>
-                        <button type="submit" class="gein-btn" id="wiz-btn-finalizar">
-                            <?= Icon::svg('check-square'); ?> Confirmar Pedido
-                        </button>
+                        <button type="submit" class="gein-btn" id="wiz-btn-finalizar"><?= Icon::svg('check-square'); ?> Confirmar Pedido</button>
                     </div>
                 </div>
             </form>
@@ -703,7 +900,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         const fmt = (v) => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
         const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-        // Tema claro/escuro
+        // Tema
         document.querySelectorAll('.theme-toggle-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -712,9 +909,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             });
         });
 
-        // Filtro por categoria e busca
+        // Filtros
         let activeCat = 'todos';
-        const cards = Array.from(document.querySelectorAll('.loja-product-card'));
+        const cards = Array.from(document.querySelectorAll('.if-prod-card'));
         const searchEl = document.getElementById('loja-search');
         const filterCards = () => {
             const q = (searchEl?.value || '').trim().toLowerCase();
@@ -734,9 +931,21 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         });
         searchEl?.addEventListener('input', filterCards);
 
+        // Mobile Drawer da Sacola
+        const cartDrawer = document.getElementById('loja-cart-drawer');
+        const cartBackdrop = document.getElementById('if-cart-backdrop');
+        const bottomBar = document.getElementById('if-bottom-bar');
+        const openCartMob = () => { cartDrawer?.classList.add('mobile-open'); cartBackdrop?.classList.add('open'); };
+        const closeCartMob = () => { cartDrawer?.classList.remove('mobile-open'); cartBackdrop?.classList.remove('open'); };
+        document.getElementById('if-open-cart-mob')?.addEventListener('click', openCartMob);
+        document.getElementById('if-cart-close-mob')?.addEventListener('click', closeCartMob);
+        cartBackdrop?.addEventListener('click', closeCartMob);
+
         // Carrinho
         const listEl = document.getElementById('loja-cart-list');
         const countEl = document.getElementById('loja-cart-count');
+        const mobCountEl = document.getElementById('if-mob-count');
+        const mobTotalEl = document.getElementById('if-mob-total');
         const subEl = document.getElementById('loja-subtotal');
         const taxaEl = document.getElementById('loja-taxa');
         const totalEl = document.getElementById('loja-total');
@@ -755,8 +964,11 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             hiddenEl.innerHTML = '';
 
             if (cart.size === 0) {
-                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.88rem; margin:0.5rem 0;">Vazio. Clique no ícone do carrinho em qualquer produto para adicionar.</p>';
+                listEl.innerHTML = '<p class="gein-muted" style="font-size:0.86rem; margin:0.5rem 0;">Toque em qualquer produto do cardápio para adicionar.</p>';
                 countEl.textContent = '0 itens';
+                if (mobCountEl) mobCountEl.textContent = '0';
+                if (mobTotalEl) mobTotalEl.textContent = fmt(0);
+                bottomBar?.classList.remove('has-items');
                 subEl.textContent = fmt(0);
                 taxaEl.textContent = fmt(currentFrete);
                 totalEl.textContent = fmt(0);
@@ -772,7 +984,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     <div class="loja-cart-item">
                         <div style="min-width:0;">
                             <strong style="font-size:0.88rem; display:block;">${esc(item.nome)}</strong>
-                            ${item.obs ? `<small class="gein-muted" style="display:block; font-size:0.74rem; color:#3DBFA7;">${esc(item.obs)}</small>` : ''}
+                            ${item.obs ? `<small style="display:block; font-size:0.74rem; color:var(--loja-primary);">${esc(item.obs)}</small>` : ''}
                             <small class="gein-muted">${fmt(unitTotal)} × ${item.qtd} = <strong>${fmt(unitTotal * item.qtd)}</strong></small>
                         </div>
                         <div class="loja-qty-ctrl">
@@ -795,6 +1007,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
             listEl.innerHTML = html;
             countEl.textContent = `${totalQtd} ${totalQtd === 1 ? 'item' : 'itens'}`;
+            if (mobCountEl) mobCountEl.textContent = String(totalQtd);
+            if (mobTotalEl) mobTotalEl.textContent = fmt(subtotal);
+            bottomBar?.classList.add('has-items');
             subEl.textContent = fmt(subtotal);
             taxaEl.textContent = currentFrete === 0 ? 'Grátis' : fmt(currentFrete);
             totalEl.textContent = fmt(subtotal + currentFrete);
@@ -817,7 +1032,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             }));
         };
 
-        // Modal de Personalização de Componentes
+        // Personalização
         const custBackdrop = document.getElementById('cust-backdrop');
         const custBody = document.getElementById('cust-body');
         const custTitle = document.getElementById('cust-title');
@@ -860,13 +1075,12 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 html += `<strong style="font-size:0.84rem; margin-top:0.35rem;">Adicionais Extras:</strong>`;
                 html += adicionaveis.map((c) => `
                     <label class="pos-switch-row" style="padding:0.5rem 0.7rem;">
-                        <span>+ ${esc(c.nome_exibicao)} <strong style="color:#3DBFA7;">(+${fmt(c.preco_adicional)})</strong></span>
+                        <span>+ ${esc(c.nome_exibicao)} <strong style="color:var(--loja-primary);">(+${fmt(c.preco_adicional)})</strong></span>
                         <span class="gein-switch sm"><input type="checkbox" class="cust-extra" data-id="${Number(c.id)}" data-nome="${esc(c.nome_exibicao)}" data-preco="${Number(c.preco_adicional || 0)}"><span class="gein-switch-slider"></span></span>
                     </label>
                 `).join('');
             }
             html += `<div class="wiz-field"><label>Observação do item (opcional)</label><input type="text" id="cust-note" placeholder="Ex: Carne ao ponto, bem passado..."></div>`;
-
             custBody.innerHTML = html;
 
             const recalc = () => {
@@ -883,20 +1097,13 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
         custConfirm?.addEventListener('click', () => {
             if (!custCurrent) return;
-            const removidos = [];
-            const removidosNomes = [];
+            const removidos = []; const removidosNomes = [];
             custBody.querySelectorAll('.cust-keep').forEach((el) => {
-                if (!el.checked) {
-                    removidos.push(el.dataset.id);
-                    removidosNomes.push('Sem ' + el.dataset.nome);
-                }
+                if (!el.checked) { removidos.push(el.dataset.id); removidosNomes.push('Sem ' + el.dataset.nome); }
             });
-            const adicionados = [];
-            const adicionadosNomes = [];
-            let acrescimo = 0;
+            const adicionados = []; const adicionadosNomes = []; let acrescimo = 0;
             custBody.querySelectorAll('.cust-extra:checked').forEach((el) => {
-                adicionados.push(el.dataset.id);
-                adicionadosNomes.push('+ ' + el.dataset.nome);
+                adicionados.push(el.dataset.id); adicionadosNomes.push('+ ' + el.dataset.nome);
                 acrescimo += parseFloat(el.dataset.preco || '0');
             });
             const nota = (document.getElementById('cust-note')?.value || '').trim();
@@ -926,21 +1133,15 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     preco: parseFloat(btn.dataset.preco || '0'),
                     componentes: JSON.parse(btn.dataset.componentes || '[]')
                 };
-                if (btn.dataset.personalizar === '1' && prod.componentes.length > 0) {
-                    openCustomizeModal(prod);
-                } else {
-                    addToCartDirect({ ...prod, acrescimo: 0, obs: '', removidos: [], adicionados: [] });
-                }
+                if (btn.dataset.personalizar === '1' && prod.componentes.length > 0) openCustomizeModal(prod);
+                else addToCartDirect({ ...prod, acrescimo: 0, obs: '', removidos: [], adicionados: [] });
             });
         });
 
         // Wizard Checkout Guiado
         const backdrop = document.getElementById('wiz-backdrop');
         const msgBox = document.getElementById('wiz-msg');
-        const showMsg = (text, type = 'ok') => {
-            msgBox.textContent = text;
-            msgBox.className = `wiz-msg show ${type}`;
-        };
+        const showMsg = (text, type = 'ok') => { msgBox.textContent = text; msgBox.className = `wiz-msg show ${type}`; };
         const clearMsg = () => { msgBox.className = 'wiz-msg'; };
 
         const goStep = (step) => {
@@ -956,6 +1157,7 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
 
         openCheckoutBtn.addEventListener('click', () => {
             if (cart.size === 0) return;
+            closeCartMob();
             backdrop.classList.add('open');
             backdrop.setAttribute('aria-hidden', 'false');
             goStep(1);
@@ -979,13 +1181,9 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             }
         };
 
-        // Passo 1 -> Verificar telefone
         document.getElementById('wiz-btn-step1')?.addEventListener('click', async () => {
             const tel = (document.getElementById('wiz-tel')?.value || '').trim();
-            if (tel.replace(/\D+/g, '').length < 10) {
-                showMsg('Informe um WhatsApp válido com DDD.', 'err');
-                return;
-            }
+            if (tel.replace(/\D+/g, '').length < 10) { showMsg('Informe um WhatsApp válido com DDD.', 'err'); return; }
             const btn = document.getElementById('wiz-btn-step1');
             btn.disabled = true; btn.textContent = 'Verificando...';
             try {
@@ -995,37 +1193,23 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     body: JSON.stringify({ telefone: tel })
                 });
                 const data = await resp.json();
-                if (!resp.ok || !data.ok) {
-                    showMsg(data.erro || 'Não foi possível verificar o telefone.', 'err');
-                    return;
-                }
-                if (!data.exige_otp) {
-                    preencherCliente(data.cliente);
-                    goStep(3);
-                    return;
-                }
+                if (!resp.ok || !data.ok) { showMsg(data.erro || 'Não foi possível verificar o telefone.', 'err'); return; }
+                if (!data.exige_otp) { preencherCliente(data.cliente); goStep(3); return; }
                 const desc = document.getElementById('wiz-otp-desc');
                 if (desc) {
                     desc.innerHTML = data.codigo_demo
-                        ? `${esc(data.mensagem)}<br><strong style="color:#3DBFA7;">Código de verificação: ${esc(data.codigo_demo)}</strong>`
+                        ? `${esc(data.mensagem)}<br><strong style="color:var(--loja-primary);">Código: ${esc(data.codigo_demo)}</strong>`
                         : esc(data.mensagem);
                 }
                 goStep(2);
                 setTimeout(() => document.getElementById('wiz-otp')?.focus(), 80);
-            } catch (_) {
-                showMsg('Erro de comunicação ao verificar WhatsApp.', 'err');
-            } finally {
-                btn.disabled = false; btn.textContent = 'Continuar →';
-            }
+            } catch (_) { showMsg('Erro ao verificar WhatsApp.', 'err'); }
+            finally { btn.disabled = false; btn.textContent = 'Continuar →'; }
         });
 
-        // Passo 2 -> Confirmar código OTP
         document.getElementById('wiz-btn-step2')?.addEventListener('click', async () => {
             const codigo = (document.getElementById('wiz-otp')?.value || '').trim();
-            if (codigo.length < 6) {
-                showMsg('Digite os 6 dígitos do código.', 'err');
-                return;
-            }
+            if (codigo.length < 6) { showMsg('Digite os 6 dígitos do código.', 'err'); return; }
             try {
                 const resp = await fetch('/loja/cliente/confirmar-codigo', {
                     method: 'POST',
@@ -1033,18 +1217,12 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                     body: JSON.stringify({ codigo })
                 });
                 const data = await resp.json();
-                if (!resp.ok || !data.ok) {
-                    showMsg(data.erro || 'Código incorreto.', 'err');
-                    return;
-                }
+                if (!resp.ok || !data.ok) { showMsg(data.erro || 'Código incorreto.', 'err'); return; }
                 preencherCliente(data.cliente);
                 goStep(3);
-            } catch (_) {
-                showMsg('Erro ao validar código.', 'err');
-            }
+            } catch (_) { showMsg('Erro ao validar código.', 'err'); }
         });
 
-        // Entrega: Delivery vs Retirada
         const modInput = document.getElementById('wiz-mod-entrega');
         const delivFields = document.getElementById('wiz-delivery-fields');
         document.querySelectorAll('[data-entrega-opt]').forEach((card) => {
@@ -1053,24 +1231,16 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 card.classList.add('selected');
                 const opt = card.dataset.entregaOpt;
                 modInput.value = opt;
-                if (opt === 'retirada') {
-                    delivFields.style.display = 'none';
-                    currentFrete = 0;
-                    freteBloqueadoForaArea = false;
-                } else {
-                    delivFields.style.display = 'flex';
-                    currentFrete = TAXA_BASE;
-                }
+                if (opt === 'retirada') { delivFields.style.display = 'none'; currentFrete = 0; freteBloqueadoForaArea = false; }
+                else { delivFields.style.display = 'flex'; currentFrete = TAXA_BASE; }
                 renderCart();
             });
         });
 
-        // Calcular frete & distância KM
         const calcularFrete = async () => {
             if (modInput.value !== 'delivery') return true;
             const end = (document.getElementById('wiz-end')?.value || '').trim();
             if (!end) { showMsg('Informe o endereço completo de entrega.', 'err'); return false; }
-
             const infoEl = document.getElementById('wiz-frete-info');
             const btn = document.getElementById('wiz-btn-frete');
             btn.disabled = true; btn.textContent = 'Calculando...';
@@ -1095,16 +1265,11 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                 infoEl.innerHTML = `${distTxt} • Frete: <strong>${data.frete_gratis ? 'GRÁTIS' : fmt(currentFrete)}</strong>`;
                 clearMsg();
                 return true;
-            } catch (_) {
-                showMsg('Não foi possível calcular a distância agora. Aplicando taxa base.', 'ok');
-                return true;
-            } finally {
-                btn.disabled = false; btn.textContent = 'Calcular Distância (KM) e Frete';
-            }
+            } catch (_) { return true; }
+            finally { btn.disabled = false; btn.textContent = 'Calcular Distância (KM) e Frete'; }
         };
 
         document.getElementById('wiz-btn-frete')?.addEventListener('click', calcularFrete);
-
         document.getElementById('wiz-btn-step3')?.addEventListener('click', async () => {
             const nome = (document.getElementById('wiz-nome')?.value || '').trim();
             if (!nome) { showMsg('Informe seu nome completo.', 'err'); return; }
@@ -1115,7 +1280,6 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
             goStep(4);
         });
 
-        // Pagamento: Online vs Recebimento
         const pagModInput = document.getElementById('wiz-pag-mod');
         const pixBox = document.getElementById('wiz-pix-box');
         document.querySelectorAll('[data-pag-mod]').forEach((card) => {

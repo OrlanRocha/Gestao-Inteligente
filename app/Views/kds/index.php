@@ -1,15 +1,29 @@
 <?php use App\Core\Icon; ?>
 
 <div class="kds-shell" id="kds-shell">
-    <div class="kanban-header kds-topbar">
-        <div>
-            <h2 style="margin:0;">KDS — Monitor de Cozinha</h2>
-            <p class="gein-muted" style="margin:0.15rem 0 0 0; font-size:0.84rem;">
-                Acompanhe e avance os pedidos em tempo real com 1 clique ou pelo teclado — sem sair da tela cheia.
-            </p>
-        </div>
-        <div class="gein-inline" style="flex-wrap:wrap;">
+    <div class="kds-topbar">
+        <div class="kds-topbar-left">
+            <div>
+                <h2 style="margin:0; font-size:1.15rem;">KDS — Monitor de Cozinha</h2>
+                <p class="gein-muted" style="margin:0.1rem 0 0 0; font-size:0.78rem;">
+                    Arraste cards, clique nos itens para riscar ou use os atalhos — sem sair da tela cheia.
+                </p>
+            </div>
+            <span class="kds-clock" id="kds-clock">--:--:--</span>
             <span class="gein-badge info" id="kds-total-badge"><?= (int) ($totalFila ?? 0); ?> na cozinha</span>
+
+            <div class="kds-filters" role="group" aria-label="Filtrar por canal">
+                <button type="button" class="kds-filter-btn active" data-kds-filter="todos">Todos</button>
+                <button type="button" class="kds-filter-btn" data-kds-filter="delivery">Delivery</button>
+                <button type="button" class="kds-filter-btn" data-kds-filter="mesa">Mesa/Comanda</button>
+                <button type="button" class="kds-filter-btn" data-kds-filter="balcao">Balcão</button>
+            </div>
+        </div>
+
+        <div class="gein-inline" style="flex-wrap:wrap; gap:0.45rem;">
+            <button type="button" class="pos-pill-btn active" id="kds-btn-sound" title="Ativar/Desativar alerta sonoro de novos pedidos (M)">
+                <?= Icon::svg('bell'); ?> <span id="kds-sound-label">Som: ON</span>
+            </button>
             <button type="button" class="pos-pill-btn" id="kds-btn-refresh" title="Atualizar fila (R)">
                 <?= Icon::svg('clock'); ?> <span>Atualizar (R)</span>
             </button>
@@ -29,7 +43,7 @@
                 <span>Na Fila</span>
                 <span class="kanban-col-count" id="kds-count-pendente">0</span>
             </header>
-            <div class="kds-col-body" id="kds-body-pendente"></div>
+            <div class="kds-col-body" id="kds-body-pendente" data-drop-status="pendente"></div>
         </section>
 
         <section class="kds-col" data-kds-col="em_preparo">
@@ -37,7 +51,7 @@
                 <span>Em Preparo</span>
                 <span class="kanban-col-count" id="kds-count-em_preparo">0</span>
             </header>
-            <div class="kds-col-body" id="kds-body-em_preparo"></div>
+            <div class="kds-col-body" id="kds-body-em_preparo" data-drop-status="em_preparo"></div>
         </section>
 
         <section class="kds-col" data-kds-col="pronto">
@@ -45,18 +59,19 @@
                 <span>Pronto p/ Retirada</span>
                 <span class="kanban-col-count" id="kds-count-pronto">0</span>
             </header>
-            <div class="kds-col-body" id="kds-body-pronto"></div>
+            <div class="kds-col-body" id="kds-body-pronto" data-drop-status="pronto"></div>
         </section>
     </div>
 
     <div class="kds-shortcut-bar">
         <span><kbd>1-9</kbd> Selecionar</span>
         <span><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> Navegar</span>
-        <span><kbd>Enter</kbd> / <kbd>Espaço</kbd> Avançar status</span>
+        <span><kbd>Enter</kbd> / <kbd>Espaço</kbd> Avançar</span>
         <span><kbd>B</kbd> Voltar</span>
         <span><kbd>E</kbd> Em Preparo</span>
         <span><kbd>P</kbd> Pronto</span>
         <span><kbd>D</kbd> Entregue</span>
+        <span><kbd>M</kbd> Som</span>
         <span><kbd>F</kbd> Tela Cheia</span>
         <span><kbd>R</kbd> Atualizar</span>
     </div>
@@ -64,12 +79,15 @@
 
 <script>
 (() => {
-    const shell = document.getElementById('kds-shell');
     const fsBtn = document.getElementById('kds-btn-fullscreen');
     const fsLabel = document.getElementById('kds-fs-label');
+    const soundBtn = document.getElementById('kds-btn-sound');
+    const soundLabel = document.getElementById('kds-sound-label');
     const refreshBtn = document.getElementById('kds-btn-refresh');
     const shortcutsBtn = document.getElementById('kds-btn-shortcuts');
     const totalBadge = document.getElementById('kds-total-badge');
+    const clockEl = document.getElementById('kds-clock');
+    const filterBtns = Array.from(document.querySelectorAll('[data-kds-filter]'));
 
     const COLS = {
         pendente:   { prox: 'em_preparo', prev: '',           btn: 'Iniciar Preparo (Enter)' },
@@ -77,7 +95,32 @@
         pronto:     { prox: 'entregue',   prev: 'em_preparo', btn: 'Entregue / Limpar (Enter)' }
     };
 
+    const STATUS_LABEL = {
+        pendente: 'Na Fila',
+        em_preparo: 'Em Preparo',
+        pronto: 'Pronto',
+        entregue: 'Entregue'
+    };
+
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+    const formatWait = (mins) => {
+        const m = Math.max(0, Math.floor(Number(mins) || 0));
+        if (m < 60) return `${m} min`;
+        const h = Math.floor(m / 60);
+        const remM = m % 60;
+        if (h < 24) return remM > 0 ? `${h}h ${remM}m` : `${h}h`;
+        const d = Math.floor(h / 24);
+        const remH = h % 24;
+        return remH > 0 ? `${d}d ${remH}h` : `${d}d`;
+    };
+
+    const waitClass = (mins) => {
+        const m = Number(mins) || 0;
+        if (m >= 30) return 'urgent';
+        if (m >= 15) return 'warn';
+        return 'ok';
+    };
 
     let pedidosState = <?= json_encode(array_merge(
         $grupos['pendente'] ?? [],
@@ -85,8 +128,67 @@
         $grupos['pronto'] ?? []
     ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
 
+    let knownIds = new Set(pedidosState.map((p) => Number(p.id)));
+    let activeFilter = 'todos';
     let selectedId = pedidosState.length > 0 ? Number(pedidosState[0].id) : 0;
     let cardsDom = [];
+    let isFullscreen = false;
+    let soundOn = localStorage.getItem('gein_kds_sound') !== 'off';
+    const inFlight = new Set();
+
+    // Checklist local de itens riscados na cozinha
+    const loadChecks = () => {
+        try { return JSON.parse(sessionStorage.getItem('gein_kds_checks') || '{}') || {}; }
+        catch (_) { return {}; }
+    };
+    const saveChecks = (obj) => {
+        try { sessionStorage.setItem('gein_kds_checks', JSON.stringify(obj)); } catch (_) {}
+    };
+    let itemChecks = loadChecks();
+
+    // Relógio ao vivo
+    const tickClock = () => {
+        if (!clockEl) return;
+        const d = new Date();
+        clockEl.textContent = d.toLocaleTimeString('pt-BR', { hour12: false });
+    };
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    // Som suave via Web Audio API para novos pedidos
+    const playBeep = () => {
+        if (!soundOn) return;
+        try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            const ctx = new Ctx();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            osc.frequency.setValueAtTime(1174.66, ctx.currentTime + 0.12);
+            gain.gain.setValueAtTime(0.08, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.34);
+        } catch (_) {}
+    };
+
+    const syncSoundUi = () => {
+        if (soundLabel) soundLabel.textContent = soundOn ? 'Som: ON' : 'Som: OFF';
+        soundBtn?.classList.toggle('active', soundOn);
+    };
+    syncSoundUi();
+
+    const toggleSound = () => {
+        soundOn = !soundOn;
+        localStorage.setItem('gein_kds_sound', soundOn ? 'on' : 'off');
+        syncSoundUi();
+        if (soundOn) playBeep();
+        window.GeinToast?.show(soundOn ? 'Alerta sonoro ativado!' : 'Alerta sonoro silenciado.');
+    };
 
     const getOrderedCards = () => Array.from(document.querySelectorAll('.kds-card[data-kds-card]'));
 
@@ -118,15 +220,27 @@
         return cardsDom.find((c) => Number(c.dataset.kdsCard) === selectedId) || cardsDom[0] || null;
     };
 
+    const matchesFilter = (p) => {
+        if (activeFilter === 'todos') return true;
+        const tipo = String(p.tipo || '').toLowerCase();
+        if (activeFilter === 'mesa') return tipo === 'mesa' || tipo === 'comanda';
+        return tipo === activeFilter;
+    };
+
     const renderBoard = (lista) => {
+        const filtrados = (lista || []).filter(matchesFilter);
         const grupos = { pendente: [], em_preparo: [], pronto: [] };
-        (lista || []).forEach((p) => {
+        filtrados.forEach((p) => {
             const st = String(p.kds_status || 'pendente');
             if (grupos[st]) grupos[st].push(p);
         });
 
-        const total = grupos.pendente.length + grupos.em_preparo.length + grupos.pronto.length;
-        if (totalBadge) totalBadge.textContent = `${total} na cozinha`;
+        const totalGeral = (lista || []).filter((p) => ['pendente', 'em_preparo', 'pronto'].includes(String(p.kds_status || ''))).length;
+        if (totalBadge) {
+            totalBadge.textContent = activeFilter === 'todos'
+                ? `${totalGeral} na cozinha`
+                : `${filtrados.length} de ${totalGeral} na cozinha`;
+        }
 
         let seq = 0;
         Object.keys(COLS).forEach((key) => {
@@ -144,68 +258,131 @@
 
             bodyEl.innerHTML = arr.map((p) => {
                 seq++;
-                const itensHtml = (p.itens || []).map((it) => `
-                    <div>
-                        <strong>${Number(it.quantidade || 1)}x</strong> ${esc(it.descricao)}
-                        ${it.observacao ? `<br><span class="kds-item-obs">${esc(it.observacao)}</span>` : ''}
-                    </div>
-                `).join('');
+                const pid = Number(p.id);
+                const itensHtml = (p.itens || []).map((it, idx) => {
+                    const checkKey = `${pid}_${idx}`;
+                    const done = Boolean(itemChecks[checkKey]);
+                    return `
+                        <div class="kds-item-row ${done ? 'is-done' : ''}" data-check-key="${checkKey}" title="Clique para marcar/desmarcar item">
+                            <span class="kds-item-check">✓</span>
+                            <div>
+                                <strong>${Number(it.quantidade || 1)}x</strong> ${esc(it.descricao)}
+                                ${it.observacao ? `<br><span class="kds-item-obs">${esc(it.observacao)}</span>` : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
                 const tituloCli = p.mesa_comanda || p.cliente_nome || 'Cliente';
                 const mins = Math.max(0, Number(p.minutos_espera || 0));
+                const tipoLabel = p.tipo === 'delivery' ? 'Delivery' : (p.tipo === 'mesa' || p.tipo === 'comanda' ? 'Mesa/Comanda' : 'Balcão');
 
                 return `
                     <article
                         class="kds-card ${key}"
+                        draggable="true"
                         tabindex="0"
-                        data-kds-card="${Number(p.id)}"
+                        data-kds-card="${pid}"
                         data-kds-num="${esc(p.numero_pedido)}"
                         data-kds-status="${key}"
                         data-kds-next="${meta.prox}"
                         data-kds-prev="${meta.prev}"
                     >
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
-                            <div class="gein-inline" style="gap:0.4rem;">
-                                ${seq <= 9 ? `<span class="pos-kbd" title="Tecla ${seq} para selecionar">${seq}</span>` : ''}
-                                <strong>#${esc(p.numero_pedido)}</strong>
+                            <div class="gein-inline" style="gap:0.45rem;">
+                                ${seq <= 9 ? `<span class="kds-seq-badge" title="Tecla ${seq} para selecionar">${seq}</span>` : ''}
+                                <strong style="font-size:0.96rem;">#${esc(p.numero_pedido)}</strong>
                             </div>
-                            <span class="gein-badge warning">${mins} min</span>
+                            <span class="kds-time-badge ${waitClass(mins)}" title="${mins} minutos de espera">⏱ ${formatWait(mins)}</span>
                         </div>
 
-                        <div style="font-size:0.86rem;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:0.4rem; flex-wrap:wrap; font-size:0.85rem;">
                             <strong>${esc(tituloCli)}</strong>
-                            <span class="gein-badge info" style="margin-left:0.35rem;">${esc(p.tipo)}</span>
+                            <span class="gein-badge info">${esc(tipoLabel)}</span>
                         </div>
 
-                        <div class="kds-card-items">${itensHtml}</div>
+                        <div class="kds-card-items">${itensHtml || '<span class="gein-muted">Sem itens detalhados.</span>'}</div>
 
                         ${p.observacao ? `<div class="gein-hint" style="padding:0.4rem 0.6rem; font-size:0.78rem;">Obs.: ${esc(p.observacao)}</div>` : ''}
 
-                        <div class="gein-inline" style="gap:0.4rem;">
-                            ${meta.prev ? `<button type="button" class="gein-btn sm secondary kds-act-btn" data-id="${Number(p.id)}" data-num="${esc(p.numero_pedido)}" data-to="${meta.prev}" title="Voltar etapa (B)">←</button>` : ''}
-                            <button type="button" class="gein-btn sm kds-act-btn" data-id="${Number(p.id)}" data-num="${esc(p.numero_pedido)}" data-to="${meta.prox}" style="flex:1; justify-content:center;">${esc(meta.btn)}</button>
+                        <div class="gein-inline" style="gap:0.4rem; margin-top:0.1rem;">
+                            ${meta.prev ? `<button type="button" class="gein-btn sm secondary kds-act-btn" data-id="${pid}" data-num="${esc(p.numero_pedido)}" data-to="${meta.prev}" title="Voltar etapa (B)">←</button>` : ''}
+                            <button type="button" class="gein-btn sm kds-act-btn" data-id="${pid}" data-num="${esc(p.numero_pedido)}" data-to="${meta.prox}" style="flex:1; justify-content:center;">${esc(meta.btn)}</button>
                         </div>
                     </article>
                 `;
             }).join('');
         });
 
-        // Rebind clicks sem reload
+        // Seleção + Drag & Drop nos cards
         getOrderedCards().forEach((card) => {
             card.addEventListener('click', () => {
                 selectedId = Number(card.dataset.kdsCard);
                 applySelection();
             });
+            card.addEventListener('dragstart', (e) => {
+                card.classList.add('is-dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', JSON.stringify({
+                    id: Number(card.dataset.kdsCard),
+                    num: card.dataset.kdsNum,
+                    from: card.dataset.kdsStatus
+                }));
+            });
+            card.addEventListener('dragend', () => {
+                card.classList.remove('is-dragging');
+                document.querySelectorAll('.kds-col.is-drag-over').forEach((c) => c.classList.remove('is-drag-over'));
+            });
         });
 
+        // Checklist de itens
+        document.querySelectorAll('.kds-item-row[data-check-key]').forEach((row) => {
+            row.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const key = row.dataset.checkKey;
+                itemChecks[key] = !itemChecks[key];
+                saveChecks(itemChecks);
+                row.classList.toggle('is-done', itemChecks[key]);
+            });
+        });
+
+        // Botões de avançar/voltar
         document.querySelectorAll('.kds-act-btn').forEach((btn) => {
             btn.addEventListener('click', (e) => {
+                e.preventDefault();
                 e.stopPropagation();
+                btn.blur();
                 mudarStatus(Number(btn.dataset.id), btn.dataset.num, btn.dataset.to);
             });
         });
 
         applySelection();
     };
+
+    // Drop zones nas 3 colunas
+    document.querySelectorAll('.kds-col[data-kds-col]').forEach((col) => {
+        const targetStatus = col.dataset.kdsCol;
+        col.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            col.classList.add('is-drag-over');
+        });
+        col.addEventListener('dragleave', (e) => {
+            if (!col.contains(e.relatedTarget)) {
+                col.classList.remove('is-drag-over');
+            }
+        });
+        col.addEventListener('drop', (e) => {
+            e.preventDefault();
+            col.classList.remove('is-drag-over');
+            try {
+                const payload = JSON.parse(e.dataTransfer.getData('text/plain') || '{}');
+                if (payload.id && targetStatus && payload.from !== targetStatus) {
+                    mudarStatus(Number(payload.id), payload.num || '', targetStatus);
+                }
+            } catch (_) {}
+        });
+    });
 
     const recarregarFilaAjax = async (silent = true) => {
         try {
@@ -215,19 +392,39 @@
             if (!resp.ok) return;
             const json = await resp.json();
             if (Array.isArray(json.data)) {
+                // Detecta pedidos novos para tocar alerta sonoro
+                let temNovo = false;
+                json.data.forEach((p) => {
+                    const id = Number(p.id);
+                    if (!knownIds.has(id)) {
+                        temNovo = true;
+                        knownIds.add(id);
+                    }
+                });
                 pedidosState = json.data;
                 renderBoard(pedidosState);
-                if (!silent) window.GeinToast?.show('Fila da cozinha atualizada!');
+                if (temNovo && silent) {
+                    playBeep();
+                    window.GeinToast?.show('Novo pedido recebido na cozinha!');
+                } else if (!silent) {
+                    window.GeinToast?.show('Fila da cozinha atualizada!');
+                }
             }
-        } catch (_) {
-            // mantém estado atual em caso de falha momentânea
-        }
+        } catch (_) {}
     };
 
     const mudarStatus = async (id, num, novoStatus) => {
-        if (!id || !novoStatus) return;
-        const cardEl = document.querySelector(`.kds-card[data-kds-card="${id}"]`);
-        if (cardEl) cardEl.style.opacity = '0.5';
+        if (!id || !novoStatus || inFlight.has(id)) return;
+        inFlight.add(id);
+
+        // Atualização otimista instantânea (mantém fullscreen intacto e zero atraso visual)
+        const snapshot = pedidosState.map((p) => ({ ...p }));
+        if (novoStatus === 'entregue') {
+            pedidosState = pedidosState.filter((p) => Number(p.id) !== id);
+        } else {
+            pedidosState = pedidosState.map((p) => Number(p.id) === id ? { ...p, kds_status: novoStatus } : p);
+        }
+        renderBoard(pedidosState);
 
         try {
             const fd = new FormData();
@@ -238,33 +435,61 @@
                 headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
             });
             if (resp.ok) {
-                window.GeinToast?.show(`Pedido #${num || id} → ${novoStatus.replace('_', ' ')}`);
-                // Atualiza em tempo real SEM recarregar a página (mantém o Fullscreen intacto!)
+                window.GeinToast?.show(`Pedido #${num || id} → ${STATUS_LABEL[novoStatus] || novoStatus}`);
                 await recarregarFilaAjax(true);
             } else {
-                if (cardEl) cardEl.style.opacity = '1';
+                pedidosState = snapshot;
+                renderBoard(pedidosState);
                 window.GeinToast?.show('Não foi possível atualizar o status.');
             }
         } catch (_) {
-            if (cardEl) cardEl.style.opacity = '1';
+            pedidosState = snapshot;
+            renderBoard(pedidosState);
+            window.GeinToast?.show('Erro de conexão ao atualizar status.');
+        } finally {
+            inFlight.delete(id);
         }
     };
 
+    // Tela Cheia robusta (mantém Toasts e Modal de Atalhos visíveis por cima!)
+    const syncFullscreenUi = (active) => {
+        isFullscreen = active;
+        document.body.classList.toggle('kds-fullscreen-mode', active);
+        if (fsLabel) fsLabel.textContent = active ? 'Sair Tela Cheia (Esc)' : 'Tela Cheia (F)';
+        fsBtn?.classList.toggle('active', active);
+    };
+
     const toggleFullscreen = () => {
-        if (!document.fullscreenElement) {
-            shell?.requestFullscreen?.().catch(() => {});
+        if (!isFullscreen) {
+            syncFullscreenUi(true);
+            if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            }
         } else {
-            document.exitFullscreen?.().catch(() => {});
+            syncFullscreenUi(false);
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
         }
     };
 
     document.addEventListener('fullscreenchange', () => {
-        const isFs = Boolean(document.fullscreenElement);
-        if (fsLabel) fsLabel.textContent = isFs ? 'Sair Tela Cheia (Esc)' : 'Tela Cheia (F)';
-        fsBtn?.classList.toggle('active', isFs);
+        if (!document.fullscreenElement && isFullscreen) {
+            syncFullscreenUi(false);
+        }
+    });
+
+    // Filtros
+    filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            activeFilter = btn.dataset.kdsFilter || 'todos';
+            filterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+            renderBoard(pedidosState);
+        });
     });
 
     fsBtn?.addEventListener('click', toggleFullscreen);
+    soundBtn?.addEventListener('click', toggleSound);
     refreshBtn?.addEventListener('click', () => recarregarFilaAjax(false));
 
     const kdsCommands = [
@@ -275,7 +500,8 @@
         { key: 'E', name: 'Mover para Em Preparo', desc: 'Coloca o pedido selecionado diretamente em preparo', run: () => { const c = getSelectedCard(); if (c) mudarStatus(Number(c.dataset.kdsCard), c.dataset.kdsNum, 'em_preparo'); } },
         { key: 'P', name: 'Marcar como Pronto', desc: 'Marca o pedido como PRONTO e notifica o cliente/balcão', run: () => { const c = getSelectedCard(); if (c) mudarStatus(Number(c.dataset.kdsCard), c.dataset.kdsNum, 'pronto'); } },
         { key: 'D', name: 'Marcar como Entregue', desc: 'Finaliza e limpa o pedido do monitor KDS', run: () => { const c = getSelectedCard(); if (c) mudarStatus(Number(c.dataset.kdsCard), c.dataset.kdsNum, 'entregue'); } },
-        { key: 'F', name: 'Modo Tela Cheia', desc: 'Expande o KDS para tela cheia sem scroll', run: toggleFullscreen },
+        { key: 'M', name: 'Ativar / Silenciar Som', desc: 'Liga ou desliga o alerta sonoro de novos pedidos', run: toggleSound },
+        { key: 'F', name: 'Modo Tela Cheia', desc: 'Expande o KDS para tela cheia mantendo toasts e atalhos visíveis', run: toggleFullscreen },
         { key: 'R', name: 'Atualizar Fila', desc: 'Recarrega os pedidos da cozinha via AJAX sem sair da tela cheia', run: () => recarregarFilaAjax(false) },
     ];
 
@@ -287,11 +513,19 @@
         if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.ctrlKey || e.metaKey || e.altKey) {
             return;
         }
+        // Não intercepta teclas quando algum modal de acessibilidade/diálogo está aberto
+        if (document.querySelector('.gein-modal-backdrop.open, .side-modal-backdrop.open')) {
+            return;
+        }
+
         const k = e.key.toLowerCase();
         const curIdx = cardsDom.findIndex((c) => Number(c.dataset.kdsCard) === selectedId);
         const cur = getSelectedCard();
 
-        if (k >= '1' && k <= '9') {
+        if (e.key === 'Escape' && isFullscreen && !document.fullscreenElement) {
+            e.preventDefault();
+            syncFullscreenUi(false);
+        } else if (k >= '1' && k <= '9') {
             const idx = Number(k) - 1;
             if (idx < cardsDom.length) {
                 e.preventDefault();
@@ -328,6 +562,9 @@
                 e.preventDefault();
                 mudarStatus(Number(cur.dataset.kdsCard), cur.dataset.kdsNum, 'entregue');
             }
+        } else if (k === 'm') {
+            e.preventDefault();
+            toggleSound();
         } else if (k === 'f') {
             e.preventDefault();
             toggleFullscreen();

@@ -105,9 +105,9 @@ class MotoboyModel extends Model
         );
         $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
         $stmt->bindValue(':nome', $nome);
-        $stmt->bindValue(':cpf', trim((string) ($data['cpf'] ?? '')) ?: null);
-        $stmt->bindValue(':tel', trim((string) ($data['telefone'] ?? '')) ?: null);
-        $stmt->bindValue(':wa', trim((string) ($data['whatsapp'] ?? ($data['telefone'] ?? ''))) ?: null);
+        $stmt->bindValue(':cpf', (preg_replace('/\D+/', '', (string) ($data['cpf'] ?? '')) ?: null));
+        $stmt->bindValue(':tel', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
+        $stmt->bindValue(':wa', (preg_replace('/\D+/', '', (string) ($data['whatsapp'] ?? ($data['telefone'] ?? ''))) ?: null));
         $stmt->bindValue(':veiculo', $veiculo);
         $stmt->bindValue(':placa', strtoupper(trim((string) ($data['placa'] ?? ''))) ?: null);
         $stmt->bindValue(':cnh', trim((string) ($data['cnh'] ?? '')) ?: null);
@@ -148,9 +148,9 @@ class MotoboyModel extends Model
              WHERE id = :id'
         );
         $stmt->bindValue(':nome', trim((string) ($data['nome'] ?? $existing['nome'])));
-        $stmt->bindValue(':cpf', trim((string) ($data['cpf'] ?? '')) ?: null);
-        $stmt->bindValue(':tel', trim((string) ($data['telefone'] ?? '')) ?: null);
-        $stmt->bindValue(':wa', trim((string) ($data['whatsapp'] ?? '')) ?: null);
+        $stmt->bindValue(':cpf', (preg_replace('/\D+/', '', (string) ($data['cpf'] ?? '')) ?: null));
+        $stmt->bindValue(':tel', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
+        $stmt->bindValue(':wa', (preg_replace('/\D+/', '', (string) ($data['whatsapp'] ?? ($data['telefone'] ?? ''))) ?: null));
         $stmt->bindValue(':veiculo', $veiculo);
         $stmt->bindValue(':placa', strtoupper(trim((string) ($data['placa'] ?? ''))) ?: null);
         $stmt->bindValue(':cnh', trim((string) ($data['cnh'] ?? '')) ?: null);

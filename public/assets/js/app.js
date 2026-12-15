@@ -593,4 +593,85 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
     }
+
+    // 13. Mascaras globais automaticas (CPF, CNPJ, CPF/CNPJ, Celular/Telefone e CEP)
+    // Funciona na pagina e em qualquer Side Modal aberto dinamicamente; o backend salva apenas os digitos.
+    const maskCpf = (v) => {
+        const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length > 9) return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6,9)}-${d.slice(9)}`;
+        if (d.length > 6) return `${d.slice(0,3)}.${d.slice(3,6)}.${d.slice(6)}`;
+        if (d.length > 3) return `${d.slice(0,3)}.${d.slice(3)}`;
+        return d;
+    };
+    const maskCnpj = (v) => {
+        const d = String(v || '').replace(/\D/g, '').slice(0, 14);
+        if (d.length > 12) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}`;
+        if (d.length > 8) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8)}`;
+        if (d.length > 5) return `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5)}`;
+        if (d.length > 2) return `${d.slice(0,2)}.${d.slice(2)}`;
+        return d;
+    };
+    const maskDoc = (v) => {
+        const d = String(v || '').replace(/\D/g, '');
+        return d.length > 11 ? maskCnpj(d) : maskCpf(d);
+    };
+    const maskPhone = (v) => {
+        const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+        if (d.length > 10) return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+        if (d.length > 6) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+        if (d.length > 2) return `(${d.slice(0,2)}) ${d.slice(2)}`;
+        if (d.length > 0) return `(${d}`;
+        return '';
+    };
+    const maskCep = (v) => {
+        const d = String(v || '').replace(/\D/g, '').slice(0, 8);
+        return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
+    };
+
+    const resolveMaskKind = (el) => {
+        if (!el || el.tagName !== 'INPUT') return null;
+        if (['hidden', 'password', 'email', 'number', 'date', 'file', 'checkbox', 'radio', 'color'].includes(el.type)) return null;
+        const name = (el.name || '').toLowerCase();
+        const explicit = (el.dataset.mask || '').toLowerCase();
+        if (explicit) return explicit;
+        if (name === 'cpf') return 'cpf';
+        if (name === 'cnpj') return 'cnpj';
+        if (name === 'documento') return 'doc';
+        if (name === 'cep') return 'cep';
+        if (el.type === 'tel' || name === 'telefone' || name === 'whatsapp' || name === 'cliente_telefone' || name === 'celular') return 'phone';
+        return null;
+    };
+
+    const applyMaskToInput = (el) => {
+        const kind = resolveMaskKind(el);
+        if (!kind || !el.value) return;
+        if (kind === 'cpf') el.value = maskCpf(el.value);
+        else if (kind === 'cnpj') el.value = maskCnpj(el.value);
+        else if (kind === 'doc') el.value = maskDoc(el.value);
+        else if (kind === 'phone') el.value = maskPhone(el.value);
+        else if (kind === 'cep') el.value = maskCep(el.value);
+    };
+
+    document.addEventListener('input', (e) => {
+        const el = e.target;
+        const kind = resolveMaskKind(el);
+        if (!kind) return;
+        if (kind === 'cpf') el.value = maskCpf(el.value);
+        else if (kind === 'cnpj') el.value = maskCnpj(el.value);
+        else if (kind === 'doc') el.value = maskDoc(el.value);
+        else if (kind === 'phone') el.value = maskPhone(el.value);
+        else if (kind === 'cep') el.value = maskCep(el.value);
+    });
+
+    // Formata valores ja preenchidos na carga da pagina
+    document.querySelectorAll('input').forEach(applyMaskToInput);
+
+    // Formata automaticamente campos quando o Side Modal abre
+    if (window.GeinSideModal && typeof window.GeinSideModal.open === 'function') {
+        const origOpen = window.GeinSideModal.open.bind(window.GeinSideModal);
+        window.GeinSideModal.open = (opts) => {
+            origOpen(opts);
+            document.querySelectorAll('#gein-side-body input').forEach(applyMaskToInput);
+        };
+    }
 });

@@ -157,7 +157,7 @@ class MeuPlanoModel extends Model
         $stmt->bindValue(':nome_fantasia', $fantasia);
         $stmt->bindValue(':documento', $documento);
         $stmt->bindValue(':email', trim((string) ($dados['email'] ?? '')) ?: null);
-        $stmt->bindValue(':telefone', trim((string) ($dados['telefone'] ?? '')) ?: null);
+        $stmt->bindValue(':telefone', (preg_replace('/\D+/', '', (string) ($dados['telefone'] ?? '')) ?: null));
         $stmt->bindValue(':endereco', trim((string) ($dados['endereco'] ?? '')) ?: null);
         $stmt->bindValue(':logo', $logo);
         $stmt->bindValue(':id', (int) ($atual['id'] ?? 1), PDO::PARAM_INT);

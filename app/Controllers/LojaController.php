@@ -158,6 +158,82 @@ class LojaController extends Controller
         ]);
     }
 
+    /** Reverse geocoding: converte coordenadas GPS (lat, lng) em endereço legível */
+    public function enderecoPorGps(): void
+    {
+        $input = $this->input();
+        $lat = isset($input['lat']) ? (float) $input['lat'] : null;
+        $lng = isset($input['lng']) ? (float) $input['lng'] : null;
+
+        if ($lat === null || $lng === null || abs($lat) > 90 || abs($lng) > 180) {
+            $this->json(['ok' => false, 'erro' => 'Coordenadas GPS inválidas.'], 422);
+            return;
+        }
+
+        if (!function_exists('curl_init')) {
+            $this->json(['ok' => false, 'erro' => 'Serviço de geolocalização indisponível no servidor.'], 500);
+            return;
+        }
+
+        $url = sprintf(
+            'https://nominatim.openstreetmap.org/reverse?format=json&lat=%.7f&lon=%.7f&addressdetails=1&accept-language=pt-BR',
+            $lat,
+            $lng
+        );
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 6,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_USERAGENT => 'GEIN-GestaoInteligente/2.1',
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $resp = curl_exec($ch);
+        $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($code !== 200 || !is_string($resp)) {
+            $this->json([
+                'ok' => true,
+                'endereco' => sprintf('Lat %.5f, Lng %.5f', $lat, $lng),
+                'coordenadas' => sprintf('%.6f, %.6f', $lat, $lng),
+                'aproximado' => true,
+            ]);
+            return;
+        }
+
+        $json = json_decode($resp, true);
+        $addr = is_array($json['address'] ?? null) ? $json['address'] : [];
+        $rua = (string) ($addr['road'] ?? $addr['pedestrian'] ?? $addr['residential'] ?? '');
+        $numero = (string) ($addr['house_number'] ?? '');
+        $bairro = (string) ($addr['suburb'] ?? $addr['neighbourhood'] ?? $addr['quarter'] ?? '');
+        $cidade = (string) ($addr['city'] ?? $addr['town'] ?? $addr['municipality'] ?? $addr['village'] ?? '');
+        $uf = (string) ($addr['state'] ?? '');
+        $cep = (string) ($addr['postcode'] ?? '');
+
+        $partes = [];
+        if ($rua !== '') {
+            $partes[] = $numero !== '' ? "{$rua}, {$numero}" : $rua;
+        }
+        if ($bairro !== '') {
+            $partes[] = $bairro;
+        }
+        if ($cidade !== '') {
+            $partes[] = $uf !== '' ? "{$cidade} - {$uf}" : $cidade;
+        }
+
+        $enderecoFormatado = !empty($partes)
+            ? implode(', ', $partes)
+            : (string) ($json['display_name'] ?? sprintf('Lat %.5f, Lng %.5f', $lat, $lng));
+
+        $this->json([
+            'ok' => true,
+            'endereco' => $enderecoFormatado,
+            'cep' => preg_replace('/\D+/', '', $cep),
+            'coordenadas' => sprintf('%.6f, %.6f', $lat, $lng),
+        ]);
+    }
+
     /** Passo 3 do Checkout Guiado: calcula distância real (KM) entre endereço da loja e do cliente + frete */
     public function calcularFrete(): void
     {
@@ -230,7 +306,7 @@ class LojaController extends Controller
     {
         $input = $this->input();
         $clienteNome = trim((string) ($input['cliente_nome'] ?? ''));
-        $clienteTelefone = trim((string) ($input['cliente_telefone'] ?? ''));
+        $clienteTelefone = preg_replace('/\D+/', '', (string) ($input['cliente_telefone'] ?? ''));
         $clienteEmail = trim((string) ($input['cliente_email'] ?? ''));
         $modalidadeEntrega = ($input['modalidade_entrega'] ?? 'delivery') === 'retirada' ? 'retirada' : 'delivery';
         $endereco = $modalidadeEntrega === 'delivery' ? trim((string) ($input['endereco_entrega'] ?? '')) : null;

@@ -66,7 +66,7 @@ class FornecedorModel extends Model
     public function create(array $data): int
     {
         $razao = trim((string) ($data['razao_social'] ?? ''));
-        $cnpj = trim((string) ($data['cnpj'] ?? ''));
+        $cnpj = preg_replace('/\D+/', '', (string) ($data['cnpj'] ?? '')) ?? '';
         if ($razao === '' || $cnpj === '') {
             throw new DomainException('Informe a razão social e o CNPJ do fornecedor.');
         }
@@ -80,7 +80,7 @@ class FornecedorModel extends Model
             $stmt->bindValue(':fantasia', trim((string) ($data['nome_fantasia'] ?? '')) ?: null);
             $stmt->bindValue(':cnpj', $cnpj);
             $stmt->bindValue(':categoria', trim((string) ($data['categoria'] ?? 'Geral')) ?: 'Geral');
-            $stmt->bindValue(':telefone', trim((string) ($data['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':telefone', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
             $stmt->bindValue(':email', trim((string) ($data['email'] ?? '')) ?: null);
             $stmt->bindValue(':endereco', trim((string) ($data['endereco'] ?? '')) ?: null);
             $stmt->bindValue(':obs', trim((string) ($data['observacoes'] ?? '')) ?: null);
@@ -103,7 +103,7 @@ class FornecedorModel extends Model
         }
 
         $razao = trim((string) ($data['razao_social'] ?? $existing['razao_social']));
-        $cnpj = trim((string) ($data['cnpj'] ?? $existing['cnpj']));
+        $cnpj = preg_replace('/\D+/', '', (string) ($data['cnpj'] ?? $existing['cnpj'])) ?? '';
         if ($razao === '' || $cnpj === '') {
             throw new DomainException('Razão social e CNPJ são obrigatórios.');
         }
@@ -127,7 +127,7 @@ class FornecedorModel extends Model
             $stmt->bindValue(':fantasia', trim((string) ($data['nome_fantasia'] ?? '')) ?: null);
             $stmt->bindValue(':cnpj', $cnpj);
             $stmt->bindValue(':categoria', trim((string) ($data['categoria'] ?? 'Geral')) ?: 'Geral');
-            $stmt->bindValue(':telefone', trim((string) ($data['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':telefone', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
             $stmt->bindValue(':email', trim((string) ($data['email'] ?? '')) ?: null);
             $stmt->bindValue(':endereco', trim((string) ($data['endereco'] ?? '')) ?: null);
             $stmt->bindValue(':obs', trim((string) ($data['observacoes'] ?? '')) ?: null);

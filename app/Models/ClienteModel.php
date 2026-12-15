@@ -103,7 +103,7 @@ class ClienteModel extends Model
             $stmt->bindValue(':nome', trim($nome));
             $stmt->bindValue(':doc', substr($docPseudo, 0, 20));
             $stmt->bindValue(':email', trim((string) ($email ?? '')) ?: null);
-            $stmt->bindValue(':tel', trim($telefone));
+            $stmt->bindValue(':tel', $digits ?: null);
             $stmt->bindValue(':end', trim((string) ($endereco ?? '')) ?: null);
             $stmt->execute();
             return (int) $this->db->lastInsertId();
@@ -122,7 +122,7 @@ class ClienteModel extends Model
             $stmt->bindValue(':razao_social', trim((string) $dados['razao_social']));
             $stmt->bindValue(':documento', preg_replace('/\D+/', '', (string) $dados['documento']));
             $stmt->bindValue(':email', trim((string) ($dados['email'] ?? '')) ?: null);
-            $stmt->bindValue(':telefone', trim((string) ($dados['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':telefone', (preg_replace('/\D+/', '', (string) ($dados['telefone'] ?? '')) ?: null));
             $stmt->bindValue(':endereco', trim((string) ($dados['endereco'] ?? '')) ?: null);
             $stmt->execute();
         } catch (PDOException $exception) {
@@ -156,7 +156,7 @@ class ClienteModel extends Model
             $stmt->bindValue(':razao_social', trim((string) ($dados['razao_social'] ?? $existing['razao_social'])));
             $stmt->bindValue(':documento', preg_replace('/\D+/', '', (string) ($dados['documento'] ?? $existing['documento'])));
             $stmt->bindValue(':email', trim((string) ($dados['email'] ?? $existing['email'])) ?: null);
-            $stmt->bindValue(':telefone', trim((string) ($dados['telefone'] ?? $existing['telefone'])) ?: null);
+            $stmt->bindValue(':telefone', (preg_replace('/\D+/', '', (string) ($dados['telefone'] ?? $existing['telefone'])) ?: null));
             $stmt->bindValue(':endereco', trim((string) ($dados['endereco'] ?? $existing['endereco'])) ?: null);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();

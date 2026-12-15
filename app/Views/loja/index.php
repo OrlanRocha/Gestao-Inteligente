@@ -1026,6 +1026,33 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
                         <input id="wiz-email" type="email" name="cliente_email" placeholder="cliente@email.com">
                     </div>
                     <div id="wiz-delivery-fields" style="display:flex; flex-direction:column; gap:0.65rem;">
+                        <!-- Seletor de modo de endereço: Manual / Por CEP / Por GPS -->
+                        <div class="gein-inline" style="gap:0.4rem; flex-wrap:wrap;">
+                            <button type="button" class="gein-btn sm secondary addr-mode-btn active" data-addr-mode="cep">🔎 Buscar por CEP</button>
+                            <button type="button" class="gein-btn sm secondary addr-mode-btn" data-addr-mode="gps">📍 Minha Localização</button>
+                            <button type="button" class="gein-btn sm secondary addr-mode-btn" data-addr-mode="manual">✏️ Manual</button>
+                        </div>
+
+                        <!-- Modo CEP -->
+                        <div id="wiz-addr-cep-box" style="display:grid; grid-template-columns:1fr 1fr; gap:0.55rem;">
+                            <div class="wiz-field">
+                                <label for="wiz-cep">CEP</label>
+                                <input id="wiz-cep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000">
+                            </div>
+                            <div class="wiz-field">
+                                <label for="wiz-num">Número / Compl.</label>
+                                <input id="wiz-num" type="text" placeholder="Ex: 120, Ap 4">
+                            </div>
+                        </div>
+
+                        <!-- Modo GPS -->
+                        <div id="wiz-addr-gps-box" style="display:none; flex-direction:column; gap:0.45rem;">
+                            <button type="button" class="gein-btn sm" id="wiz-btn-gps" style="align-self:flex-start;">
+                                <?= Icon::svg('pin'); ?> Obter Endereço pelo GPS
+                            </button>
+                            <small class="gein-muted" id="wiz-gps-coords" style="display:none;"></small>
+                        </div>
+
                         <div class="wiz-field">
                             <label for="wiz-end">Endereço Completo de Entrega *</label>
                             <input id="wiz-end" type="text" name="endereco_entrega" placeholder="Rua, número, bairro, cidade">
@@ -1558,6 +1585,104 @@ $pedidoConfirmado = isset($_GET['pedido']) ? trim((string) $_GET['pedido']) : ''
         };
 
         document.getElementById('wiz-btn-frete')?.addEventListener('click', calcularFrete);
+
+        // 3 Modos de Endereço: CEP (ViaCEP), GPS (Reverse Geocoding) e Manual
+        const cepBox = document.getElementById('wiz-addr-cep-box');
+        const gpsBox = document.getElementById('wiz-addr-gps-box');
+        const cepInput = document.getElementById('wiz-cep');
+        const numInput = document.getElementById('wiz-num');
+        const endInput = document.getElementById('wiz-end');
+        const gpsCoordsEl = document.getElementById('wiz-gps-coords');
+        let cepBaseData = null;
+
+        const atualizarEnderecoPorCep = () => {
+            if (!cepBaseData || !endInput) return;
+            const num = (numInput?.value || '').trim();
+            const ruaComNum = num ? `${cepBaseData.logradouro}, ${num}` : cepBaseData.logradouro;
+            const partes = [ruaComNum, cepBaseData.bairro, `${cepBaseData.localidade} - ${cepBaseData.uf}`].filter(Boolean);
+            endInput.value = partes.join(', ');
+        };
+
+        document.querySelectorAll('.addr-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.addr-mode-btn').forEach((b) => {
+                    b.classList.remove('active');
+                    b.classList.add('secondary');
+                });
+                btn.classList.add('active');
+                btn.classList.remove('secondary');
+                const mode = btn.dataset.addrMode;
+                if (cepBox) cepBox.style.display = mode === 'cep' ? 'grid' : 'none';
+                if (gpsBox) gpsBox.style.display = mode === 'gps' ? 'flex' : 'none';
+                if (mode === 'manual') endInput?.focus();
+                if (mode === 'cep') cepInput?.focus();
+            });
+        });
+
+        cepInput?.addEventListener('input', async () => {
+            let digits = cepInput.value.replace(/\D/g, '').slice(0, 8);
+            cepInput.value = digits.length > 5 ? `${digits.slice(0, 5)}-${digits.slice(5)}` : digits;
+            if (digits.length === 8) {
+                try {
+                    const r = await fetch(`https://viacep.com.br/ws/${digits}/json/`);
+                    const d = await r.json();
+                    if (!d.erro) {
+                        cepBaseData = d;
+                        atualizarEnderecoPorCep();
+                        showMsg(`CEP encontrado: ${d.logradouro || ''} — ${d.bairro || ''}, ${d.localidade}/${d.uf}. Informe o número!`, 'ok');
+                        numInput?.focus();
+                    } else {
+                        showMsg('CEP não encontrado. Verifique os dígitos ou digite manualmente.', 'err');
+                    }
+                } catch (_) {
+                    showMsg('Não foi possível consultar o CEP agora. Digite o endereço manualmente.', 'err');
+                }
+            }
+        });
+        numInput?.addEventListener('input', atualizarEnderecoPorCep);
+
+        document.getElementById('wiz-btn-gps')?.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                showMsg('Seu navegador não suporta geolocalização. Use CEP ou digite manualmente.', 'err');
+                return;
+            }
+            const btn = document.getElementById('wiz-btn-gps');
+            btn.disabled = true; btn.textContent = 'Obtendo coordenadas...';
+            navigator.geolocation.getCurrentPosition(
+                async (pos) => {
+                    const lat = pos.coords.latitude;
+                    const lng = pos.coords.longitude;
+                    try {
+                        const r = await fetch('/loja/endereco-por-gps', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                            body: JSON.stringify({ lat, lng })
+                        });
+                        const data = await r.json();
+                        if (data.ok && data.endereco) {
+                            endInput.value = data.endereco;
+                            if (gpsCoordsEl) {
+                                gpsCoordsEl.style.display = 'block';
+                                gpsCoordsEl.textContent = `📍 Coordenadas capturadas: ${data.coordenadas}`;
+                            }
+                            showMsg('Endereço preenchido pela sua localização! Confira o número e calcule o frete.', 'ok');
+                            calcularFrete();
+                        } else {
+                            showMsg(data.erro || 'Não foi possível identificar o endereço.', 'err');
+                        }
+                    } catch (_) {
+                        showMsg('Erro ao converter localização em endereço.', 'err');
+                    } finally {
+                        btn.disabled = false; btn.textContent = 'Obter Endereço pelo GPS';
+                    }
+                },
+                () => {
+                    btn.disabled = false; btn.textContent = 'Obter Endereço pelo GPS';
+                    showMsg('Permissão de localização negada. Use CEP ou digite manualmente.', 'err');
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        });
         document.getElementById('wiz-btn-step3')?.addEventListener('click', async () => {
             const nome = (document.getElementById('wiz-nome')?.value || '').trim();
             if (!nome) { showMsg('Informe seu nome completo.', 'err'); return; }

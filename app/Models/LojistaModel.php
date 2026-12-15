@@ -51,7 +51,7 @@ class LojistaModel extends Model
     {
         $fantasia = trim((string) ($data['nome_fantasia'] ?? ''));
         $razao = trim((string) ($data['razao_social'] ?? '')) ?: $fantasia;
-        $doc = trim((string) ($data['documento'] ?? ''));
+        $doc = preg_replace('/\D+/', '', (string) ($data['documento'] ?? '')) ?? '';
         $resp = trim((string) ($data['responsavel_nome'] ?? ''));
         $email = strtolower(trim((string) ($data['email'] ?? '')));
 
@@ -91,7 +91,7 @@ class LojistaModel extends Model
             $stmt->bindValue(':doc', $doc);
             $stmt->bindValue(':resp', $resp);
             $stmt->bindValue(':email', $email);
-            $stmt->bindValue(':tel', trim((string) ($data['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':tel', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
             $stmt->bindValue(':end', trim((string) ($data['endereco'] ?? '')) ?: null);
             $stmt->bindValue(':lim', max(1, (int) ($data['limite_usuarios'] ?? 10)), PDO::PARAM_INT);
             $stmt->bindValue(':status', $status);
@@ -116,7 +116,7 @@ class LojistaModel extends Model
 
         $fantasia = trim((string) ($data['nome_fantasia'] ?? $existing['nome_fantasia']));
         $razao = trim((string) ($data['razao_social'] ?? $existing['razao_social'])) ?: $fantasia;
-        $doc = trim((string) ($data['documento'] ?? $existing['documento']));
+        $doc = preg_replace('/\D+/', '', (string) ($data['documento'] ?? $existing['documento'])) ?? '';
         $resp = trim((string) ($data['responsavel_nome'] ?? $existing['responsavel_nome']));
         $email = strtolower(trim((string) ($data['email'] ?? $existing['email'])));
         $status = in_array($data['status'] ?? $existing['status'], ['ativo', 'trial', 'suspenso', 'cancelado'], true)
@@ -146,7 +146,7 @@ class LojistaModel extends Model
             $stmt->bindValue(':doc', $doc);
             $stmt->bindValue(':resp', $resp);
             $stmt->bindValue(':email', $email);
-            $stmt->bindValue(':tel', trim((string) ($data['telefone'] ?? '')) ?: null);
+            $stmt->bindValue(':tel', (preg_replace('/\D+/', '', (string) ($data['telefone'] ?? '')) ?: null));
             $stmt->bindValue(':end', trim((string) ($data['endereco'] ?? '')) ?: null);
             $stmt->bindValue(':lim', max(1, (int) ($data['limite_usuarios'] ?? $existing['limite_usuarios'])), PDO::PARAM_INT);
             $stmt->bindValue(':status', $status);

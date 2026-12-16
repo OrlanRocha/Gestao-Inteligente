@@ -362,7 +362,6 @@ class LojaController extends Controller
         }
 
         $itens = [];
-        $fichasBaixar = [];
         if (isset($input['itens']) && is_array($input['itens'])) {
             $itens = $input['itens'];
         } elseif (!empty($input['produto_id']) && is_array($input['produto_id'])) {
@@ -372,9 +371,6 @@ class LojaController extends Controller
             $cardapioIds = is_array($input['cardapio_id'] ?? null) ? $input['cardapio_id'] : [];
             $removidosArr = is_array($input['removidos'] ?? null) ? $input['removidos'] : [];
             $adicionadosArr = is_array($input['adicionados'] ?? null) ? $input['adicionados'] : [];
-
-            $fallbackEstoque = $this->estoque->disponiveisParaVenda();
-            $fallbackEstoqueId = (int) ($fallbackEstoque[0]['id'] ?? 1);
 
             foreach ($input['produto_id'] as $idx => $pid) {
                 $idProd = (int) $pid;
@@ -386,25 +382,14 @@ class LojaController extends Controller
                 $obsItem = trim((string) ($obsItens[$idx] ?? ''));
 
                 if ($cardapioId > 0) {
-                    $prd = $this->produtos->find($cardapioId);
-                    if ($prd !== null) {
-                        $estRefId = !empty($prd['estoque_id']) ? (int) $prd['estoque_id'] : $fallbackEstoqueId;
-                        $itens[] = [
-                            'produto_id' => $estRefId,
-                            'descricao_override' => (string) $prd['nome'],
-                            'preco_override' => (float) $prd['preco_venda'],
-                            'quantidade' => $qtd,
-                            'acrescimo' => $acr,
-                            'observacao' => $obsItem,
-                        ];
-                        $fichasBaixar[] = [
-                            'cardapio_id' => $cardapioId,
-                            'qtd' => $qtd,
-                            'removidos' => array_filter(explode(',', (string) ($removidosArr[$idx] ?? ''))),
-                            'adicionados' => array_filter(explode(',', (string) ($adicionadosArr[$idx] ?? ''))),
-                        ];
-                        continue;
-                    }
+                    $itens[] = [
+                        'cardapio_id' => $cardapioId,
+                        'quantidade' => $qtd,
+                        'observacao' => $obsItem,
+                        'removidos' => explode(',', (string) ($removidosArr[$idx] ?? '')),
+                        'adicionados' => explode(',', (string) ($adicionadosArr[$idx] ?? '')),
+                    ];
+                    continue;
                 }
 
                 if ($idProd > 0) {
@@ -427,40 +412,7 @@ class LojaController extends Controller
             ? max(0.0, (float) str_replace(',', '.', (string) ($input['taxa_entrega'] ?? ($emp['frete_taxa_fixa'] ?? 5.0))))
             : 0.0;
 
-        // Calcula subtotal preliminar para validar pedido mínimo e cupom
-        $subtotalCalc = 0.0;
-        foreach ($itens as $itTmp) {
-            $qTmp = max(1, (int) ($itTmp['quantidade'] ?? 1));
-            $pTmp = (float) ($itTmp['preco_override'] ?? 0);
-            if ($pTmp <= 0 && !empty($itTmp['produto_id'])) {
-                $estRow = $this->estoque->find((int) $itTmp['produto_id']);
-                $pTmp = (float) ($estRow['preco_venda'] ?? 0);
-            }
-            $subtotalCalc += ($pTmp + (float) ($itTmp['acrescimo'] ?? 0)) * $qTmp;
-        }
-
-        $pedidoMinimo = (float) ($emp['loja_pedido_minimo'] ?? 0);
-        if ($modalidadeEntrega === 'delivery' && $pedidoMinimo > 0 && $subtotalCalc < $pedidoMinimo) {
-            throw new InvalidArgumentException(sprintf(
-                'O pedido mínimo para Delivery é de R$ %s.',
-                number_format($pedidoMinimo, 2, ',', '.')
-            ));
-        }
-
-        $descontoCupom = 0.0;
-        $cupomAplicadoId = null;
         $cupomCodigo = strtoupper(trim((string) ($input['cupom_codigo'] ?? '')));
-        if ($cupomCodigo !== '') {
-            $valCupom = $this->cupons->validarParaPedido($cupomCodigo, $subtotalCalc, $taxaEntrega);
-            if (!empty($valCupom['ok'])) {
-                $cupomAplicadoId = (int) $valCupom['id'];
-                $descontoCupom = (float) ($valCupom['desconto'] ?? 0);
-                if (!empty($valCupom['frete_gratis'])) {
-                    $taxaEntrega = 0.0;
-                }
-            }
-        }
-
         // Salva/atualiza cliente pelo telefone para próximas compras guiadas
         $clienteId = $clienteTelefone !== ''
             ? $this->clientes->upsertFromLoja($clienteNome, $clienteTelefone, $clienteEmail, $endereco)
@@ -478,7 +430,7 @@ class LojaController extends Controller
         if ($obsUsuario !== '') {
             $obsPartes[] = $obsUsuario;
         }
-        if ($cupomAplicadoId !== null && $cupomCodigo !== '') {
+        if ($cupomCodigo !== '') {
             $obsPartes[] = 'Cupom: ' . $cupomCodigo;
         }
 
@@ -490,29 +442,15 @@ class LojaController extends Controller
             'endereco_entrega' => $endereco,
             'forma_pagamento' => (string) ($input['forma_pagamento'] ?? 'pix'),
             'taxa_entrega' => $taxaEntrega,
-            'desconto' => $descontoCupom,
+            'cupom_codigo' => $cupomCodigo,
+            'pedido_minimo' => (float) ($emp['loja_pedido_minimo'] ?? 0),
             'observacao' => implode(' • ', $obsPartes),
             'enviar_kds' => 1,
             'finalizar_agora' => 0,
             'origem' => 'loja_online',
         ], $itens, null);
 
-        if ($cupomAplicadoId !== null) {
-            $this->cupons->registrarUso($cupomAplicadoId);
-        }
-
         $pedido = $this->pdv->findWithItems($pedidoId);
-        // Dá baixa nos insumos da ficha técnica para cada produto composto vendido
-        foreach ($fichasBaixar as $fb) {
-            $this->produtos->baixarEstoquePorFicha(
-                (int) $fb['cardapio_id'],
-                (int) $fb['qtd'],
-                $fb['removidos'],
-                $fb['adicionados'],
-                null,
-                (string) ($pedido['numero_pedido'] ?? ('#' . $pedidoId))
-            );
-        }
         if ($pedido !== null) {
             $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, $clienteEmail ?: null);
         }

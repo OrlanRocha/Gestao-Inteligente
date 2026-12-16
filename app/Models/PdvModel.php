@@ -198,7 +198,7 @@ class PdvModel extends Model
             $dados['forma_pagamento'] ?? 'pix',
             ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito'],
             true
-        ) ? (string) $dados['forma_pagamento'] : 'pix';
+        ) ? (string) ($dados['forma_pagamento'] ?? 'pix') : 'pix';
 
         $taxaEntrega = $tipo === 'delivery' ? max(0.0, (float) ($dados['taxa_entrega'] ?? 0)) : 0.0;
         $desconto = max(0.0, (float) ($dados['desconto'] ?? 0));
@@ -210,8 +210,27 @@ class PdvModel extends Model
             $subtotal = 0.0;
             $itensResolvidos = $this->resolverEValidarItens($itens, $subtotal);
 
+            if ($tipo === 'delivery' && $subtotal < ($dados['pedido_minimo'] ?? 0)) {
+                throw new DomainException(sprintf('Pedido mínimo de R$ %s.', number_format($dados['pedido_minimo'], 2, ',', '.')));
+            }
+            $cupomId = null;
+            if (!empty($dados['cupom_codigo'])) {
+                $cupons = new CupomModel($this->db);
+                $cupom = $cupons->validarParaPedido($dados['cupom_codigo'], $subtotal, $taxaEntrega);
+                if (!$cupom['ok']) {
+                    throw new DomainException($cupom['erro']);
+                }
+                $cupomId = $cupom['id'];
+                $cupons->registrarUso($cupomId);
+                $desconto = $cupom['desconto'];
+                if ($cupom['frete_gratis']) {
+                    $taxaEntrega = 0.0;
+                }
+            }
+
             $total = max(0.0, round($subtotal + $taxaEntrega - $desconto, 2));
-            $numeroPedido = $this->gerarNumeroPedido();
+            // Reserva o ID sem disputar MAX(id) com outras vendas.
+            $numeroPedido = 'TMP-' . bin2hex(random_bytes(12));
 
             $clienteId = !empty($dados['cliente_id']) ? (int) $dados['cliente_id'] : null;
             $clienteNome = trim((string) ($dados['cliente_nome'] ?? ''));
@@ -267,6 +286,9 @@ class PdvModel extends Model
             $insertPedido->execute();
 
             $pedidoId = (int) $this->db->lastInsertId();
+            $numeroPedido = sprintf('PDV-%04d', $pedidoId);
+            $this->db->prepare('UPDATE pedidoloja SET numero_pedido = ?, cupom_id = ? WHERE id = ?')
+                ->execute([$numeroPedido, $cupomId, $pedidoId]);
             $this->inserirItensEBaixarEstoque($pedidoId, $numeroPedido, $itensResolvidos, $usuarioId);
 
             $this->db->commit();
@@ -285,17 +307,17 @@ class PdvModel extends Model
             throw new DomainException('Adicione pelo menos um item para lançar na comanda/mesa.');
         }
 
-        $pedido = $this->findWithItems($pedidoId);
-        if ($pedido === null) {
-            throw new DomainException('Comanda/Mesa não encontrada.');
-        }
-
-        if (in_array((string) $pedido['status'], ['concluido', 'cancelado'], true)) {
-            throw new DomainException('Esta comanda/mesa já foi encerrada.');
-        }
-
         $this->db->beginTransaction();
         try {
+            $pedido = $this->bloquearPedido($pedidoId);
+            if ($pedido === null) {
+                throw new DomainException('Comanda/Mesa não encontrada.');
+            }
+
+            if (in_array((string) $pedido['status'], ['concluido', 'cancelado'], true)) {
+                throw new DomainException('Esta comanda/mesa já foi encerrada.');
+            }
+
             $adicionalSubtotal = 0.0;
             $itensResolvidos = $this->resolverEValidarItens($itens, $adicionalSubtotal);
 
@@ -334,47 +356,40 @@ class PdvModel extends Model
             throw new DomainException('Status de pedido inválido.');
         }
 
-        $pedido = $this->findWithItems($id);
-        if ($pedido === null) {
-            throw new DomainException('Pedido não encontrado.');
-        }
-
-        $statusAnterior = (string) $pedido['status'];
-        if ($statusAnterior === $novoStatus) {
-            return;
-        }
-
         $this->db->beginTransaction();
         try {
+            $pedido = $this->bloquearPedido($id);
+            if ($pedido === null) {
+                throw new DomainException('Pedido não encontrado.');
+            }
+
+            $statusAnterior = (string) $pedido['status'];
+            if ($statusAnterior === $novoStatus) {
+                $this->db->commit();
+                return;
+            }
+
+            if ($statusAnterior === 'cancelado') {
+                throw new DomainException('Pedido cancelado não pode ser reaberto.');
+            }
+
             $stmt = $this->db->prepare('UPDATE pedidoloja SET status = :status, updated_at = NOW() WHERE id = :id');
             $stmt->bindValue(':status', $novoStatus);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
 
-            if ($novoStatus === 'cancelado' && $statusAnterior !== 'cancelado') {
-                $estornoEstoque = $this->db->prepare(
-                    'UPDATE estoque SET quantidade = quantidade + :qtd, updated_at = NOW() WHERE id = :id'
-                );
-                $movStmt = $this->db->prepare(
-                    'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
-                     VALUES (:produto_id, :usuario_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())'
-                );
-
-                foreach ($pedido['itens'] as $item) {
-                    if (empty($item['produto_id'])) {
-                        continue;
-                    }
-                    $estornoEstoque->bindValue(':qtd', (int) $item['quantidade'], PDO::PARAM_INT);
-                    $estornoEstoque->bindValue(':id', (int) $item['produto_id'], PDO::PARAM_INT);
-                    $estornoEstoque->execute();
-
-                    $movStmt->bindValue(':produto_id', (int) $item['produto_id'], PDO::PARAM_INT);
-                    $movStmt->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-                    $movStmt->bindValue(':tipo', 'entrada');
-                    $movStmt->bindValue(':quantidade', (int) $item['quantidade'], PDO::PARAM_INT);
-                    $movStmt->bindValue(':valor_unitario', (float) $item['preco_unitario']);
-                    $movStmt->bindValue(':observacao', 'Estorno cancelamento ' . $pedido['numero_pedido']);
-                    $movStmt->execute();
+            if ($novoStatus === 'cancelado') {
+                if ($pedido['cupom_id'] !== null) {
+                    $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
+                        ->execute([$pedido['cupom_id']]);
+                }
+                $itens = $this->db->prepare('SELECT produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
+                $itens->execute([$id]);
+                foreach ($itens->fetchAll(PDO::FETCH_ASSOC) as $item) {
+                    $consumo = $item['consumo_json'] !== null
+                        ? json_decode($item['consumo_json'], true, 512, JSON_THROW_ON_ERROR)
+                        : ($item['produto_id'] ? [$item['produto_id'] => $item['quantidade']] : []);
+                    $this->movimentarConsumo($consumo, $pedido['numero_pedido'], $usuarioId, true, $item);
                 }
             }
 
@@ -429,51 +444,55 @@ class PdvModel extends Model
         }
     }
 
+    private function bloquearPedido(int $id): ?array
+    {
+        $stmt = $this->db->prepare('SELECT * FROM pedidoloja WHERE id = ? FOR UPDATE');
+        $stmt->execute([$id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
     private function resolverEValidarItens(array $itens, float &$subtotal): array
     {
         $itensResolvidos = [];
-        $prodStmt = $this->db->prepare(
-            'SELECT id, descricao, quantidade, preco_venda FROM estoque WHERE id = :id FOR UPDATE'
-        );
-
+        $produtos = new ProdutoModel($this->db);
+        $estoque = new EstoqueModel($this->db);
         foreach ($itens as $item) {
-            $produtoId = (int) ($item['produto_id'] ?? 0);
             $quantidade = (int) ($item['quantidade'] ?? 0);
-            $acrescimo = max(0.0, (float) str_replace(',', '.', (string) ($item['acrescimo'] ?? 0)));
+            if ($quantidade <= 0) {
+                throw new DomainException('Quantidade inválida.');
+            }
             $obsItem = trim((string) ($item['observacao'] ?? '')) ?: null;
-
-            if ($produtoId <= 0 || $quantidade <= 0) {
-                continue;
+            $consumo = [];
+            if (!empty($item['cardapio_id'])) {
+                $produto = $produtos->find((int) $item['cardapio_id']);
+                if (!$produto || !$produto['ativo']) {
+                    throw new DomainException('Produto indisponível no cardápio.');
+                }
+                $descFinal = $produto['nome'];
+                $produtoId = null;
+                $acrescimo = 0.0;
+                if ($produto['componentes']) {
+                    [$consumo, $acrescimo] = $this->calcularFicha($produto, $item, $quantidade);
+                } elseif ($produto['estoque_id']) {
+                    $produtoId = (int) $produto['estoque_id'];
+                    $consumo[$produtoId] = $quantidade;
+                }
+            } else {
+                $produtoId = (int) ($item['produto_id'] ?? 0);
+                $produto = $estoque->find($produtoId);
+                if (!$produto || !$produto['ativo']) {
+                    throw new DomainException('Produto indisponível no estoque.');
+                }
+                $descFinal = $produto['descricao'];
+                $acrescimo = max(0.0, (float) str_replace(',', '.', (string) ($item['acrescimo'] ?? 0)));
+                $consumo[$produtoId] = $quantidade;
             }
-
-            $prodStmt->bindValue(':id', $produtoId, PDO::PARAM_INT);
-            $prodStmt->execute();
-            $produto = $prodStmt->fetch(PDO::FETCH_ASSOC);
-
-            if (!$produto) {
-                throw new DomainException("Produto #{$produtoId} não encontrado no estoque.");
-            }
-
-            if ((int) $produto['quantidade'] < $quantidade) {
-                throw new DomainException(
-                    sprintf(
-                        'Estoque insuficiente para "%s" (disponível: %d).',
-                        $produto['descricao'],
-                        (int) $produto['quantidade']
-                    )
-                );
-            }
-
-            $precoUnitario = array_key_exists('preco_override', $item)
-                ? max(0.0, (float) $item['preco_override'])
-                : (float) $produto['preco_venda'];
-            $descFinal = !empty($item['descricao_override'])
-                ? trim((string) $item['descricao_override'])
-                : (string) $produto['descricao'];
+            $precoUnitario = (float) $produto['preco_venda'];
             $itemSubtotal = round(($precoUnitario + $acrescimo) * $quantidade, 2);
             $subtotal += $itemSubtotal;
 
             $itensResolvidos[] = [
+                'consumo' => $consumo,
                 'produto_id' => $produtoId,
                 'descricao' => $descFinal,
                 'quantidade' => $quantidade,
@@ -491,49 +510,84 @@ class PdvModel extends Model
         return $itensResolvidos;
     }
 
+    private function calcularFicha(array $produto, array $item, int $quantidade): array
+    {
+        $consumo = [];
+        $acrescimo = 0.0;
+        $removidos = array_map('intval', (array) ($item['removidos'] ?? []));
+        $adicionados = array_map('intval', (array) ($item['adicionados'] ?? []));
+        foreach ($produto['componentes'] as $c) {
+            $id = (int) $c['id'];
+            $remover = $produto['permite_personalizar'] && $c['removivel'] && in_array($id, $removidos, true);
+            $extra = $produto['permite_personalizar'] && $c['adicionavel'] && in_array($id, $adicionados, true);
+            $unidades = 1 - (int) $remover + (int) $extra;
+            $qtd = (int) ceil($unidades * (float) $c['quantidade_consumo'] * $quantidade);
+            if ($qtd > 0) {
+                $insumo = (int) $c['insumo_id'];
+                $consumo[$insumo] = ($consumo[$insumo] ?? 0) + $qtd;
+            }
+            if ($extra) {
+                $acrescimo += (float) $c['preco_adicional'];
+            }
+        }
+        return [$consumo, $acrescimo];
+    }
+
     private function inserirItensEBaixarEstoque(int $pedidoId, string $numeroPedido, array $itensResolvidos, ?int $usuarioId): void
     {
-        $insertItem = $this->db->prepare(
-            'INSERT INTO pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal)
-             VALUES (:pedido_id, :produto_id, :descricao, :quantidade, :preco_unitario, :acrescimo, :observacao, :subtotal)'
-        );
-        $baixaEstoque = $this->db->prepare(
-            'UPDATE estoque SET quantidade = quantidade - :qtd, updated_at = NOW() WHERE id = :id'
-        );
-        $movStmt = $this->db->prepare(
-            'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
-             VALUES (:produto_id, :usuario_id, :tipo, :quantidade, :valor_unitario, :observacao, NOW())'
-        );
-
+        // Bloqueie antes das FKs de pedido_itens adquirirem locks compartilhados.
+        // Toda venda reserva os produtos na mesma ordem, inclusive fichas distintas.
+        $necessario = [];
         foreach ($itensResolvidos as $item) {
-            $insertItem->bindValue(':pedido_id', $pedidoId, PDO::PARAM_INT);
-            $insertItem->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
-            $insertItem->bindValue(':descricao', $item['descricao']);
-            $insertItem->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
-            $insertItem->bindValue(':preco_unitario', $item['preco_unitario']);
-            $insertItem->bindValue(':acrescimo', $item['acrescimo']);
-            $insertItem->bindValue(':observacao', $item['observacao'], $item['observacao'] === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
-            $insertItem->bindValue(':subtotal', $item['subtotal']);
-            $insertItem->execute();
+            foreach ($item['consumo'] as $id => $qtd) {
+                $necessario[$id] = ($necessario[$id] ?? 0) + $qtd;
+            }
+        }
+        ksort($necessario);
+        $reservar = $this->db->prepare('SELECT quantidade FROM estoque WHERE id = ? AND ativo = 1 FOR UPDATE');
+        foreach ($necessario as $id => $qtd) {
+            $reservar->execute([$id]);
+            if ((int) $reservar->fetchColumn() < $qtd) {
+                throw new DomainException("Estoque insuficiente ou indisponível para o produto #{$id}.");
+            }
+        }
 
-            $baixaEstoque->bindValue(':qtd', $item['quantidade'], PDO::PARAM_INT);
-            $baixaEstoque->bindValue(':id', $item['produto_id'], PDO::PARAM_INT);
-            $baixaEstoque->execute();
-
-            $movStmt->bindValue(':produto_id', $item['produto_id'], PDO::PARAM_INT);
-            $movStmt->bindValue(':usuario_id', $usuarioId, $usuarioId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
-            $movStmt->bindValue(':tipo', 'saida');
-            $movStmt->bindValue(':quantidade', $item['quantidade'], PDO::PARAM_INT);
-            $movStmt->bindValue(':valor_unitario', $item['preco_unitario']);
-            $movStmt->bindValue(':observacao', 'Venda ' . $numeroPedido);
-            $movStmt->execute();
+        $insert = $this->db->prepare(
+            'INSERT INTO pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal, consumo_json)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        foreach ($itensResolvidos as $item) {
+            $insert->execute([
+                $pedidoId, $item['produto_id'], $item['descricao'], $item['quantidade'],
+                $item['preco_unitario'], $item['acrescimo'], $item['observacao'], $item['subtotal'],
+                json_encode($item['consumo'], JSON_THROW_ON_ERROR),
+            ]);
+            $this->movimentarConsumo($item['consumo'], $numeroPedido, $usuarioId, false, $item);
         }
     }
 
-    private function gerarNumeroPedido(): string
+    private function movimentarConsumo(array $consumo, string $numero, ?int $usuarioId, bool $estorno, array $item): void
     {
-        $maxId = (int) $this->db->query('SELECT COALESCE(MAX(id), 0) FROM pedidoloja')->fetchColumn();
-        return sprintf('PDV-%04d', $maxId + 1);
+        $saldo = $this->db->prepare(
+            'UPDATE estoque SET quantidade = quantidade + ?, updated_at = NOW() WHERE id = ?'
+            . ($estorno ? '' : ' AND ativo = 1 AND quantidade >= ?')
+        );
+        $movimento = $this->db->prepare(
+            'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
+             SELECT id, ?, ?, ?, COALESCE(?, custo_medio), ?, NOW() FROM estoque WHERE id = ?'
+        );
+        ksort($consumo);
+        foreach ($consumo as $id => $qtd) {
+            $saldo->execute($estorno ? [$qtd, $id] : [-$qtd, $id, $qtd]);
+            if ($saldo->rowCount() !== 1) {
+                throw new DomainException("Estoque insuficiente ou indisponível para o produto #{$id}.");
+            }
+            $movimento->execute([
+                $usuarioId, $estorno ? 'entrada' : 'saida', $qtd,
+                $item['produto_id'] ? $item['preco_unitario'] : null,
+                ($estorno ? 'Estorno cancelamento ' : 'Venda ') . $numero, $id,
+            ]);
+        }
     }
 
     private function anexarItens(array $pedidos): array

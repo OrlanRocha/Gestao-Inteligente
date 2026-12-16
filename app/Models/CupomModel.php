@@ -38,7 +38,7 @@ class CupomModel extends Model
             return null;
         }
         try {
-            $stmt = $this->db->prepare('SELECT * FROM cupons_desconto WHERE UPPER(codigo) = :cod LIMIT 1');
+            $stmt = $this->db->prepare('SELECT * FROM cupons_desconto WHERE codigo = :cod LIMIT 1' . ($this->db->inTransaction() ? ' FOR UPDATE' : ''));
             $stmt->bindValue(':cod', $cod);
             $stmt->execute();
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -163,11 +163,13 @@ class CupomModel extends Model
 
     public function registrarUso(int $id): void
     {
-        try {
-            $stmt = $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = usos_atuais + 1, updated_at = NOW() WHERE id = :id');
-            $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-            $stmt->execute();
-        } catch (PDOException) {
+        $stmt = $this->db->prepare(
+            'UPDATE cupons_desconto SET usos_atuais = usos_atuais + 1
+             WHERE id = ? AND ativo = 1 AND (limite_usos = 0 OR usos_atuais < limite_usos)'
+        );
+        $stmt->execute([$id]);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('Cupom indisponível.');
         }
     }
 

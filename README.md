@@ -14,7 +14,15 @@ Sistema de **PDV, Delivery e Gestão Empresarial** em **PHP 8.4**, estruturado n
 
 ## Requisitos
 - **PHP 8.4+** com extensões `pdo` e `pdo_mysql` habilitadas.
-- **MySQL 8+** ou **MariaDB 10.4+**.
+- **MariaDB 10.4+** para o SQL distribuído. As migrações usam `ADD COLUMN IF NOT EXISTS` e precisam de adaptação para MySQL 8.
+
+## Atualização de pedidos e estoque
+
+Faça backup antes da atualização. Se o banco já tem as migrações 001 a 017, aplique **018_consumo_pedidos.sql** na base da instalação antes de liberar pedidos. O instalador permite executar uma migração individual. Reserve o SQL consolidado para instalações novas, pois inclui dados de exemplo.
+
+- A venda usa a ficha técnica quando existente. Caso contrário, usa o estoque vinculado. Produtos de cardápio sem ambos são vendidos sem movimentar estoque.
+- O cancelamento é definitivo, devolve o uso do cupom e repõe as quantidades registradas na venda. Pedidos anteriores à migração só permitem estorno pelo vínculo antigo. Confira divergências históricas separadamente.
+- Cada instalação deve usar uma base própria por loja. O cadastro de lojistas e as permissões de perfil não separam pedidos e estoque de lojas diferentes na mesma base.
 
 ## Instalação e execução local
 1. Clone o repositório:
@@ -24,17 +32,25 @@ Sistema de **PDV, Delivery e Gestão Empresarial** em **PHP 8.4**, estruturado n
    ```
 2. Importe o banco de dados (completo em um único arquivo ou separado por migrations/seeds):
    ```bash
-   mysql -u root < database/bancoGestaoInteligente.sql
+   mysql --default-character-set=utf8mb4 -u root < database/bancoGestaoInteligente.sql
    ```
 3. (Opcional) Copie `.env.example` para `.env` e ajuste as credenciais (`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`).
 4. Inicie o servidor embutido do PHP 8.4 apontando para `public/`:
    ```bash
    php -S 127.0.0.1:8000 -t public public/index.php
    ```
-   *(ou `composer serve`)*
+   *(ou `composer serve` na porta 8300)*
 5. Acesse `http://127.0.0.1:8000/login` com o acesso inicial:
    - **E-mail:** `admin@gestaointeligente.com`
    - **Senha:** `admin123`
+
+Para instalação guiada, use `/instalador` em ambiente restrito, configure o administrador e ative a trava antes de publicar. Substitua as credenciais de exemplo.
+
+## Verificação e manutenção
+
+Execute `composer test` com PHP 8.4, PDO MySQL, mbstring e MariaDB em 127.0.0.1. Use uma instância de desenvolvimento com permissão para criar e excluir bases temporárias. As variáveis `TEST_USER` e `TEST_PASSWORD` configuram o acesso (padrão local root sem senha). A suíte usa bases aleatórias com prefixo `gein_test_` e testa também instalação, backup, restauração e concorrência.
+
+Depois de alterar migrações ou dados iniciais, execute `php database/consolidar.php`. O GitHub Actions confere a sincronização do SQL e executa os testes.
 
 ## Estrutura do projeto (MVC + POO + Rotas Amigáveis)
 ```text
@@ -49,7 +65,7 @@ Gestao-Inteligente/
 │   ├── autoload.php        # Autoloader PSR-4
 │   └── bootstrap.php       # Inicialização da aplicação
 ├── database/
-│   ├── migrations/         # 001_create_schema.sql
+│   ├── migrations/         # 001 a 018
 │   ├── seeds/              # 001_initial_seed.sql
 │   └── bancoGestaoInteligente.sql
 ├── docs/                   # Documentação técnica

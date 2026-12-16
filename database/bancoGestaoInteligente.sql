@@ -1,4 +1,7 @@
-﻿-- GestÃ£o Inteligente - Schema Oficial (MySQL 8+ / MariaDB 10.4+)
+-- Gerado por php database/consolidar.php
+
+-- 001_create_schema.sql
+-- Gestão Inteligente - Schema Oficial (MySQL 8+ / MariaDB 10.4+)
 -- Charset: utf8mb4
 
 CREATE DATABASE IF NOT EXISTS `gestao_inteligente`
@@ -185,8 +188,10 @@ CREATE TABLE IF NOT EXISTS `site_config` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;
--- GestÃ£o Inteligente - Dados iniciais (Seed)
--- Credenciais padrÃ£o de administrador:
+
+-- 001_initial_seed.sql
+-- Gestão Inteligente - Dados iniciais (Seed)
+-- Credenciais padrão de administrador:
 --   E-mail: admin@gestaointeligente.com
 --   Senha:  admin123
 
@@ -198,20 +203,20 @@ INSERT IGNORE INTO `usuarios` (`id`, `nome`, `cpf`, `email`, `senha`, `perfil`, 
 (3, 'Carlos Eduardo', '55566677788', 'carlos@gestaointeligente.com', SHA1('entregador123'), 'entregador', 1);
 
 INSERT IGNORE INTO `planos` (`id`, `nome`, `descricao`, `valor_mensal`, `recursos`, `ativo`) VALUES
-(1, 'Essencial', 'Ideal para operaÃ§Ãµes iniciais com controle de estoque, clientes e marcaÃ§Ã£o de ponto.', 79.90, 'Controle de estoque, MarcaÃ§Ã£o de ponto, Cadastro de clientes, AtÃ© 3 usuÃ¡rios', 1),
-(2, 'Profissional', 'Inclui PDV completo, delivery, dashboards em tempo real e suporte prioritÃ¡rio.', 149.90, 'Tudo do Essencial, PDV e Delivery integrados, Dashboard operacional, UsuÃ¡rios ilimitados', 1),
-(3, 'Enterprise', 'SoluÃ§Ã£o completa para mÃºltiplas filiais com gestÃ£o de assinaturas e integraÃ§Ãµes.', 249.90, 'Tudo do Profissional, MÃºltiplas filiais, RelatÃ³rios avanÃ§ados, Suporte dedicado', 1);
+(1, 'Essencial', 'Ideal para operações iniciais com controle de estoque, clientes e marcação de ponto.', 79.90, 'Controle de estoque, Marcação de ponto, Cadastro de clientes, Até 3 usuários', 1),
+(2, 'Profissional', 'Inclui PDV completo, delivery, dashboards em tempo real e suporte prioritário.', 149.90, 'Tudo do Essencial, PDV e Delivery integrados, Dashboard operacional, Usuários ilimitados', 1),
+(3, 'Enterprise', 'Solução completa para múltiplas filiais com gestão de assinaturas e integrações.', 249.90, 'Tudo do Profissional, Múltiplas filiais, Relatórios avançados, Suporte dedicado', 1);
 
 INSERT IGNORE INTO `clientes` (`id`, `razao_social`, `documento`, `email`, `telefone`, `endereco`, `ativo`) VALUES
-(1, 'Padaria PÃ£o Dourado Ltda', '12345678000190', 'contato@paodourado.com.br', '(11) 98765-4321', 'Av. Paulista, 1000 - SÃ£o Paulo/SP', 1),
-(2, 'Mercado Bom PreÃ§o ME', '98765432000110', 'financeiro@bompreco.com.br', '(11) 97654-3210', 'Rua das Flores, 250 - Campinas/SP', 1),
-(3, 'Hortifruti Vida SaudÃ¡vel', '45678912000155', 'compras@vidasaudavel.com.br', '(21) 99876-5432', 'Rua Visconde de PirajÃ¡, 400 - Rio de Janeiro/RJ', 1);
+(1, 'Padaria Pão Dourado Ltda', '12345678000190', 'contato@paodourado.com.br', '(11) 98765-4321', 'Av. Paulista, 1000 - São Paulo/SP', 1),
+(2, 'Mercado Bom Preço ME', '98765432000110', 'financeiro@bompreco.com.br', '(11) 97654-3210', 'Rua das Flores, 250 - Campinas/SP', 1),
+(3, 'Hortifruti Vida Saudável', '45678912000155', 'compras@vidasaudavel.com.br', '(21) 99876-5432', 'Rua Visconde de Pirajá, 400 - Rio de Janeiro/RJ', 1);
 
 INSERT IGNORE INTO `estoque` (`id`, `sku`, `descricao`, `categoria`, `quantidade`, `estoque_minimo`, `custo_medio`, `preco_venda`, `ativo`) VALUES
 (1, 'BEB-001', 'Refrigerante Cola 2L', 'Bebidas', 48, 10, 5.50, 9.90, 1),
-(2, 'LAN-001', 'HambÃºrguer Artesanal ClÃ¡ssico', 'Lanches', 30, 8, 12.00, 28.90, 1),
-(3, 'LAN-002', 'Combo FamÃ­lia (2 Burgers + Fritas + Refri)', 'Combos', 15, 5, 32.00, 69.90, 1),
-(4, 'PAD-001', 'PÃ£o FrancÃªs (Kg)', 'Padaria', 25, 10, 7.20, 14.50, 1),
+(2, 'LAN-001', 'Hambúrguer Artesanal Clássico', 'Lanches', 30, 8, 12.00, 28.90, 1),
+(3, 'LAN-002', 'Combo Família (2 Burgers + Fritas + Refri)', 'Combos', 15, 5, 32.00, 69.90, 1),
+(4, 'PAD-001', 'Pão Francês (Kg)', 'Padaria', 25, 10, 7.20, 14.50, 1),
 (5, 'SOB-001', 'Brownie de Chocolate Belga', 'Sobremesas', 4, 6, 4.80, 12.00, 1);
 
 INSERT IGNORE INTO `estoque_movimentacoes` (`id`, `produto_id`, `usuario_id`, `tipo`, `quantidade`, `valor_unitario`, `observacao`) VALUES
@@ -226,19 +231,651 @@ INSERT IGNORE INTO `assinaturas` (`id`, `cliente_id`, `plano_id`, `plano`, `valo
 (2, 2, 1, 'Essencial', 79.90, 'ativa', CURDATE(), DATE_ADD(CURDATE(), INTERVAL 1 YEAR));
 
 INSERT IGNORE INTO `registros_ponto` (`id`, `colaborador_id`, `inicio`, `fim`, `observacao`, `status`) VALUES
-(1, 2, CONCAT(CURDATE(), ' 08:00:00'), NULL, 'Turno manhÃ£/tarde', 'aberto');
+(1, 2, CONCAT(CURDATE(), ' 08:00:00'), NULL, 'Turno manhã/tarde', 'aberto');
 
 INSERT IGNORE INTO `pedidoloja` (`id`, `numero_pedido`, `cliente_id`, `usuario_id`, `motoboy_id`, `status_motoboy`, `cliente_nome`, `cliente_telefone`, `tipo`, `endereco_entrega`, `forma_pagamento`, `subtotal`, `taxa_entrega`, `desconto`, `total`, `observacao`, `status`) VALUES
-(1, 'PDV-0001', 1, 1, 3, 'em_retirada', 'Padaria PÃ£o Dourado Ltda', '(11) 98765-4321', 'delivery', 'Av. Paulista, 1000 - SÃ£o Paulo/SP', 'pix', 79.80, 8.00, 0.00, 87.80, 'Entregar na recepÃ§Ã£o', 'em_retirada'),
+(1, 'PDV-0001', 1, 1, 3, 'em_retirada', 'Padaria Pão Dourado Ltda', '(11) 98765-4321', 'delivery', 'Av. Paulista, 1000 - São Paulo/SP', 'pix', 79.80, 8.00, 0.00, 87.80, 'Entregar na recepção', 'em_retirada'),
 (2, 'PDV-0002', NULL, 2, NULL, 'aguardando', 'Consumidor Final', NULL, 'balcao', NULL, 'cartao_debito', 38.80, 0.00, 0.00, 38.80, NULL, 'concluido'),
-(3, 'PDV-0003', 2, 1, NULL, 'aguardando', 'Mercado Bom PreÃ§o ME', '(11) 97654-3210', 'delivery', 'Rua das Flores, 250 - Campinas/SP', 'cartao_credito', 57.80, 8.00, 0.00, 65.80, 'Tocar interfone 12', 'aberto'),
-(4, 'PDV-0004', 3, 1, 3, 'em_rota', 'Hortifruti Vida SaudÃ¡vel', '(21) 99876-5432', 'delivery', 'Rua Visconde de PirajÃ¡, 400 - Rio de Janeiro/RJ', 'pix', 38.80, 10.00, 0.00, 48.80, 'Sem cebola no lanche', 'saiu_entrega');
+(3, 'PDV-0003', 2, 1, NULL, 'aguardando', 'Mercado Bom Preço ME', '(11) 97654-3210', 'delivery', 'Rua das Flores, 250 - Campinas/SP', 'cartao_credito', 57.80, 8.00, 0.00, 65.80, 'Tocar interfone 12', 'aberto'),
+(4, 'PDV-0004', 3, 1, 3, 'em_rota', 'Hortifruti Vida Saudável', '(21) 99876-5432', 'delivery', 'Rua Visconde de Pirajá, 400 - Rio de Janeiro/RJ', 'pix', 38.80, 10.00, 0.00, 48.80, 'Sem cebola no lanche', 'saiu_entrega');
 
 INSERT IGNORE INTO `pedido_itens` (`id`, `pedido_id`, `produto_id`, `descricao`, `quantidade`, `preco_unitario`, `subtotal`) VALUES
-(1, 1, 3, 'Combo FamÃ­lia (2 Burgers + Fritas + Refri)', 1, 69.90, 69.90),
+(1, 1, 3, 'Combo Família (2 Burgers + Fritas + Refri)', 1, 69.90, 69.90),
 (2, 1, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90),
-(3, 2, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 1, 28.90, 28.90),
+(3, 2, 2, 'Hambúrguer Artesanal Clássico', 1, 28.90, 28.90),
 (4, 2, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90),
-(5, 3, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 2, 28.90, 57.80),
-(6, 4, 2, 'HambÃºrguer Artesanal ClÃ¡ssico', 1, 28.90, 28.90),
+(5, 3, 2, 'Hambúrguer Artesanal Clássico', 2, 28.90, 57.80),
+(6, 4, 2, 'Hambúrguer Artesanal Clássico', 1, 28.90, 28.90),
 (7, 4, 1, 'Refrigerante Cola 2L', 1, 9.90, 9.90);
+
+-- 002_delivery_kanban.sql
+-- Migration 002: Suporte a Kanban Delivery (status em_retirada, motoboy_id, status_motoboy e telefone do cliente)
+USE `gestao_inteligente`;
+
+ALTER TABLE `pedidoloja`
+    MODIFY COLUMN `status` ENUM('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega', 'concluido', 'cancelado') NOT NULL DEFAULT 'aberto',
+    ADD COLUMN IF NOT EXISTS `motoboy_id` BIGINT UNSIGNED NULL AFTER `usuario_id`,
+    ADD COLUMN IF NOT EXISTS `status_motoboy` ENUM('aguardando', 'aceito', 'em_retirada', 'em_rota', 'entregue') NOT NULL DEFAULT 'aguardando' AFTER `motoboy_id`,
+    ADD COLUMN IF NOT EXISTS `cliente_telefone` VARCHAR(30) NULL AFTER `cliente_nome`;
+
+-- 003_comandas_kds.sql
+-- Migration 003: Suporte a Mesa/Comanda, acréscimos por item e KDS (Cozinha)
+USE `gestao_inteligente`;
+
+ALTER TABLE `pedidoloja`
+    MODIFY COLUMN `tipo` ENUM('balcao', 'delivery', 'mesa', 'comanda') NOT NULL DEFAULT 'balcao',
+    ADD COLUMN IF NOT EXISTS `mesa_comanda` VARCHAR(40) NULL AFTER `tipo`,
+    ADD COLUMN IF NOT EXISTS `kds_status` ENUM('nao_enviado', 'pendente', 'em_preparo', 'pronto', 'entregue') NOT NULL DEFAULT 'nao_enviado' AFTER `status`;
+
+ALTER TABLE `pedido_itens`
+    ADD COLUMN IF NOT EXISTS `acrescimo` DECIMAL(10,2) NOT NULL DEFAULT 0.00 AFTER `preco_unitario`,
+    ADD COLUMN IF NOT EXISTS `observacao` VARCHAR(255) NULL AFTER `acrescimo`;
+
+-- 004_site_config.sql
+-- Migration 004: Configurações dinâmicas da Página Inicial (textos, imagens e seções habilitadas)
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `site_config` (
+    `chave` VARCHAR(100) NOT NULL,
+    `valor` TEXT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`chave`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 005_meu_plano_e_perfis.sql
+-- Migration 005: Perfis separados (admin, dono, funcionarios), dados da empresa/logo, limite de licenças e pagamentos de plano
+USE `gestao_inteligente`;
+
+ALTER TABLE `usuarios`
+    MODIFY COLUMN `perfil` ENUM('admin', 'dono', 'gerente', 'operador', 'entregador') NOT NULL DEFAULT 'operador';
+
+ALTER TABLE `planos`
+    ADD COLUMN IF NOT EXISTS `limite_usuarios` INT NOT NULL DEFAULT 3 AFTER `recursos`;
+
+UPDATE `planos` SET `limite_usuarios` = 3 WHERE `nome` = 'Essencial';
+UPDATE `planos` SET `limite_usuarios` = 10 WHERE `nome` = 'Profissional';
+UPDATE `planos` SET `limite_usuarios` = 999 WHERE `nome` = 'Enterprise';
+
+CREATE TABLE IF NOT EXISTS `empresa` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `tipo_pessoa` ENUM('pf', 'pj') NOT NULL DEFAULT 'pj',
+    `razao_social` VARCHAR(180) NOT NULL,
+    `nome_fantasia` VARCHAR(180) NULL,
+    `documento` VARCHAR(20) NOT NULL,
+    `email` VARCHAR(180) NULL,
+    `telefone` VARCHAR(30) NULL,
+    `endereco` VARCHAR(255) NULL,
+    `logo` VARCHAR(255) NOT NULL DEFAULT '/assets/images/defaultLoja.png',
+    `assinatura_id` BIGINT UNSIGNED NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    CONSTRAINT `fk_empresa_assinatura` FOREIGN KEY (`assinatura_id`) REFERENCES `assinaturas` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `pagamentos_plano` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `assinatura_id` BIGINT UNSIGNED NOT NULL,
+    `valor` DECIMAL(10,2) NOT NULL,
+    `forma_pagamento` ENUM('pix', 'cartao_credito', 'cartao_debito', 'boleto') NOT NULL DEFAULT 'pix',
+    `status` ENUM('pago', 'pendente', 'cancelado') NOT NULL DEFAULT 'pago',
+    `referencia` VARCHAR(60) NOT NULL,
+    `pago_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_pag_assinatura` (`assinatura_id`),
+    CONSTRAINT `fk_pag_assinatura` FOREIGN KEY (`assinatura_id`) REFERENCES `assinaturas` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `usuarios` (`id`, `nome`, `cpf`, `email`, `senha`, `perfil`, `ativo`) VALUES
+(4, 'João Comerciante (Dono)', '22233344455', 'dono@gestaointeligente.com', SHA1('dono123'), 'dono', 1);
+
+INSERT IGNORE INTO `empresa` (`id`, `tipo_pessoa`, `razao_social`, `nome_fantasia`, `documento`, `email`, `telefone`, `endereco`, `logo`, `assinatura_id`) VALUES
+(1, 'pj', 'Comércio Modelo Gestão Inteligente Ltda', 'Loja GEIN', '12345678000190', 'dono@gestaointeligente.com', '(11) 98765-4321', 'Av. Paulista, 1000 - São Paulo/SP', '/assets/images/defaultLoja.png', 1);
+
+-- 006_mensagens_e_logs.sql
+-- Migration 006: Mensagens (Inbox de Contato) e Logs de Auditoria do Sistema
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `mensagens` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `remetente_nome` VARCHAR(150) NOT NULL DEFAULT 'Visitante',
+    `remetente_email` VARCHAR(180) NOT NULL,
+    `assunto` VARCHAR(200) NOT NULL,
+    `mensagem` TEXT NOT NULL,
+    `lida` TINYINT(1) NOT NULL DEFAULT 0,
+    `resposta` TEXT NULL,
+    `respondida_em` DATETIME NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_mensagens_lida` (`lida`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `logs_sistema` (
+    `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `usuario_id` BIGINT UNSIGNED NULL,
+    `usuario_nome` VARCHAR(150) NULL,
+    `acao` VARCHAR(80) NOT NULL,
+    `modulo` VARCHAR(60) NOT NULL,
+    `detalhes` VARCHAR(255) NULL,
+    `ip` VARCHAR(45) NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_logs_modulo` (`modulo`),
+    KEY `idx_logs_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO `mensagens` (`id`, `remetente_nome`, `remetente_email`, `assunto`, `mensagem`, `lida`) VALUES
+(1, 'Fernanda Lima', 'fernanda@padariacentral.com.br', 'Dúvida sobre Plano Profissional', 'Olá! Gostaria de saber se o plano Profissional inclui KDS e Delivery Kanban para minha lanchonete.', 0);
+
+-- 007_perfis_e_permissoes.sql
+-- Migration 007: Sistema de Perfis com Hierarquia e Permissões Pré-Configuradas pelo Super Admin
+USE `gestao_inteligente`;
+
+ALTER TABLE `usuarios`
+    MODIFY COLUMN `perfil` VARCHAR(40) NOT NULL DEFAULT 'operador';
+
+CREATE TABLE IF NOT EXISTS `perfis_permissoes` (
+    `codigo` VARCHAR(40) NOT NULL,
+    `nome` VARCHAR(100) NOT NULL,
+    `descricao` VARCHAR(255) NULL,
+    `nivel` INT NOT NULL DEFAULT 10,
+    `atribuivel_lojista` TINYINT(1) NOT NULL DEFAULT 0,
+    `permissoes` TEXT NOT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`codigo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT INTO `perfis_permissoes` (`codigo`, `nome`, `descricao`, `nivel`, `atribuivel_lojista`, `permissoes`) VALUES
+('admin', 'Super Admin (Plataforma)', 'Controle total sobre a plataforma, perfis, assinaturas, configurações da Home e operação.', 100, 0, '["dashboard","pos","delivery","kds","estoque","ponto","clientes","relatorios","mensagens","meu_plano","usuarios","logs","assinaturas","configuracoes","perfis"]'),
+('dono', 'Lojista (Dono do Comércio)', 'Gerencia seu comércio, plano, faturamento e equipe com perfis inferiores definidos pelo Super Admin.', 80, 0, '["dashboard","pos","delivery","kds","estoque","ponto","clientes","relatorios","mensagens","meu_plano","usuarios","logs"]'),
+('gerente', 'Gerente de Loja', 'Supervisiona operação completa da loja, estoque, entregas e relatórios.', 50, 1, '["dashboard","pos","delivery","kds","estoque","ponto","clientes","relatorios"]'),
+('operador', 'Operador de Caixa (POS)', 'Atua no ponto de venda, atendimento de clientes, consulta de estoque e ponto.', 30, 1, '["dashboard","pos","estoque","ponto","clientes"]'),
+('cozinha', 'Cozinha (KDS)', 'Visualiza e gerencia a fila de preparo no monitor KDS e registra ponto.', 25, 1, '["dashboard","kds","ponto"]'),
+('entregador', 'Entregador / Motoboy', 'Acompanha entregas no quadro Delivery Kanban e registra ponto.', 20, 1, '["dashboard","delivery","ponto"]')
+ON DUPLICATE KEY UPDATE
+    `nome` = VALUES(`nome`),
+    `descricao` = VALUES(`descricao`),
+    `nivel` = VALUES(`nivel`),
+    `atribuivel_lojista` = VALUES(`atribuivel_lojista`);
+
+-- 008_caixa_e_fornecedores.sql
+-- Migration 008: Gestão de Fornecedores, Abertura/Fechamento de Caixa e Permissões
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `fornecedores` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `razao_social` VARCHAR(140) NOT NULL,
+    `nome_fantasia` VARCHAR(140) NULL,
+    `cnpj` VARCHAR(20) NOT NULL,
+    `categoria` VARCHAR(80) NOT NULL DEFAULT 'Geral',
+    `telefone` VARCHAR(30) NULL,
+    `email` VARCHAR(140) NULL,
+    `endereco` VARCHAR(255) NULL,
+    `observacoes` TEXT NULL,
+    `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_fornecedores_cnpj` (`cnpj`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `estoque_movimentacoes`
+    ADD COLUMN IF NOT EXISTS `fornecedor_id` INT UNSIGNED NULL AFTER `usuario_id`;
+
+CREATE TABLE IF NOT EXISTS `caixa_sessoes` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `usuario_abertura_id` INT UNSIGNED NULL,
+    `usuario_fechamento_id` INT UNSIGNED NULL,
+    `operador_nome` VARCHAR(120) NOT NULL,
+    `status` ENUM('aberto', 'fechado') NOT NULL DEFAULT 'aberto',
+    `valor_abertura` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_vendas_dinheiro` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_vendas_pix` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_vendas_debito` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_vendas_credito` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_suprimentos` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `total_sangrias` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `valor_esperado_gaveta` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `valor_fechamento_informado` DECIMAL(10,2) NULL,
+    `diferenca` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `observacao_abertura` VARCHAR(255) NULL,
+    `observacao_fechamento` VARCHAR(255) NULL,
+    `aberto_em` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `fechado_em` DATETIME NULL,
+    PRIMARY KEY (`id`),
+    KEY `idx_caixa_status` (`status`),
+    KEY `idx_caixa_aberto_em` (`aberto_em`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `caixa_movimentacoes` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `caixa_id` INT UNSIGNED NOT NULL,
+    `usuario_id` INT UNSIGNED NULL,
+    `tipo` ENUM('suprimento', 'sangria') NOT NULL,
+    `valor` DECIMAL(10,2) NOT NULL,
+    `motivo` VARCHAR(255) NOT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_caixa_mov_caixa` (`caixa_id`),
+    CONSTRAINT `fk_caixa_mov_sessao` FOREIGN KEY (`caixa_id`) REFERENCES `caixa_sessoes` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Seed inicial de fornecedores para demonstração
+INSERT INTO `fornecedores` (`razao_social`, `nome_fantasia`, `cnpj`, `categoria`, `telefone`, `email`, `endereco`, `observacoes`) VALUES
+('Distribuidora Alimentos Brasil Ltda', 'Brasil Food Distribuidora', '12.345.678/0001-90', 'Alimentos & Insumos', '(11) 3344-5566', 'comercial@brasilfood.com.br', 'Av. Industrial, 1500 - São Paulo/SP', 'Entrega às terças e sextas-feiras'),
+('Bebidas Geladas Express S/A', 'Geladas Express', '98.765.432/0001-10', 'Bebidas', '(11) 3222-8899', 'pedidos@geladasexpress.com.br', 'Rua das Águas, 420 - Guarulhos/SP', 'Pedido mínimo R$ 300,00'),
+('Embalagens EcoPack Ltda', 'EcoPack Embalagens', '45.678.912/0001-55', 'Embalagens & Delivery', '(11) 3555-1212', 'vendas@ecopack.com.br', 'Rod. Anhanguera, Km 22 - Osasco/SP', 'Caixas térmicas, sacolas kraft e copos')
+ON DUPLICATE KEY UPDATE `nome_fantasia` = VALUES(`nome_fantasia`);
+
+-- Atualiza permissões de caixa e fornecedores nos perfis pré-configurados
+UPDATE `perfis_permissoes`
+SET `permissoes` = '["dashboard","pos","caixa","delivery","kds","estoque","fornecedores","ponto","clientes","relatorios","mensagens","meu_plano","usuarios","logs","assinaturas","configuracoes","perfis"]'
+WHERE `codigo` = 'admin';
+
+UPDATE `perfis_permissoes`
+SET `permissoes` = '["dashboard","pos","caixa","delivery","kds","estoque","fornecedores","ponto","clientes","relatorios","mensagens","meu_plano","usuarios","logs"]'
+WHERE `codigo` = 'dono';
+
+UPDATE `perfis_permissoes`
+SET `permissoes` = '["dashboard","pos","caixa","delivery","kds","estoque","fornecedores","ponto","clientes","relatorios"]'
+WHERE `codigo` = 'gerente';
+
+UPDATE `perfis_permissoes`
+SET `permissoes` = '["dashboard","pos","caixa","estoque","ponto","clientes"]'
+WHERE `codigo` = 'operador';
+
+-- 009_notificacoes_e_integracoes.sql
+-- Migration 009: Integrações E-mail SMTP + WhatsApp Evolution API + Central de Notificações
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `integracoes_config` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `escopo` ENUM('plataforma', 'loja') NOT NULL,
+    `usar_config_propria` TINYINT(1) NOT NULL DEFAULT 0,
+    -- WhatsApp Evolution API
+    `whatsapp_ativo` TINYINT(1) NOT NULL DEFAULT 0,
+    `evolution_url` VARCHAR(255) NULL,
+    `evolution_apikey` VARCHAR(255) NULL,
+    `evolution_instance` VARCHAR(120) NULL,
+    -- E-mail SMTP
+    `email_ativo` TINYINT(1) NOT NULL DEFAULT 0,
+    `smtp_host` VARCHAR(180) NULL,
+    `smtp_port` INT NOT NULL DEFAULT 587,
+    `smtp_seguranca` ENUM('tls', 'ssl', 'none') NOT NULL DEFAULT 'tls',
+    `smtp_usuario` VARCHAR(180) NULL,
+    `smtp_senha` VARCHAR(255) NULL,
+    `smtp_remetente_email` VARCHAR(180) NULL,
+    `smtp_remetente_nome` VARCHAR(140) NULL,
+    -- Gatilhos de Automação
+    `auto_novo_pedido` TINYINT(1) NOT NULL DEFAULT 1,
+    `auto_status_pedido` TINYINT(1) NOT NULL DEFAULT 1,
+    `auto_delivery_motoboy` TINYINT(1) NOT NULL DEFAULT 1,
+    `auto_kds_pronto` TINYINT(1) NOT NULL DEFAULT 1,
+    `auto_estoque_baixo` TINYINT(1) NOT NULL DEFAULT 1,
+    -- Templates de Mensagens
+    `tpl_novo_pedido` TEXT NULL,
+    `tpl_status_pedido` TEXT NULL,
+    `tpl_delivery_rota` TEXT NULL,
+    `tpl_pedido_pronto` TEXT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_integracoes_escopo` (`escopo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `notificacoes` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `usuario_id` INT UNSIGNED NULL,
+    `tipo` VARCHAR(32) NOT NULL DEFAULT 'sistema',
+    `titulo` VARCHAR(160) NOT NULL,
+    `mensagem` TEXT NOT NULL,
+    `link` VARCHAR(255) NULL,
+    `lida` TINYINT(1) NOT NULL DEFAULT 0,
+    `lida_em` DATETIME NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_notif_lida` (`lida`, `created_at`),
+    KEY `idx_notif_usuario` (`usuario_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `notificacao_disparos` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `canal` ENUM('email', 'whatsapp') NOT NULL,
+    `escopo` ENUM('plataforma', 'loja') NOT NULL DEFAULT 'loja',
+    `evento` VARCHAR(64) NOT NULL,
+    `destinatario` VARCHAR(180) NOT NULL,
+    `assunto` VARCHAR(180) NULL,
+    `conteudo` TEXT NOT NULL,
+    `status` ENUM('enviado', 'erro', 'simulado') NOT NULL DEFAULT 'enviado',
+    `resposta_api` TEXT NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_disp_canal` (`canal`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Registros iniciais: Plataforma (Super Admin) e Loja (Lojista individual)
+INSERT INTO `integracoes_config` (
+    `escopo`, `usar_config_propria`,
+    `smtp_remetente_nome`,
+    `tpl_novo_pedido`, `tpl_status_pedido`, `tpl_delivery_rota`, `tpl_pedido_pronto`
+) VALUES (
+    'plataforma', 1,
+    'Gestão Inteligente (GEIN)',
+    'Olá {cliente}! Recebemos seu pedido *{numero_pedido}* na *{loja}* no valor de *R$ {total}*. Acompanhe as atualizações por aqui!',
+    'Olá {cliente}! O status do seu pedido *{numero_pedido}* na *{loja}* foi atualizado para: *{status}*.',
+    'Olá {cliente}! Seu pedido *{numero_pedido}* saiu para entrega com *{motoboy}* para o endereço: {endereco}.',
+    'Olá {cliente}! Seu pedido *{numero_pedido}* na *{loja}* está *PRONTO*! Bom apetite!'
+), (
+    'loja', 0,
+    'Minha Loja',
+    'Olá {cliente}! Recebemos seu pedido *{numero_pedido}* na *{loja}* no valor de *R$ {total}*. Obrigado pela preferência!',
+    'Olá {cliente}! Seu pedido *{numero_pedido}* na *{loja}* mudou para: *{status}*.',
+    'Olá {cliente}! Seu pedido *{numero_pedido}* saiu para entrega com *{motoboy}* ({endereco}).',
+    'Olá {cliente}! Seu pedido *{numero_pedido}* na *{loja}* acabou de ficar *PRONTO*!'
+)
+ON DUPLICATE KEY UPDATE `escopo` = VALUES(`escopo`);
+
+-- Notificação inicial de boas-vindas na Central
+INSERT INTO `notificacoes` (`tipo`, `titulo`, `mensagem`, `link`, `lida`)
+SELECT 'sistema', 'Central de Notificações e Integrações ativa', 'Configure seu SMTP de E-mail e WhatsApp Evolution API em Integrações para automatizar avisos de pedidos.', '/integracoes', 0
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `notificacoes` LIMIT 1);
+
+-- 010_lojistas_e_motoboys.sql
+-- Migration 010: Gestão Separada de Lojistas, Motoboys e Portal de Entregas/Rotas
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `lojistas` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `usuario_id` INT UNSIGNED NULL,
+    `plano_id` INT UNSIGNED NULL,
+    `nome_fantasia` VARCHAR(140) NOT NULL,
+    `razao_social` VARCHAR(160) NOT NULL,
+    `documento` VARCHAR(24) NOT NULL,
+    `responsavel_nome` VARCHAR(120) NOT NULL,
+    `email` VARCHAR(140) NOT NULL,
+    `telefone` VARCHAR(30) NULL,
+    `endereco` VARCHAR(255) NULL,
+    `limite_usuarios` INT NOT NULL DEFAULT 10,
+    `status` ENUM('ativo', 'trial', 'suspenso', 'cancelado') NOT NULL DEFAULT 'ativo',
+    `vencimento` DATE NULL,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_lojistas_documento` (`documento`),
+    KEY `idx_lojistas_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `motoboys` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `usuario_id` INT UNSIGNED NULL,
+    `lojista_id` INT UNSIGNED NULL,
+    `nome` VARCHAR(120) NOT NULL,
+    `cpf` VARCHAR(20) NULL,
+    `telefone` VARCHAR(30) NULL,
+    `whatsapp` VARCHAR(30) NULL,
+    `veiculo` ENUM('moto', 'bicicleta', 'carro', 'a_pe') NOT NULL DEFAULT 'moto',
+    `placa` VARCHAR(16) NULL,
+    `cnh` VARCHAR(24) NULL,
+    `status_disponibilidade` ENUM('disponivel', 'em_rota', 'offline') NOT NULL DEFAULT 'disponivel',
+    `taxa_padrao` DECIMAL(10,2) NOT NULL DEFAULT 6.00,
+    `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    KEY `idx_motoboys_usuario` (`usuario_id`),
+    KEY `idx_motoboys_disp` (`status_disponibilidade`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Seed inicial do Lojista padrão (vinculado ao usuário dono@gestaointeligente.com se existir)
+INSERT INTO `lojistas` (`usuario_id`, `plano_id`, `nome_fantasia`, `razao_social`, `documento`, `responsavel_nome`, `email`, `telefone`, `endereco`, `limite_usuarios`, `status`, `vencimento`)
+SELECT
+    (SELECT id FROM usuarios WHERE perfil = 'dono' ORDER BY id ASC LIMIT 1),
+    (SELECT id FROM planos ORDER BY id ASC LIMIT 1),
+    'Loja GEIN Matriz',
+    'Comércio Inteligente Ltda',
+    '11.222.333/0001-81',
+    'João Comerciante',
+    'dono@gestaointeligente.com',
+    '(11) 98888-1010',
+    'Av. Paulista, 1000 — Bela Vista, São Paulo/SP',
+    10,
+    'ativo',
+    DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+FROM DUAL
+WHERE NOT EXISTS (SELECT 1 FROM `lojistas` LIMIT 1);
+
+-- Seed inicial do Motoboy padrão (vinculado ao usuário carlos@gestaointeligente.com se existir)
+INSERT INTO `motoboys` (`usuario_id`, `lojista_id`, `nome`, `cpf`, `telefone`, `whatsapp`, `veiculo`, `placa`, `status_disponibilidade`, `taxa_padrao`, `ativo`)
+SELECT
+    u.id,
+    (SELECT id FROM lojistas ORDER BY id ASC LIMIT 1),
+    u.nome,
+    u.cpf,
+    '(11) 97777-2233',
+    '11977772233',
+    'moto',
+    'ABC-1D23',
+    'disponivel',
+    6.00,
+    1
+FROM usuarios u
+WHERE u.perfil = 'entregador'
+  AND NOT EXISTS (SELECT 1 FROM motoboys m WHERE m.usuario_id = u.id);
+
+-- 011_caixas_terminais.sql
+-- Migration 011: Cadastro de Terminais de Caixa (Caixas) e vínculo nas sessões
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `caixas_terminais` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `codigo` VARCHAR(24) NOT NULL,
+    `nome` VARCHAR(120) NOT NULL,
+    `localizacao` VARCHAR(120) NULL,
+    `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_caixas_terminais_codigo` (`codigo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `caixa_sessoes`
+    ADD COLUMN IF NOT EXISTS `terminal_id` INT UNSIGNED NULL AFTER `id`,
+    ADD COLUMN IF NOT EXISTS `terminal_nome` VARCHAR(120) NULL AFTER `terminal_id`;
+
+INSERT INTO `caixas_terminais` (`codigo`, `nome`, `localizacao`, `ativo`) VALUES
+('CX-01', 'Caixa 01 — Balcão Principal', 'Frente de Loja', 1),
+('CX-02', 'Caixa 02 — Delivery & Retirada', 'Expedição / Balcão 2', 1),
+('CX-03', 'Caixa 03 — Salão / Mesas', 'Área Interna', 1)
+ON DUPLICATE KEY UPDATE `nome` = VALUES(`nome`);
+
+-- 012_loja_online_config.sql
+-- Migration 012: Configurações da Loja Online (Pagamento Online/Recebimento, Frete, Distância Máxima em KM e OTP WhatsApp)
+USE `gestao_inteligente`;
+
+ALTER TABLE `empresa`
+    ADD COLUMN IF NOT EXISTS `loja_horario` VARCHAR(120) NOT NULL DEFAULT 'Seg–Dom: 10h às 23h',
+    ADD COLUMN IF NOT EXISTS `loja_exigir_otp_whatsapp` TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS `pagamento_online_ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS `pagamento_entrega_ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS `pix_chave_online` VARCHAR(160) NULL,
+    ADD COLUMN IF NOT EXISTS `aceita_retirada` TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS `frete_tipo` ENUM('fixo', 'por_km') NOT NULL DEFAULT 'por_km',
+    ADD COLUMN IF NOT EXISTS `frete_taxa_fixa` DECIMAL(10,2) NOT NULL DEFAULT 5.00,
+    ADD COLUMN IF NOT EXISTS `frete_valor_km` DECIMAL(10,2) NOT NULL DEFAULT 2.00,
+    ADD COLUMN IF NOT EXISTS `frete_distancia_max_km` DECIMAL(6,2) NOT NULL DEFAULT 12.00,
+    ADD COLUMN IF NOT EXISTS `frete_gratis_acima` DECIMAL(10,2) NOT NULL DEFAULT 0.00;
+
+-- 013_produtos_ficha_tecnica.sql
+-- Migration 013: Produtos (Cardápio) separados do Estoque (Insumos) + Ficha Técnica + Personalização na Loja
+USE `gestao_inteligente`;
+
+CREATE TABLE IF NOT EXISTS `produtos` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `sku` VARCHAR(40) NOT NULL,
+    `nome` VARCHAR(140) NOT NULL,
+    `descricao` VARCHAR(255) NULL,
+    `categoria` VARCHAR(80) NOT NULL DEFAULT 'Lanches',
+    `preco_venda` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `permite_personalizar` TINYINT(1) NOT NULL DEFAULT 1,
+    `estoque_id` INT UNSIGNED NULL,
+    `ativo` TINYINT(1) NOT NULL DEFAULT 1,
+    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uq_produtos_sku` (`sku`),
+    KEY `idx_produtos_cat` (`categoria`, `ativo`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `produto_componentes` (
+    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    `produto_id` INT UNSIGNED NOT NULL,
+    `insumo_id` INT UNSIGNED NOT NULL,
+    `nome_exibicao` VARCHAR(120) NOT NULL,
+    `quantidade_consumo` DECIMAL(10,3) NOT NULL DEFAULT 1.000,
+    `unidade` VARCHAR(20) NOT NULL DEFAULT 'un',
+    `removivel` TINYINT(1) NOT NULL DEFAULT 1,
+    `adicionavel` TINYINT(1) NOT NULL DEFAULT 1,
+    `preco_adicional` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    PRIMARY KEY (`id`),
+    KEY `idx_comp_produto` (`produto_id`),
+    CONSTRAINT `fk_comp_produto` FOREIGN KEY (`produto_id`) REFERENCES `produtos` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE `empresa`
+    ADD COLUMN IF NOT EXISTS `loja_permite_personalizar` TINYINT(1) NOT NULL DEFAULT 1;
+
+-- Insumos de exemplo no estoque (para compor fichas técnicas)
+INSERT INTO `estoque` (`sku`, `descricao`, `categoria`, `quantidade`, `estoque_minimo`, `custo_medio`, `preco_venda`, `ativo`, `created_at`, `updated_at`) VALUES
+('INS-CARNE',  'Carne Moída Bovina (Porção 100g)',  'Insumos', 120, 20, 4.50, 0.00, 1, NOW(), NOW()),
+('INS-QUEIJO', 'Queijo Cheddar (Fatia 24g)',        'Insumos', 150, 25, 1.40, 0.00, 1, NOW(), NOW()),
+('INS-PAO',    'Pão Brioche Artesanal (Un)',        'Insumos', 100, 20, 1.80, 0.00, 1, NOW(), NOW()),
+('INS-MOLHO',  'Molho Especial da Casa (1 Porção)', 'Insumos', 200, 30, 0.65, 0.00, 1, NOW(), NOW()),
+('INS-BACON',  'Bacon Crocante (Porção 30g)',       'Insumos',  90, 15, 2.20, 0.00, 1, NOW(), NOW()),
+('INS-SALADA', 'Alface & Tomate Frescos (Porção)',  'Insumos', 110, 15, 0.50, 0.00, 1, NOW(), NOW())
+ON DUPLICATE KEY UPDATE `descricao` = VALUES(`descricao`);
+
+-- Produtos de exemplo no Cardápio
+INSERT INTO `produtos` (`sku`, `nome`, `descricao`, `categoria`, `preco_venda`, `permite_personalizar`, `estoque_id`, `ativo`) VALUES
+('PRD-BURGER1', 'Hambúrguer Artesanal Clássico', 'Blend 100g, queijo cheddar 24g, pão brioche, molho especial e salada.', 'Lanches', 28.90, 1, NULL, 1),
+('PRD-BURGER2', 'X-Bacon Duplo Especial', 'Dois blends 100g, cheddar duplo, bacon crocante e molho da casa.', 'Lanches', 36.90, 1, NULL, 1),
+('PRD-REFRI2L', 'Refrigerante Cola 2L', 'Garrafa 2 litros bem gelada.', 'Bebidas', 9.90, 0, (SELECT id FROM estoque WHERE sku = 'BEB-001' LIMIT 1), 1),
+('PRD-BROWNIE', 'Brownie de Chocolate Belga', 'Fatia generosa de brownie artesanal.', 'Sobremesas', 12.00, 0, (SELECT id FROM estoque WHERE sku = 'SOB-001' LIMIT 1), 1)
+ON DUPLICATE KEY UPDATE `nome` = VALUES(`nome`);
+
+-- Ficha técnica do Hambúrguer Artesanal Clássico
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Carne Bovina 100g', 1.000, 'porção (100g)', 0, 1, 7.00
+FROM produtos p JOIN estoque e ON e.sku = 'INS-CARNE'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Queijo Cheddar (1 fatia 24g)', 1.000, 'fatia (24g)', 1, 1, 3.00
+FROM produtos p JOIN estoque e ON e.sku = 'INS-QUEIJO'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Pão Brioche', 1.000, 'un', 0, 0, 0.00
+FROM produtos p JOIN estoque e ON e.sku = 'INS-PAO'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Molho Especial (1 porção)', 1.000, 'noz', 1, 1, 1.50
+FROM produtos p JOIN estoque e ON e.sku = 'INS-MOLHO'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Bacon Crocante (30g)', 1.000, 'porção (30g)', 1, 1, 4.50
+FROM produtos p JOIN estoque e ON e.sku = 'INS-BACON'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+INSERT INTO `produto_componentes` (`produto_id`, `insumo_id`, `nome_exibicao`, `quantidade_consumo`, `unidade`, `removivel`, `adicionavel`, `preco_adicional`)
+SELECT p.id, e.id, 'Alface e Tomate', 1.000, 'porção', 1, 0, 0.00
+FROM produtos p JOIN estoque e ON e.sku = 'INS-SALADA'
+WHERE p.sku = 'PRD-BURGER1'
+  AND NOT EXISTS (SELECT 1 FROM produto_componentes pc WHERE pc.produto_id = p.id AND pc.insumo_id = e.id);
+
+-- 014_loja_tema_hero.sql
+-- Migration 014: Personalização visual exclusiva da /loja (Background do Hero + 2 Cores / Paleta)
+USE `gestao_inteligente`;
+
+ALTER TABLE `empresa`
+    ADD COLUMN IF NOT EXISTS `loja_hero_bg` VARCHAR(255) NULL,
+    ADD COLUMN IF NOT EXISTS `loja_paleta` VARCHAR(40) NOT NULL DEFAULT 'gein_verde',
+    ADD COLUMN IF NOT EXISTS `loja_cor_primaria` VARCHAR(16) NOT NULL DEFAULT '#3DBFA7',
+    ADD COLUMN IF NOT EXISTS `loja_cor_secundaria` VARCHAR(16) NOT NULL DEFAULT '#2ca992';
+
+-- 015_produtos_imagem.sql
+-- Migration 015: Adiciona coluna imagem na tabela produtos
+USE `gestao_inteligente`;
+
+ALTER TABLE `produtos`
+    ADD COLUMN IF NOT EXISTS `imagem` VARCHAR(255) NULL AFTER `preco_venda`;
+
+-- 016_gps_entregas_motoboy.sql
+-- Migration 016: Registro de localização GPS do celular do motoboy ao iniciar rota e ao concluir entrega
+USE `gestao_inteligente`;
+
+ALTER TABLE `pedidoloja`
+    ADD COLUMN IF NOT EXISTS `inicio_rota_lat` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `inicio_rota_lng` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `inicio_rota_em` DATETIME NULL,
+    ADD COLUMN IF NOT EXISTS `entrega_lat` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `entrega_lng` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `entrega_em` DATETIME NULL;
+
+ALTER TABLE `motoboys`
+    ADD COLUMN IF NOT EXISTS `ultima_lat` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `ultima_lng` DECIMAL(10,7) NULL,
+    ADD COLUMN IF NOT EXISTS `ultima_loc_em` DATETIME NULL;
+
+-- 017_configuracoes_avancadas_e_cupons.sql
+-- 017_configuracoes_avancadas_e_cupons.sql
+-- Configurações operacionais avançadas (Horários, Pausa da Loja, Pedido Mínimo, Faixas de Frete,
+-- Cupom 58/80mm, Alertas KDS, Pagamentos, Templates) e módulo de Cupons de Desconto.
+
+ALTER TABLE empresa
+    ADD COLUMN IF NOT EXISTS loja_pausada TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS loja_horarios_json TEXT NULL,
+    ADD COLUMN IF NOT EXISTS loja_pedido_minimo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS loja_tempo_estimado VARCHAR(40) NOT NULL DEFAULT '30–45 min',
+    ADD COLUMN IF NOT EXISTS cupom_largura_mm SMALLINT NOT NULL DEFAULT 80,
+    ADD COLUMN IF NOT EXISTS cupom_rodape VARCHAR(255) NOT NULL DEFAULT 'Obrigado pela preferência! Volte sempre.',
+    ADD COLUMN IF NOT EXISTS cupom_exibir_cnpj TINYINT(1) NOT NULL DEFAULT 1,
+    ADD COLUMN IF NOT EXISTS pos_imprimir_auto TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN IF NOT EXISTS pos_taxa_servico_pct DECIMAL(5,2) NOT NULL DEFAULT 0.00,
+    ADD COLUMN IF NOT EXISTS kds_alerta_amarelo_min SMALLINT NOT NULL DEFAULT 15,
+    ADD COLUMN IF NOT EXISTS kds_alerta_vermelho_min SMALLINT NOT NULL DEFAULT 30,
+    ADD COLUMN IF NOT EXISTS kds_auto_refresh_seg SMALLINT NOT NULL DEFAULT 15,
+    ADD COLUMN IF NOT EXISTS pagamentos_habilitados_json TEXT NULL,
+    ADD COLUMN IF NOT EXISTS frete_faixas_json TEXT NULL;
+
+ALTER TABLE integracoes_config
+    ADD COLUMN IF NOT EXISTS templates_json TEXT NULL;
+
+CREATE TABLE IF NOT EXISTS cupons_desconto (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(40) NOT NULL UNIQUE,
+    descricao VARCHAR(140) NOT NULL,
+    tipo ENUM('percentual', 'fixo', 'frete_gratis') NOT NULL DEFAULT 'percentual',
+    valor DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    pedido_minimo DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    limite_usos INT NOT NULL DEFAULT 0 COMMENT '0 = ilimitado',
+    usos_atuais INT NOT NULL DEFAULT 0,
+    validade DATE NULL,
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO cupons_desconto (codigo, descricao, tipo, valor, pedido_minimo, limite_usos, ativo)
+VALUES
+    ('BEMVINDO10', '10% de desconto na primeira compra online', 'percentual', 10.00, 20.00, 0, 1),
+    ('FRETEGRATIS', 'Frete grátis para pedidos acima de R$ 40,00', 'frete_gratis', 0.00, 40.00, 0, 1);
+
+-- 018_consumo_pedidos.sql
+-- NULL identifica itens antigos, sem histórico individual de consumo.
+ALTER TABLE pedido_itens ADD COLUMN IF NOT EXISTS consumo_json TEXT NULL;
+ALTER TABLE pedidoloja ADD COLUMN IF NOT EXISTS cupom_id INT UNSIGNED NULL;

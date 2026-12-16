@@ -3,7 +3,7 @@
 <section class="gein-card" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem;">
     <div>
         <h2 style="margin:0;">Relatórios Gerenciais</h2>
-        <p class="gein-muted" style="margin:0.2rem 0 0 0;">Analise faturamento, vendas por canal, produtos mais vendidos, motoboys e ponto.</p>
+        <p class="gein-muted" style="margin:0.2rem 0 0 0;">O faturamento considera vendas quitadas no período e exclui as estornadas. Consulte recebimentos parciais no caixa.</p>
     </div>
 
     <form method="get" action="/relatorios" class="gein-inline">

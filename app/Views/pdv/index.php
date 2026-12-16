@@ -1,6 +1,21 @@
 <?php
 use App\Core\Icon;
 
+$estorno = static function (array $venda) use ($csrfToken, $caixaAberto): void {
+    if (!$caixaAberto || (float) $venda['valor_pago'] <= 0 || $venda['status'] === 'cancelado') {
+        return;
+    }
+    ?>
+    <form method="post" action="/pos/<?= (int) $venda['id'] ?>/status" data-confirm="Já devolveu os valores ao cliente? Isso cancela o pedido, repõe o estoque e lança a devolução no caixa atual.">
+        <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+        <input type="hidden" name="status" value="cancelado">
+        <input type="hidden" name="confirmar_estorno" value="1">
+        <button type="submit" class="gein-btn sm secondary">Cancelar e estornar R$ <?= number_format((float) $venda['valor_pago'], 2, ',', '.') ?></button>
+    </form>
+    <?php
+};
+
+$receberAgora = (int) ($_GET['receber'] ?? 0);
 $categorias = [];
 foreach (($produtos ?? []) as $p) {
     $cat = trim((string) ($p['categoria'] ?? 'Geral')) ?: 'Geral';
@@ -10,12 +25,15 @@ $categoriasLista = array_keys($categorias);
 ?>
 
 <div class="gein-tabs" role="tablist">
-    <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="pos-tab-terminal">
+    <button type="button" class="gein-tab-btn <?= $receberAgora ? '' : 'active' ?>" role="tab" data-tab-target="pos-tab-terminal">
         <?= Icon::svg('cash-register'); ?> Frente de Caixa (POS)
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-abertos">
         <?= Icon::svg('clock'); ?> Pedidos e Comandas Abertas
         <span class="gein-tab-count"><?= count($abertas ?? []); ?></span>
+    </button>
+    <button type="button" class="gein-tab-btn <?= $receberAgora ? 'active' : '' ?>" role="tab" data-tab-target="pos-tab-receber">
+        <?= Icon::svg('cash') ?> Receber <span class="gein-tab-count"><?= count($pendentes) ?></span>
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-historico">
         <?= Icon::svg('list'); ?> Histórico de Vendas
@@ -27,7 +45,7 @@ $categoriasLista = array_keys($categorias);
     <div class="gein-card" style="margin-bottom:1rem; border-left: 4px solid #3DBFA7;">
         <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
             <div>
-                <strong>Venda registrada com sucesso!</strong> Deseja imprimir o comprovante térmico 80mm agora?
+                <strong>Operação registrada com sucesso!</strong> Deseja imprimir o comprovante térmico 80mm agora?
             </div>
             <a href="/pos/<?= (int) $_GET['recibo']; ?>/recibo" target="_blank" class="gein-btn sm">
                 <?= Icon::svg('printer'); ?> Imprimir Recibo 80mm
@@ -36,7 +54,7 @@ $categoriasLista = array_keys($categorias);
     </div>
 <?php endif; ?>
 
-<div class="gein-tab-panel active" id="pos-tab-terminal">
+<div class="gein-tab-panel <?= $receberAgora ? '' : 'active' ?>" id="pos-tab-terminal">
 <div class="pos-shell" id="pos-shell">
     <!-- Barra superior do POS -->
     <div class="pos-topbar">
@@ -105,7 +123,7 @@ $categoriasLista = array_keys($categorias);
                         <button
                             type="button"
                             class="pos-product-card"
-                            data-id="<?= (int) $produto['id']; ?>"
+                            data-id="<?= !empty($produto['cardapio']) ? -(int) $produto['id'] : (int) $produto['id'] ?>"
                             data-sku="<?= htmlspecialchars((string) $produto['sku'], ENT_QUOTES, 'UTF-8'); ?>"
                             data-name="<?= htmlspecialchars((string) $produto['descricao'], ENT_QUOTES, 'UTF-8'); ?>"
                             data-cat="<?= htmlspecialchars(strtolower($catName), ENT_QUOTES, 'UTF-8'); ?>"
@@ -161,6 +179,8 @@ $categoriasLista = array_keys($categorias);
             </div>
 
             <form method="post" action="/pos" id="pos-checkout-form" style="display:flex; flex-direction:column; gap:0.75rem;">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                <input type="hidden" name="operacao" value="<?= bin2hex(random_bytes(16)) ?>">
                 <input type="hidden" name="tipo" id="pos-tipo" value="balcao">
                 <input type="hidden" name="forma_pagamento" id="pos-pagamento" value="pix">
                 <input type="hidden" name="pedido_existente_id" id="pos-pedido-existente-id" value="">
@@ -205,9 +225,9 @@ $categoriasLista = array_keys($categorias);
                         </label>
 
                         <label id="pos-finalizar-wrap" class="pos-switch-row">
-                            <span>Concluir venda imediatamente (Balcão)</span>
+                            <span>Já recebi o valor integral. Concluir venda.</span>
                             <span class="gein-switch sm">
-                                <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1" checked>
+                                <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1">
                                 <span class="gein-switch-slider"></span>
                             </span>
                         </label>
@@ -262,6 +282,8 @@ $categoriasLista = array_keys($categorias);
 </div>
 </div>
 
+<?php require __DIR__ . '/receber.php'; ?>
+
 <!-- Pedidos em Andamento (inclui Comandas/Mesas e Delivery) -->
 <section class="gein-card gein-tab-panel" id="pos-tab-abertos">
     <h3>Pedidos e Comandas em Aberto (<?= count($abertas ?? []); ?>)</h3>
@@ -314,17 +336,24 @@ $categoriasLista = array_keys($categorias);
                         </td>
                         <td><span class="gein-badge info"><?= htmlspecialchars((string) ($venda['kds_status'] ?? 'nao_enviado'), ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td><strong>R$ <?= number_format((float) $venda['total'], 2, ',', '.'); ?></strong></td>
-                        <td><span class="gein-badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
+                        <td><span class="gein-badge warning"><?= htmlspecialchars($venda['status'], ENT_QUOTES, 'UTF-8'); ?></span>
+                            <small><?= htmlspecialchars($venda['pagamento_status']) ?></small>
+                            <?php if ((float) $venda['total'] > (float) $venda['valor_pago']): ?>
+                                <a class="gein-btn sm" href="/pos?receber=<?= (int) $venda['id'] ?>">Receber</a>
+                            <?php endif; ?></td>
                         <td>
                             <div class="gein-inline">
                                 <form method="post" action="/pos/<?= (int) $venda['id']; ?>/status" class="gein-inline">
                                     <select name="status">
                                         <option value="em_andamento" <?= $venda['status'] === 'em_andamento' ? 'selected' : ''; ?>>Em andamento</option>
-                                        <option value="concluido">Concluir / Fechar</option>
-                                        <option value="cancelado">Cancelar (estornar)</option>
+                                        <option value="concluido">Concluir pedido</option>
+                                        <?php if ((float) $venda['valor_pago'] === 0.0): ?>
+                                            <option value="cancelado">Cancelar e repor estoque</option>
+                                        <?php endif; ?>
                                     </select>
                                     <button type="submit" class="gein-btn sm">Salvar</button>
                                 </form>
+                                <?php $estorno($venda); ?>
                                 <a href="/pos/<?= (int) $venda['id']; ?>/recibo" target="_blank" class="gein-icon-btn edit" title="Imprimir recibo 80mm" aria-label="Imprimir recibo">
                                     <?= Icon::svg('printer'); ?>
                                 </a>
@@ -362,10 +391,14 @@ $categoriasLista = array_keys($categorias);
                         <td><strong><?= htmlspecialchars((string) $h['numero_pedido'], ENT_QUOTES, 'UTF-8'); ?></strong></td>
                         <td><?= htmlspecialchars((string) $h['cliente_nome'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><span class="gein-badge info"><?= htmlspecialchars((string) $h['tipo'], ENT_QUOTES, 'UTF-8'); ?></span></td>
-                        <td><?= htmlspecialchars((string) $h['forma_pagamento'], ENT_QUOTES, 'UTF-8'); ?></td>
+                        <td><?= htmlspecialchars($h['pagamento_status']) ?> · R$ <?= number_format((float) $h['valor_pago'], 2, ',', '.') ?></td>
                         <td><strong>R$ <?= number_format((float) $h['total'], 2, ',', '.'); ?></strong></td>
                         <td><span class="gein-badge <?= $h['status'] === 'concluido' ? 'success' : 'danger'; ?>"><?= htmlspecialchars((string) $h['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
+                            <?php if ($h['status'] !== 'cancelado' && (float) $h['total'] > (float) $h['valor_pago']): ?>
+                                <a class="gein-btn sm" href="/pos?receber=<?= (int) $h['id'] ?>">Receber</a>
+                            <?php endif; ?>
+                            <?php $estorno($h); ?>
                             <a href="/pos/<?= (int) $h['id']; ?>/recibo" target="_blank" class="gein-btn sm secondary" title="Imprimir recibo 80mm">
                                 <?= Icon::svg('printer'); ?> 80mm
                             </a>
@@ -395,10 +428,11 @@ $categoriasLista = array_keys($categorias);
                 subtitle: 'Selecione o caixa cadastrado e informe o fundo de troco',
                 html: `
                     <form method="post" action="/caixa/abrir" class="gein-form-stack">
-                        <input type="hidden" name="redirect" value="/pos">
+                        <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                    <input type="hidden" name="redirect" value="/pos">
                         <div>
                             <label for="pos-cx-term">Caixa Cadastrado *</label>
-                            <select id="pos-cx-term" name="terminal_id" required>${termOpts || '<option value="">Caixa Principal</option>'}</select>
+                            <select id="pos-cx-term" name="terminal_id" required>${termOpts || '<option value="">Nenhum terminal livre</option>'}</select>
                         </div>
                         <div>
                             <label for="pos-cx-val">Fundo de Troco (R$) *</label>
@@ -428,9 +462,10 @@ $categoriasLista = array_keys($categorias);
                     <strong>Esperado em Gaveta:</strong> R$ ${Number(r.esperado_gaveta || 0).toFixed(2).replace('.', ',')}<br>
                     Dinheiro: R$ ${Number(r.vendas_dinheiro || 0).toFixed(2).replace('.', ',')} •
                     PIX: R$ ${Number(r.vendas_pix || 0).toFixed(2).replace('.', ',')} •
-                    Cartão: R$ ${(Number(r.vendas_debito || 0) + Number(r.vendas_credito || 0)).toFixed(2).replace('.', ',')}
+                    Cartão e vale: R$ ${(Number(r.vendas_debito || 0) + Number(r.vendas_credito || 0) + Number(r.vendas_vale || 0)).toFixed(2).replace('.', ',')}
                 </div>
                 <form method="post" action="/caixa/${Number(caixaAberto.id)}/fechar" class="gein-form-stack">
+                    <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                     <input type="hidden" name="redirect" value="/pos">
                     <div>
                         <label for="pos-fc-val">Valor Conferido em Gaveta (R$) *</label>
@@ -530,7 +565,7 @@ $categoriasLista = array_keys($categorias);
         mesaInput.required = isComanda && !pedidoExistenteInput.value;
 
         finalizarWrap.style.display = (mode === 'balcao' && !pedidoExistenteInput.value) ? 'inline-flex' : 'none';
-        finalizarCheck.checked = mode === 'balcao';
+        finalizarCheck.checked = false;
 
         if (isComanda || isDelivery) {
             kdsCheck.checked = true;
@@ -644,7 +679,8 @@ $categoriasLista = array_keys($categorias);
                 cartItemsEl.appendChild(row);
 
                 [
-                    ['produto_id[]', item.id],
+                    ['produto_id[]', Math.abs(item.id)],
+                    ['cardapio_id[]', item.id < 0 ? -item.id : 0],
                     ['quantidade[]', item.qty],
                     ['acrescimo[]', Number(item.acrescimo || 0).toFixed(2)],
                     ['item_observacao[]', item.observacao || ''],
@@ -675,11 +711,14 @@ $categoriasLista = array_keys($categorias);
         } else if (tipoInput.value === 'comanda') {
             submitLabel.textContent = 'Abrir Comanda + KDS (F9)';
         } else {
-            submitLabel.textContent = 'Finalizar Venda (F9)';
+            submitLabel.textContent = finalizarCheck.checked ? 'Confirmar venda paga (F9)' : 'Registrar pedido (F9)';
         }
 
-        submitBtn.disabled = cart.size === 0;
+        submitBtn.disabled = !caixaAberto || cart.size === 0;
+        if (!caixaAberto) submitLabel.textContent = 'Abra o caixa para vender';
     }
+
+    finalizarCheck.addEventListener('change', renderCart);
 
     function addProduct(card) {
         const id = Number(card.dataset.id);
@@ -772,7 +811,7 @@ $categoriasLista = array_keys($categorias);
                     </button>
                     <form method="post" action="/pos/${c.id}/status" style="margin:0;">
                         <input type="hidden" name="status" value="concluido">
-                        <button type="submit" class="gein-btn sm secondary">Fechar Conta</button>
+                        <button type="submit" class="gein-btn sm secondary">Encerrar pedido</button>
                     </form>
                 </div>
             </div>

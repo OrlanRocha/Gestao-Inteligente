@@ -416,7 +416,11 @@ class InstallerService
             $out[] = $createSql . ';';
             $out[] = '';
 
-            $rows = $pdo->query("SELECT * FROM `{$tName}`")->fetchAll(PDO::FETCH_ASSOC) ?: [];
+            // Colunas calculadas são reconstruídas pelo MariaDB ao restaurar.
+            $campos = $pdo->query("SHOW COLUMNS FROM `{$tName}`")->fetchAll(PDO::FETCH_ASSOC);
+            $gravaveis = array_filter($campos, static fn(array $c): bool => !str_contains($c['Extra'], 'GENERATED'));
+            $lista = implode(', ', array_map(static fn(array $c): string => "`{$c['Field']}`", $gravaveis));
+            $rows = $pdo->query("SELECT {$lista} FROM `{$tName}`")->fetchAll(PDO::FETCH_ASSOC) ?: [];
             if (!empty($rows)) {
                 $cols = array_map(static fn(string $c): string => "`{$c}`", array_keys($rows[0]));
                 $colList = implode(', ', $cols);

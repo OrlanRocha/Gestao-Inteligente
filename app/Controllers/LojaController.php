@@ -448,6 +448,7 @@ class LojaController extends Controller
             'enviar_kds' => 1,
             'finalizar_agora' => 0,
             'origem' => 'loja_online',
+            'operacao' => (string) ($input['operacao'] ?? $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ''),
         ], $itens, null);
 
         $pedido = $this->pdv->findWithItems($pedidoId);

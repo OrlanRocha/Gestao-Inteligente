@@ -99,6 +99,7 @@
                                             'quantidade' => (int) $item['quantidade'],
                                             'estoque_minimo' => (int) $item['estoque_minimo'],
                                             'custo_medio' => (string) $item['custo_medio'],
+                                            'venda_direta' => (int) $item['venda_direta'],
                                             'preco_venda' => (string) $item['preco_venda'],
                                         ], JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8'); ?>"
                                     >
@@ -209,6 +210,9 @@
                         <div>
                             <label for="np-preco">Preço de venda (R$) *</label>
                             <input id="np-preco" type="number" step="0.01" min="0" name="preco_venda" value="0.00" required>
+                            <label>Venda direta no PDV
+                                <select name="venda_direta"><option value="1">Sim, com preço positivo</option><option value="0" >Não, somente insumo</option></select>
+                            </label>
                         </div>
                     </div>
                     <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
@@ -256,6 +260,9 @@
                         <div>
                             <label for="side-preco">Preço de Venda (R$)</label>
                             <input id="side-preco" type="number" step="0.01" min="0" name="preco_venda" value="${esc(p.preco_venda)}" required>
+                            <label>Venda direta no PDV
+                                <select name="venda_direta"><option value="1">Sim, com preço positivo</option><option value="0" ${Number(p.venda_direta) === 0 ? 'selected' : ''}>Não, somente insumo</option></select>
+                            </label>
                         </div>
                     </div>
                     <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">

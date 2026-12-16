@@ -58,6 +58,7 @@ return static function (Router $router): void {
     $router->add('POST', '/pos', 'PdvController@store', auth: true, permission: 'pos');
     $router->add('GET', '/pos/comandas', 'PdvController@comandas', auth: true, permission: 'pos');
     $router->add('GET', '/pos/{id}/recibo', 'PdvController@recibo', auth: true, permission: 'pos');
+    $router->add('POST', '/pos/{id}/receber', 'PdvController@receber', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/itens', 'PdvController@adicionarItens', auth: true, permission: 'pos');
     $router->add('PUT', '/pos/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
@@ -65,6 +66,7 @@ return static function (Router $router): void {
     $router->add('GET', '/pdv', 'PdvController@index', auth: true, permission: 'pos');
     $router->add('POST', '/pdv', 'PdvController@store', auth: true, permission: 'pos');
     $router->add('GET', '/pdv/{id}/recibo', 'PdvController@recibo', auth: true, permission: 'pos');
+    $router->add('POST', '/pdv/{id}/receber', 'PdvController@receber', auth: true, permission: 'pos');
     $router->add('PUT', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
     $router->add('POST', '/pdv/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');
 

@@ -8,7 +8,7 @@
         </div>
     </div>
     <div class="card-s card-status cor-vermelho">
-        <h4 class="color-ft-1">Faturamento hoje</h4>
+        <h4 class="color-ft-1">Vendas quitadas hoje</h4>
         <div class="status-row">
             <?= Icon::svg('cash-register'); ?>
             <h1>R$ <?= number_format((float) ($metrics['faturamentoDia'] ?? 0), 2, ',', '.'); ?></h1>

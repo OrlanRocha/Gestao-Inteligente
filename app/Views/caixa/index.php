@@ -26,10 +26,12 @@
         </div>
 
         <form method="post" action="/caixa/abrir" class="gein-form-grid">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
             <div>
                 <label for="caixa-terminal">Caixa Cadastrado *</label>
                 <select id="caixa-terminal" name="terminal_id" required>
-                    <?php foreach (($terminais ?? []) as $t): ?>
+                    <?php if (!$livres): ?><option value="">Nenhum terminal livre</option><?php endif; ?>
+                    <?php foreach ($livres as $t): ?>
                         <option value="<?= (int) $t['id']; ?>">
                             <?= htmlspecialchars((string) $t['codigo'] . ' — ' . (string) $t['nome'], ENT_QUOTES, 'UTF-8'); ?>
                         </option>
@@ -86,7 +88,7 @@
             </div>
         </div>
         <div class="card-s card-status cor-laranja">
-            <h4 class="color-ft-1">Total Vendas (<?= (int) $r['qtd_vendas']; ?>)</h4>
+            <h4 class="color-ft-1">Recebimentos líquidos (<?= (int) $r['qtd_lancamentos']; ?> lançamentos)</h4>
             <div class="status-row">
                 <?= Icon::svg('chart-line'); ?>
                 <h1>R$ <?= number_format((float) $r['total_vendas'], 2, ',', '.'); ?></h1>
@@ -137,7 +139,11 @@
                             <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_credito'], 2, ',', '.'); ?></strong></td>
                         </tr>
                         <tr>
-                            <td><strong>Total Geral de Vendas</strong></td>
+                            <td>Vale-refeição</td>
+                            <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['vendas_vale'], 2, ',', '.') ?></strong></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Recebimentos menos estornos</strong></td>
                             <td style="text-align:right;"><strong>R$ <?= number_format((float) $r['total_vendas'], 2, ',', '.'); ?></strong></td>
                         </tr>
                     </tbody>
@@ -148,6 +154,7 @@
 
             <h3>Lançar Sangria ou Suprimento</h3>
             <form method="post" action="/caixa/<?= (int) $sessao['id']; ?>/movimentar" class="gein-form-grid">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                 <div>
                     <label for="mov-tipo">Tipo *</label>
                     <select id="mov-tipo" name="tipo" required>
@@ -188,6 +195,7 @@
                 data-confirm-title="Fechar caixa #<?= (int) $sessao['id']; ?>?"
                 data-confirm-btn="Fechar Caixa"
             >
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                 <div>
                     <label for="fechamento-valor">Valor Contado em Gaveta (R$) *</label>
                     <input
@@ -237,6 +245,24 @@
                 </div>
             </form>
 
+            <?php if ($extrato): ?>
+                <h4>Recebimentos e estornos do turno</h4>
+                <div class="gein-table-wrap">
+                    <table class="gein-table">
+                        <thead><tr><th>Hora</th><th>Pedido</th><th>Forma</th><th>Valor</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($extrato as $linha): ?>
+                            <tr>
+                                <td><?= date('d/m H:i', strtotime($linha['criado_em'])) ?></td>
+                                <td><?= htmlspecialchars($linha['numero_pedido']) ?></td>
+                                <td><?= htmlspecialchars(\App\Models\RecebimentoModel::FORMAS[$linha['forma_pagamento']]) ?></td>
+                                <td><?= $linha['valor'] < 0 ? 'Estorno ' : '' ?>R$ <?= number_format((float) $linha['valor'], 2, ',', '.') ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
             <?php if (!empty($movimentacoes)): ?>
                 <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--gein-border);">
                 <h4>Movimentações desta Sessão (<?= count($movimentacoes); ?>)</h4>
@@ -327,6 +353,7 @@
                         <td><span class="gein-badge <?= !empty($t['ativo']) ? 'success' : 'danger'; ?>"><?= !empty($t['ativo']) ? 'Ativo' : 'Inativo'; ?></span></td>
                         <td>
                             <form method="post" action="/caixa/terminais/<?= (int) $t['id']; ?>" data-confirm="Remover este caixa cadastrado?" data-confirm-title="Excluir caixa?" data-confirm-btn="Excluir">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button type="submit" class="gein-icon-btn delete" title="Excluir caixa"><?= Icon::svg('trash'); ?></button>
                             </form>
@@ -351,7 +378,7 @@
                         <th>#</th>
                         <th>Caixa / Operador</th>
                         <th>Período</th>
-                        <th>Vendas (Din / PIX / Cartão)</th>
+                        <th>Líquido (Din / PIX / Cartão e vale)</th>
                         <th>Esperado Gaveta</th>
                         <th>Conferido</th>
                         <th>Diferença</th>
@@ -361,7 +388,7 @@
                 <tbody>
                 <?php foreach ($historico as $h): ?>
                     <?php
-                        $cartao = (float) $h['total_vendas_debito'] + (float) $h['total_vendas_credito'];
+                        $cartao = (float) $h['total_vendas_debito'] + (float) $h['total_vendas_credito'] + (float) $h['total_vendas_vale'];
                         $diff = (float) $h['diferenca'];
                         $diffBadge = $diff == 0.0 ? 'success' : ($diff > 0 ? 'info' : 'danger');
                     ?>
@@ -410,6 +437,7 @@
             subtitle: 'Adicione um terminal de caixa para abertura no POS',
             html: `
                 <form method="post" action="/caixa/terminais" class="gein-form-stack">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                     <div>
                         <label for="nt-cod">Código *</label>
                         <input id="nt-cod" type="text" name="codigo" required placeholder="Ex: CX-04">

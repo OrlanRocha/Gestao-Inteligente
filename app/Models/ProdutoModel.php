@@ -265,7 +265,7 @@ class ProdutoModel extends Model
         $todos = $this->all(null, true);
         return array_values(array_filter(
             $todos,
-            static fn(array $p): bool => (int) ($p['disponivel_venda'] ?? 0) > 1
+            static fn(array $p): bool => (float) $p['preco_venda'] > 0 && (int) ($p['disponivel_venda'] ?? 0) > 1
         ));
     }
 }

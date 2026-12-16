@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Session;
+use App\Models\RecebimentoModel;
 use App\Core\Controller;
 use App\Core\Logger;
 use App\Models\CaixaModel;
@@ -23,7 +25,9 @@ class CaixaController extends Controller
 
     public function index(): void
     {
-        $sessao = $this->caixa->sessaoAberta();
+        $sessao = $this->caixa->sessaoAberta((int) Auth::id());
+        $extrato = $sessao ? (new RecebimentoModel())->extratoCaixa((int) $sessao['id']) : [];
+        $livres = $this->caixa->listarTerminais(true);
         $movimentacoes = $sessao ? $this->caixa->movimentacoes((int) $sessao['id']) : [];
         $historico = $this->caixa->historico(15);
         $terminais = $this->caixa->listarTerminais(false);
@@ -32,6 +36,9 @@ class CaixaController extends Controller
         if ($this->wantsJson()) {
             $this->json([
                 'data' => [
+                    'csrf' => Session::csrfToken(),
+                    'extrato' => $extrato,
+                    'livres' => $livres,
                     'sessao_aberta' => $sessao,
                     'movimentacoes' => $movimentacoes,
                     'historico' => $historico,
@@ -43,6 +50,8 @@ class CaixaController extends Controller
 
         $this->render('caixa/index', [
             'title' => 'Abertura e Fechamento de Caixa',
+            'extrato' => $extrato,
+            'livres' => $livres,
             'sessao' => $sessao,
             'movimentacoes' => $movimentacoes,
             'historico' => $historico,
@@ -51,9 +60,18 @@ class CaixaController extends Controller
         ]);
     }
 
-    public function criarTerminal(): void
+    private function dadosCaixa(): array
     {
         $input = $this->input();
+        if (!Session::verifyCsrf($input['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            throw new InvalidArgumentException('Sessão inválida. Atualize a página do caixa.');
+        }
+        return $input;
+    }
+
+    public function criarTerminal(): void
+    {
+        $input = $this->dadosCaixa();
         $codigo = trim((string) ($input['codigo'] ?? ''));
         $nome = trim((string) ($input['nome'] ?? ''));
         $localizacao = trim((string) ($input['localizacao'] ?? ''));
@@ -71,6 +89,7 @@ class CaixaController extends Controller
 
     public function excluirTerminal(array $params = []): void
     {
+        $this->dadosCaixa();
         $id = (int) ($params['id'] ?? 0);
         if ($id <= 0) {
             throw new InvalidArgumentException('Caixa inválido.');
@@ -89,7 +108,7 @@ class CaixaController extends Controller
 
     public function abrir(): void
     {
-        $input = $this->input();
+        $input = $this->dadosCaixa();
         $valor = (float) str_replace(',', '.', (string) ($input['valor_abertura'] ?? 0));
         $obs = trim((string) ($input['observacao'] ?? ''));
         $terminalId = (int) ($input['terminal_id'] ?? 0);
@@ -122,7 +141,7 @@ class CaixaController extends Controller
             throw new InvalidArgumentException('Sessão de caixa inválida.');
         }
 
-        $input = $this->input();
+        $input = $this->dadosCaixa();
         $tipo = trim((string) ($input['tipo'] ?? 'sangria'));
         $valor = (float) str_replace(',', '.', (string) ($input['valor'] ?? 0));
         $motivo = trim((string) ($input['motivo'] ?? ''));
@@ -146,7 +165,7 @@ class CaixaController extends Controller
             throw new InvalidArgumentException('Sessão de caixa inválida.');
         }
 
-        $input = $this->input();
+        $input = $this->dadosCaixa();
         $valorInformado = (float) str_replace(',', '.', (string) ($input['valor_fechamento'] ?? 0));
         $obs = trim((string) ($input['observacao'] ?? ''));
         $enviarEmail = !empty($input['enviar_email']);
@@ -246,7 +265,7 @@ class CaixaController extends Controller
         $totalVendas = (float) $s['total_vendas_dinheiro']
             + (float) $s['total_vendas_pix']
             + (float) $s['total_vendas_debito']
-            + (float) $s['total_vendas_credito'];
+            + (float) $s['total_vendas_credito'] + (float) $s['total_vendas_vale'];
 
         return "FECHAMENTO DE CAIXA #{$s['id']}\n"
             . "Caixa: " . ($s['terminal_nome'] ?: 'Caixa Principal') . "\n"
@@ -254,11 +273,12 @@ class CaixaController extends Controller
             . "Abertura: {$s['aberto_em']}\n"
             . "Fechamento: {$s['fechado_em']}\n\n"
             . "Fundo de Troco: R$ " . $f($s['valor_abertura']) . "\n"
-            . "Vendas Dinheiro: R$ " . $f($s['total_vendas_dinheiro']) . "\n"
-            . "Vendas PIX: R$ " . $f($s['total_vendas_pix']) . "\n"
-            . "Vendas Débito: R$ " . $f($s['total_vendas_debito']) . "\n"
-            . "Vendas Crédito: R$ " . $f($s['total_vendas_credito']) . "\n"
-            . "TOTAL VENDAS: R$ " . $f($totalVendas) . "\n\n"
+            . "Recebido em dinheiro: R$ " . $f($s['total_vendas_dinheiro']) . "\n"
+            . "Recebido em PIX: R$ " . $f($s['total_vendas_pix']) . "\n"
+            . "Recebido em débito: R$ " . $f($s['total_vendas_debito']) . "\n"
+            . "Recebido em crédito: R$ " . $f($s['total_vendas_credito']) . "\n"
+            . "Vale-refeição: R$ " . $f($s['total_vendas_vale']) . "\n"
+            . "TOTAL LÍQUIDO: R$ " . $f($totalVendas) . "\n\n"
             . "Suprimentos: R$ " . $f($s['total_suprimentos']) . "\n"
             . "Sangrias: R$ " . $f($s['total_sangrias']) . "\n"
             . "Esperado em Gaveta: R$ " . $f($s['valor_esperado_gaveta']) . "\n"

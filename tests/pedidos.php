@@ -115,6 +115,11 @@ try {
     $installer = new App\Services\InstallerService($db);
     $migration = $installer->executarMigracoes('018_consumo_pedidos.sql');
     verificar($migration['ok'] && $migration['total_statements'] === 2, 'reaplicação da migração 018');
+    $migracao = $installer->executarMigracoes('020_recebimentos.sql');
+    verificar($migracao['ok'], 'reaplicação da migração 020');
+    require __DIR__ . '/caixa.php';
+    testarCaixa($db);
+    $db->exec('UPDATE estoque SET quantidade=0 WHERE id=1');
     $backup = $installer->gerarBackupSql();
     $db->exec('UPDATE estoque SET quantidade=99 WHERE id=1');
     $restore = $installer->restaurarBackupSql($backup);

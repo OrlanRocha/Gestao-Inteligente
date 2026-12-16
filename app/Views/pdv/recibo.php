@@ -7,6 +7,7 @@ $rodapeCupom = trim((string) ($emp['cupom_rodape'] ?? 'Obrigado pela preferênci
 $exibirCnpj = !isset($emp['cupom_exibir_cnpj']) || !empty($emp['cupom_exibir_cnpj']);
 
 $formas = [
+    'vale_refeicao' => 'Vale-refeição',
     'dinheiro' => 'Dinheiro',
     'pix' => 'PIX',
     'cartao_debito' => 'Cartão de Débito',
@@ -192,7 +193,13 @@ $tipos = [
             <?php if (!empty($ped['endereco_entrega'])): ?>
                 <div><strong>Entrega:</strong> <?= htmlspecialchars((string) $ped['endereco_entrega'], ENT_QUOTES, 'UTF-8'); ?></div>
             <?php endif; ?>
-            <div><strong>Pagamento:</strong> <?= htmlspecialchars($formas[$ped['forma_pagamento'] ?? 'pix'] ?? (string) ($ped['forma_pagamento'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></div>
+            <div><strong>Pagamento</strong> <?= htmlspecialchars($ped['pagamento_status']) ?></div>
+            <?php foreach ($movimentos as $mov): ?>
+                <div><?= htmlspecialchars($formas[$mov['forma_pagamento']] ?? $mov['forma_pagamento']) ?> · CX #<?= (int) $mov['caixa_id'] ?> · R$ <?= number_format((float) $mov['valor'], 2, ',', '.') ?></div>
+            <?php endforeach; ?>
+            <?php if ($ped['status'] !== 'cancelado'): ?>
+                <div>Saldo a receber R$ <?= number_format((float) $ped['total'] - (float) $ped['valor_pago'], 2, ',', '.') ?></div>
+            <?php endif; ?>
         </div>
 
         <hr class="divider">

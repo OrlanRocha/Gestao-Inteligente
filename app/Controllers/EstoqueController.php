@@ -154,6 +154,7 @@ class EstoqueController extends Controller
             'estoque_minimo' => $estoqueMinimo,
             'custo_medio' => $custoMedio,
             'preco_venda' => $precoVenda,
+            'venda_direta' => isset($input['venda_direta']) ? (int) (bool) $input['venda_direta'] : null,
         ];
     }
 }

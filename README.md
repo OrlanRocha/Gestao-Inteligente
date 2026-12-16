@@ -16,6 +16,20 @@ Sistema de **PDV, Delivery e Gestão Empresarial** em **PHP 8.4**, estruturado n
 - **PHP 8.4+** com extensões `pdo` e `pdo_mysql` habilitadas.
 - **MariaDB 10.4+** para o SQL distribuído. As migrações usam `ADD COLUMN IF NOT EXISTS` e precisam de adaptação para MySQL 8.
 
+## PDV, recebimentos e caixa
+
+Para atualizar uma base na versão 019, confira e encerre os caixas antigos, faça backup e aplique [020_recebimentos.sql](database/migrations/020_recebimentos.sql) antes de reabrir a operação. Em bases anteriores, aplique primeiro as migrações pendentes em ordem. O SQL consolidado inclui exemplos e é destinado à instalação nova.
+
+**Histórico.** A migração conserva os pedidos e os fechamentos antigos. Sem comprovantes de recebimento, os pedidos anteriores ficam pendentes e deixam de integrar o faturamento. Confira o histórico antes da implantação. Não registre recebimentos de turnos anteriores na gaveta de hoje. A importação de pagamentos históricos exige conciliação separada.
+
+1. Abra um terminal livre em Caixa ou na Frente de Caixa. Cada operador mantém uma sessão aberta por vez. Para operar o PDV, habilite edição de POS e Caixa no perfil.
+2. O PDV oferece produtos do cardápio com ficha e itens avulsos de estoque com venda direta habilitada. As categorias Insumo e Insumos e os preços zerados são bloqueados na venda direta. Não há suporte a cortesia de valor final zero.
+3. No balcão, confirme o recebimento integral somente após conferir o pagamento. Para dividir a conta, registre o pedido e use **Receber**. Informe os valores por forma de pagamento. Para cotas individuais, selecione o número de pessoas restantes a cada rodada. O último pagamento absorve diferenças de centavos.
+4. A conclusão do pedido e a quitação são independentes. O caixa mostra os valores líquidos efetivamente lançados no turno, incluindo parcelas. Dashboard e relatórios contam o valor integral na data da quitação e excluem pedidos estornados, inclusive de períodos anteriores. Uma venda combinada aparece em cada forma utilizada.
+5. Para cancelar uma venda já recebida, devolva o valor pelos meios originais e confirme o estorno integral no PDV. O lançamento negativo fica no turno atual e o fechamento anterior permanece intacto. O sistema não executa transferências bancárias nem estornos automáticos de cartão.
+
+**API.** Envie uma chave única por ação em `operacao` ou `Idempotency-Key` (16 a 128 letras, números, hífens ou sublinhados) ao criar pedidos de loja e PDV, adicionar itens ou receber. Reenvios da mesma chave são recusados. Nas operações financeiras do PDV e do caixa envie também `csrf` ou `X-CSRF-Token`, obtido com a mesma sessão em `GET /pos` ou `GET /caixa` com Accept application/json. Para receber, use `POST /pos/{id}/receber` com `valores` por método (dinheiro, pix, cartao_debito, cartao_credito ou vale_refeicao). O campo opcional `concluir=1` exige quitação integral.
+
 ## Atualização de pedidos e estoque
 
 Faça backup antes da atualização. Se o banco já tem as migrações 001 a 017, aplique **018_consumo_pedidos.sql** e depois **019_acessos.sql** na base da instalação antes de liberar pedidos. O instalador permite executar uma migração individual. Reserve o SQL consolidado para instalações novas, pois inclui dados de exemplo.
@@ -75,7 +89,7 @@ Gestao-Inteligente/
 │   ├── autoload.php        # Autoloader PSR-4
 │   └── bootstrap.php       # Inicialização da aplicação
 ├── database/
-│   ├── migrations/         # 001 a 019
+│   ├── migrations/         # 001 a 020
 │   ├── seeds/              # 001_initial_seed.sql
 │   └── bancoGestaoInteligente.sql
 ├── docs/                   # Documentação técnica

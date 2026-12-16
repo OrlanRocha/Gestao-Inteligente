@@ -18,11 +18,21 @@ Sistema de **PDV, Delivery e Gestão Empresarial** em **PHP 8.4**, estruturado n
 
 ## Atualização de pedidos e estoque
 
-Faça backup antes da atualização. Se o banco já tem as migrações 001 a 017, aplique **018_consumo_pedidos.sql** na base da instalação antes de liberar pedidos. O instalador permite executar uma migração individual. Reserve o SQL consolidado para instalações novas, pois inclui dados de exemplo.
+Faça backup antes da atualização. Se o banco já tem as migrações 001 a 017, aplique **018_consumo_pedidos.sql** e depois **019_acessos.sql** na base da instalação antes de liberar pedidos. O instalador permite executar uma migração individual. Reserve o SQL consolidado para instalações novas, pois inclui dados de exemplo.
 
 - A venda usa a ficha técnica quando existente. Caso contrário, usa o estoque vinculado. Produtos de cardápio sem ambos são vendidos sem movimentar estoque.
 - O cancelamento é definitivo, devolve o uso do cupom e repõe as quantidades registradas na venda. Pedidos anteriores à migração só permitem estorno pelo vínculo antigo. Confira divergências históricas separadamente.
 - Cada instalação deve usar uma base própria por loja. O cadastro de lojistas e as permissões de perfil não separam pedidos e estoque de lojas diferentes na mesma base.
+
+## Acessos e vínculo da loja
+
+Em bases na versão 018, faça backup e aplique somente [019_acessos.sql](database/migrations/019_acessos.sql) antes de disponibilizar a nova versão. Sessões e links de recuperação anteriores precisam ser renovados. Use uma base separada para cada operação, inclusive ao cadastrar outros lojistas na plataforma. O vínculo controla o acesso à instalação. Os pedidos, o caixa e o estoque continuam pertencendo à base inteira.
+
+- Com um único lojista, a migração vincula a empresa, os funcionários e os motoboys a ele. Confira se o dono é o usuário indicado em `lojistas.usuario_id`.
+- Com vários lojistas, o administrador deve conferir os vínculos antes de liberar o acesso. Preencha `empresa.lojista_id` com a loja que possui os dados desta base. Atribua `usuarios.lojista_id` e `motoboys.lojista_id` somente aos registros cuja origem tenha sido confirmada. Contas sem vínculo ficam bloqueadas, exceto o administrador da plataforma. Não troque a loja da base para alternar entre operações.
+- O cadastro público de pessoa física fica inativo até aprovação em Usuários. Revise contas antigas, pois a migração mantém os estados de ativação existentes. O perfil original de entregador passa a acessar Minhas Entregas e Ponto. Permissões personalizadas são preservadas.
+- Para recuperação de senha, configure `APP_URL` com a origem HTTPS da instalação e SMTP da plataforma com TLS ou SSL e certificado válido. O link é enviado por e-mail e expira em uma hora. Se o envio não estiver configurado, o administrador pode redefinir a senha em Usuários.
+- Publicar avisos requer permissão de edição em Mensagens. A leitura e a remoção de avisos agora são individuais.
 
 ## Instalação e execução local
 1. Clone o repositório:
@@ -65,7 +75,7 @@ Gestao-Inteligente/
 │   ├── autoload.php        # Autoloader PSR-4
 │   └── bootstrap.php       # Inicialização da aplicação
 ├── database/
-│   ├── migrations/         # 001 a 018
+│   ├── migrations/         # 001 a 019
 │   ├── seeds/              # 001_initial_seed.sql
 │   └── bancoGestaoInteligente.sql
 ├── docs/                   # Documentação técnica

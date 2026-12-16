@@ -100,7 +100,8 @@ class MeuPlanoModel extends Model
         $assinatura = $this->assinaturaAtiva();
         $limite = (int) ($assinatura['limite_usuarios'] ?? 10);
         $usadas = (int) $this->db->query(
-            "SELECT COUNT(*) FROM usuarios WHERE ativo = 1 AND perfil <> 'admin'"
+            "SELECT COUNT(*) FROM usuarios WHERE ativo = 1 AND perfil <> 'admin'
+             AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)"
         )->fetchColumn();
 
         return [

@@ -22,7 +22,7 @@ class AuthController extends Controller
     public function showLogin(): void
     {
         if (Auth::check()) {
-            $this->redirect('/dashboard');
+            $this->redirect(Auth::role() === 'entregador' ? '/minhas-entregas' : '/dashboard');
             return;
         }
 
@@ -42,7 +42,7 @@ class AuthController extends Controller
         }
 
         $user = $this->users->authenticate($email, $senha);
-        if ($user === null) {
+        if ($user === null || !Auth::login($user, $this->users)) {
             if ($this->wantsJson()) {
                 $this->json(['erro' => 'Credenciais inválidas ou usuário inativo.'], 401);
                 return;
@@ -51,7 +51,6 @@ class AuthController extends Controller
             return;
         }
 
-        Auth::login($user);
         Audit::log('autenticacao', 'login', 'Acesso realizado por ' . ($user['email'] ?? ''));
 
         if ($this->wantsJson()) {
@@ -86,7 +85,6 @@ class AuthController extends Controller
     {
         $this->render('auth/forgot', [
             'title' => 'Recuperar acesso — Gestão Inteligente',
-            'resetLink' => null,
         ], 'layouts/auth');
     }
 
@@ -99,13 +97,21 @@ class AuthController extends Controller
             throw new InvalidArgumentException('Informe um e-mail válido para recuperação.');
         }
 
-        $token = $this->users->createPasswordReset($email);
-        $resetLink = $token ? '/redefinir-senha?token=' . urlencode($token) : null;
-
+        $base = rtrim(trim((string) getenv('APP_URL')), '/');
+        $cfg = (new \App\Models\IntegracaoModel())->getByEscopo('plataforma');
+        if (filter_var($base, FILTER_VALIDATE_URL) && parse_url($base, PHP_URL_SCHEME) === 'https'
+            && !empty($cfg['smtp_host']) && in_array($cfg['smtp_seguranca'], ['tls', 'ssl'], true)) {
+            $token = $this->users->createPasswordReset($email);
+            if ($token !== null) {
+                $link = $base . '/redefinir-senha?token=' . urlencode($token);
+                (new \App\Services\EmailService())->enviar(
+                    $cfg, $email, 'Recuperação de acesso GEIN',
+                    "Use este link em até uma hora para redefinir sua senha.\n\n" . $link
+                );
+            }
+        }
         $payload = [
-            'message' => 'Se o e-mail estiver cadastrado, um link de redefinição foi gerado.',
-            'email' => $email,
-            'reset_link' => $resetLink,
+            'message' => 'Se a conta estiver ativa e o envio configurado, você receberá as instruções por e-mail.',
         ];
 
         if ($this->wantsJson()) {
@@ -116,7 +122,6 @@ class AuthController extends Controller
         $this->render('auth/forgot', [
             'title' => 'Recuperar acesso — Gestão Inteligente',
             'message' => $payload['message'],
-            'resetLink' => $resetLink,
         ], 'layouts/auth');
     }
 
@@ -180,16 +185,11 @@ class AuthController extends Controller
                 'email' => $email,
                 'senha' => $senha,
                 'perfil' => 'operador',
+                'ativo' => 0,
             ]);
 
-            $user = $this->users->find($id);
-            if ($user !== null) {
-                Auth::login($user);
-        Audit::log('autenticacao', 'login', 'Acesso realizado por ' . ($user['email'] ?? ''));
-            }
-
             $payload = [
-                'message' => 'Cadastro de pessoa física realizado com sucesso.',
+                'message' => 'Cadastro recebido. Aguarde a ativação pela equipe da loja.',
                 'usuario_id' => $id,
             ];
 
@@ -198,7 +198,7 @@ class AuthController extends Controller
                 return;
             }
 
-            $this->redirect('/dashboard', 'success', $payload['message']);
+            $this->redirect('/login', 'success', $payload['message']);
             return;
         }
 

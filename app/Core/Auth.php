@@ -5,20 +5,35 @@ declare(strict_types=1);
 namespace App\Core;
 
 use App\Models\PerfilModel;
+use App\Models\UserModel;
 
 final class Auth
 {
     private const string SESSION_KEY = '_auth_user';
 
-    public static function login(array $user): void
+    public static function login(array $user, ?UserModel $users = null): bool
     {
+        $conta = ($users ?? new UserModel())->contaDaInstalacao((int) $user['id']);
+        if (!$conta || $conta['perfil'] !== $user['perfil']) {
+            return false;
+        }
         Session::regenerate();
-        Session::set(self::SESSION_KEY, [
-            'id' => (int) $user['id'],
-            'nome' => (string) ($user['nome'] ?? ''),
-            'email' => (string) ($user['email'] ?? ''),
-            'perfil' => (string) ($user['perfil'] ?? 'operador'),
-        ]);
+        Session::set(self::SESSION_KEY, $conta);
+        return true;
+    }
+
+    public static function revalidar(?UserModel $users = null): void
+    {
+        $anterior = Session::get(self::SESSION_KEY);
+        if (!is_array($anterior)) {
+            return;
+        }
+        $atual = ($users ?? new UserModel())->contaDaInstalacao((int) ($anterior['id'] ?? 0));
+        if (!$atual || !hash_equals($atual['assinatura'], (string) ($anterior['assinatura'] ?? ''))) {
+            self::logout();
+            return;
+        }
+        Session::set(self::SESSION_KEY, $atual);
     }
 
     public static function logout(): void
@@ -30,7 +45,11 @@ final class Auth
     public static function user(): ?array
     {
         $user = Session::get(self::SESSION_KEY);
-        return is_array($user) ? $user : null;
+        if (!is_array($user)) {
+            return null;
+        }
+        unset($user['assinatura']);
+        return $user;
     }
 
     public static function check(): bool

@@ -67,7 +67,7 @@ class LojistaModel extends Model
 
         // Opcionalmente cria o usuário 'dono' para o lojista se senha foi informada
         if ($usuarioId === null && !empty($data['criar_usuario']) && !empty($data['senha_inicial'])) {
-            $userModel = new UserModel();
+            $userModel = new UserModel($this->db);
             $usuarioId = $userModel->create([
                 'nome' => $resp,
                 'email' => $email,
@@ -98,7 +98,12 @@ class LojistaModel extends Model
             $stmt->bindValue(':venc', trim((string) ($data['vencimento'] ?? '')) ?: null);
             $stmt->execute();
 
-            return (int) $this->db->lastInsertId();
+            $lojaId = (int) $this->db->lastInsertId();
+            if ($usuarioId) {
+                $this->db->prepare("UPDATE usuarios SET lojista_id = ? WHERE id = ? AND perfil = 'dono' AND lojista_id IS NULL")
+                    ->execute([$lojaId, $usuarioId]);
+            }
+            return $lojaId;
         } catch (PDOException $e) {
             if ((int) $e->getCode() === 23000) {
                 throw new DomainException('Já existe um lojista cadastrado com este CNPJ/CPF.', 422, $e);

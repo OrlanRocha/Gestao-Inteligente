@@ -80,6 +80,28 @@ class DeliveryModel extends Model
         return $pedido;
     }
 
+    public function avancarEntrega(int $pedido, int $usuario, string $acao): void
+    {
+        [$status, $motoboy, $condicao] = match ($acao) {
+            'aceitar' => ['em_retirada', 'em_retirada', "motoboy_id IS NULL AND status IN ('aberto','em_andamento','em_retirada')"],
+            'iniciar' => ['saiu_entrega', 'em_rota', "motoboy_id = ? AND status IN ('aberto','em_andamento','em_retirada')"],
+            'concluir' => ['concluido', 'entregue', "motoboy_id = ? AND status = 'saiu_entrega'"],
+            default => throw new DomainException('Etapa inválida.'),
+        };
+        $stmt = $this->db->prepare(
+            "UPDATE pedidoloja SET status = ?, status_motoboy = ?, motoboy_id = ?, updated_at = NOW()
+             WHERE id = ? AND tipo = 'delivery' AND {$condicao}"
+        );
+        $params = [$status, $motoboy, $usuario, $pedido];
+        if ($acao !== 'aceitar') {
+            $params[] = $usuario;
+        }
+        $stmt->execute($params);
+        if ($stmt->rowCount() !== 1) {
+            throw new DomainException('Entrega indisponível para esta etapa. Atualize sua lista de entregas.');
+        }
+    }
+
     public function atribuirMotoboy(int $id, ?int $motoboyId, string $statusMotoboy): void
     {
         if ($statusMotoboy === 'a_caminho' || $statusMotoboy === 'saiu_entrega') {
@@ -87,6 +109,13 @@ class DeliveryModel extends Model
         }
         if (!array_key_exists($statusMotoboy, self::STATUS_MOTOBOY)) {
             throw new DomainException('Status do motoboy inválido.');
+        }
+
+        if ($motoboyId !== null) {
+            $conta = (new UserModel($this->db))->contaDaInstalacao($motoboyId);
+            if (!$conta || $conta['perfil'] !== 'entregador') {
+                throw new DomainException('Selecione um entregador ativo desta loja.');
+            }
         }
 
         $pedido = $this->findDetailed($id);
@@ -111,8 +140,10 @@ class DeliveryModel extends Model
     {
         $sql = "SELECT id, nome, email, perfil
                 FROM usuarios
-                WHERE ativo = 1
-                ORDER BY CASE WHEN perfil = 'entregador' THEN 0 ELSE 1 END, nome ASC";
+                WHERE ativo = 1 AND perfil = 'entregador'
+                  AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
+                  AND NOT EXISTS (SELECT 1 FROM motoboys m WHERE m.usuario_id = usuarios.id AND m.ativo = 0)
+                ORDER BY nome ASC";
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 

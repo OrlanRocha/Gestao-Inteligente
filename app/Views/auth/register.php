@@ -13,7 +13,7 @@
                 <div>
                     <label for="tipo_pessoa">Tipo de cadastro</label>
                     <select name="tipo_pessoa" id="tipo_pessoa" required>
-                        <option value="pf" selected>Pessoa Física (Acesso de Usuário)</option>
+                        <option value="pf" selected>Pessoa Física (Acesso após aprovação)</option>
                         <option value="pj">Pessoa Jurídica (Cadastro de Empresa/Cliente)</option>
                     </select>
                 </div>

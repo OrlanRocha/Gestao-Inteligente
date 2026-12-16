@@ -10,7 +10,9 @@
                 <button type="submit" class="gein-btn sm secondary"><?= Icon::svg('check-square'); ?> Marcar todas como lidas</button>
             </form>
         <?php endif; ?>
+        <?php if (Auth::canEdit('mensagens')): ?>
         <button type="button" class="gein-btn sm" id="btn-nova-notif"><?= Icon::svg('plus'); ?> Novo Aviso Interno</button>
+        <?php endif; ?>
         <?php if (Auth::can('integracoes')): ?>
             <a href="/integracoes" class="gein-btn sm secondary"><?= Icon::svg('settings'); ?> E-mail &amp; WhatsApp</a>
         <?php endif; ?>

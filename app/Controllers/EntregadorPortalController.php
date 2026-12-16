@@ -9,7 +9,6 @@ use App\Core\Controller;
 use App\Models\DeliveryModel;
 use App\Models\MeuPlanoModel;
 use App\Models\MotoboyModel;
-use App\Models\PdvModel;
 use App\Services\NotificacaoService;
 use InvalidArgumentException;
 
@@ -18,7 +17,6 @@ class EntregadorPortalController extends Controller
     public function __construct(
         private readonly MotoboyModel $motoboys = new MotoboyModel(),
         private readonly DeliveryModel $delivery = new DeliveryModel(),
-        private readonly PdvModel $pdv = new PdvModel(),
         private readonly MeuPlanoModel $empresa = new MeuPlanoModel(),
         private readonly NotificacaoService $notificacoes = new NotificacaoService()
     ) {
@@ -53,6 +51,7 @@ class EntregadorPortalController extends Controller
 
         $this->render('entregador/index', [
             'title' => 'Portal do Motoboy — Entregas & Rotas',
+            'usuarioAtual' => $uid,
             'ativas' => $dados['ativas'],
             'disponiveis' => $dados['disponiveis'],
             'concluidas' => $dados['concluidas'],
@@ -73,8 +72,7 @@ class EntregadorPortalController extends Controller
             throw new InvalidArgumentException('Pedido inválido.');
         }
 
-        $this->delivery->atribuirMotoboy($pedidoId, $uid, 'em_retirada');
-        $this->pdv->atualizarStatus($pedidoId, 'em_retirada', $uid);
+        $this->delivery->avancarEntrega($pedidoId, $uid, 'aceitar');
         $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'em_rota');
 
         $this->redirect('/minhas-entregas', 'success', 'Pedido aceito e atribuído à sua rota!');
@@ -92,8 +90,7 @@ class EntregadorPortalController extends Controller
         $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
         $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
 
-        $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'em_rota');
-        $this->pdv->atualizarStatus($pedidoId, 'saiu_entrega', $uid ?: null);
+        $this->delivery->avancarEntrega($pedidoId, $uid, 'iniciar');
         $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'inicio', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
             $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'em_rota');
@@ -125,8 +122,7 @@ class EntregadorPortalController extends Controller
         $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
         $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
 
-        $this->delivery->atribuirMotoboy($pedidoId, $uid ?: null, 'entregue');
-        $this->pdv->atualizarStatus($pedidoId, 'concluido', $uid ?: null);
+        $this->delivery->avancarEntrega($pedidoId, $uid, 'concluir');
         $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'entrega', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
             $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'disponivel');

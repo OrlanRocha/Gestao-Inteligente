@@ -11,9 +11,65 @@ use PDOException;
 
 class UserModel extends Model
 {
+    private function validarPerfil(string $perfil): string
+    {
+        if (!in_array($perfil, (new PerfilModel($this->db))->codigosValidos(), true)) {
+            throw new DomainException('Perfil inválido.');
+        }
+        return $perfil;
+    }
+
+    public function lojaAtual(): ?array
+    {
+        return $this->db->query(
+            'SELECT l.id, l.usuario_id, l.status FROM lojistas l
+             WHERE l.id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)'
+        )->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    /** Uma instalação opera uma única loja. Nunca escolhe entre lojistas por ordem de cadastro. */
+    public function contaDaInstalacao(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT u.id, u.nome, u.email, u.perfil, u.lojista_id, u.senha, DATABASE() AS base
+             FROM usuarios u JOIN perfis_permissoes p ON p.codigo = u.perfil
+             WHERE u.id = ? AND u.ativo = 1'
+        );
+        $stmt->execute([$id]);
+        $conta = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$conta) {
+            return null;
+        }
+        $lojaId = 0;
+        if ($conta['perfil'] !== 'admin') {
+            $loja = $this->lojaAtual();
+            if (!$loja || !in_array($loja['status'], ['ativo', 'trial'], true)) {
+                return null;
+            }
+            $lojaId = (int) $loja['id'];
+            if ((int) $conta['lojista_id'] !== $lojaId
+                || ($conta['perfil'] === 'dono' && (int) $loja['usuario_id'] !== $id)) {
+                return null;
+            }
+            $conflito = $this->db->prepare(
+                'SELECT 1 FROM lojistas WHERE usuario_id = ? AND id <> ?
+                 UNION ALL SELECT 1 FROM motoboys WHERE usuario_id = ? AND (lojista_id IS NULL OR lojista_id <> ? OR ativo = 0) LIMIT 1'
+            );
+            $conflito->execute([$id, $lojaId, $id, $lojaId]);
+            if ($conflito->fetchColumn()) {
+                return null;
+            }
+        }
+        $conta['assinatura'] = hash('sha256', serialize([
+            $conta['base'], $lojaId, $id, $conta['perfil'], $conta['senha'], $conta['email'],
+        ]));
+        unset($conta['senha'], $conta['base']);
+        return $conta;
+    }
+
     public function all(): array
     {
-        $sql = 'SELECT id, nome, cpf, email, perfil, ativo, created_at, updated_at
+        $sql = 'SELECT id, nome, cpf, email, perfil, ativo, lojista_id, created_at, updated_at
                 FROM usuarios
                 ORDER BY nome ASC';
         return $this->db->query($sql)->fetchAll();
@@ -23,7 +79,7 @@ class UserModel extends Model
     {
         $sql = 'SELECT id, nome, email, perfil
                 FROM usuarios
-                WHERE ativo = 1
+                WHERE ativo = 1 AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
                 ORDER BY nome ASC';
         return $this->db->query($sql)->fetchAll();
     }
@@ -31,7 +87,7 @@ class UserModel extends Model
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, nome, cpf, email, perfil, ativo, created_at, updated_at
+            'SELECT id, nome, cpf, email, perfil, ativo, lojista_id, created_at, updated_at
              FROM usuarios
              WHERE id = :id
              LIMIT 1'
@@ -101,17 +157,21 @@ class UserModel extends Model
             ? preg_replace('/\D+/', '', (string) $data['cpf'])
             : null;
 
-        $perfil = in_array($data['perfil'] ?? 'operador', ['admin', 'dono', 'gerente', 'operador', 'cozinha', 'entregador'], true)
-            ? (string) $data['perfil']
-            : 'operador';
+        $perfil = $this->validarPerfil((string) ($data['perfil'] ?? 'operador'));
 
         $ativo = isset($data['ativo']) ? (int) ((bool) $data['ativo']) : 1;
 
-        $sql = 'INSERT INTO usuarios (nome, cpf, email, senha, perfil, ativo, created_at, updated_at)
-                VALUES (:nome, :cpf, :email, :senha, :perfil, :ativo, NOW(), NOW())';
+        $lojaId = in_array($perfil, ['admin', 'dono'], true) ? null : ($this->lojaAtual()['id'] ?? null);
+        if (!$lojaId && !in_array($perfil, ['admin', 'dono'], true)) {
+            throw new DomainException('Defina a loja desta instalação antes de cadastrar a equipe.');
+        }
+        $this->invalidarLinks($email);
+        $sql = 'INSERT INTO usuarios (lojista_id, nome, cpf, email, senha, perfil, ativo, created_at, updated_at)
+                VALUES (:loja, :nome, :cpf, :email, :senha, :perfil, :ativo, NOW(), NOW())';
 
         try {
             $stmt = $this->db->prepare($sql);
+            $stmt->bindValue(':loja', $lojaId, $lojaId ? PDO::PARAM_INT : PDO::PARAM_NULL);
             $stmt->bindValue(':nome', trim((string) $data['nome']));
             $stmt->bindValue(':cpf', $cpf, $cpf === null ? PDO::PARAM_NULL : PDO::PARAM_STR);
             $stmt->bindValue(':email', $email);
@@ -146,12 +206,13 @@ class UserModel extends Model
             ? (trim((string) $data['cpf']) !== '' ? preg_replace('/\D+/', '', (string) $data['cpf']) : null)
             : $existing['cpf'];
 
-        $perfil = in_array($data['perfil'] ?? $existing['perfil'], ['admin', 'dono', 'gerente', 'operador', 'cozinha', 'entregador'], true)
-            ? (string) ($data['perfil'] ?? $existing['perfil'])
-            : (string) $existing['perfil'];
+        $perfil = $this->validarPerfil((string) ($data['perfil'] ?? $existing['perfil']));
 
         $ativo = array_key_exists('ativo', $data) ? (int) ((bool) $data['ativo']) : (int) $existing['ativo'];
 
+        if ($existing['email'] !== $email || !$ativo) {
+            $this->invalidarLinks($existing['email']);
+        }
         $sql = 'UPDATE usuarios
                 SET nome = :nome,
                     cpf = :cpf,
@@ -182,8 +243,18 @@ class UserModel extends Model
         $stmt->execute();
     }
 
+    private function invalidarLinks(string $email): void
+    {
+        $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE email = ? AND used_at IS NULL')
+            ->execute([$email]);
+    }
+
     public function updatePassword(int $id, string $plainPassword): void
     {
+        $conta = $this->find($id);
+        if ($conta) {
+            $this->invalidarLinks($conta['email']);
+        }
         $stmt = $this->db->prepare('UPDATE usuarios SET senha = :senha, updated_at = NOW() WHERE id = :id');
         $stmt->bindValue(':senha', password_hash($plainPassword, PASSWORD_DEFAULT));
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
@@ -193,7 +264,7 @@ class UserModel extends Model
     public function createPasswordReset(string $email): ?string
     {
         $user = $this->findByEmail($email);
-        if ($user === null) {
+        if (!$user || !$user['ativo']) {
             return null;
         }
 
@@ -203,7 +274,7 @@ class UserModel extends Model
              VALUES (:email, :token, DATE_ADD(NOW(), INTERVAL 1 HOUR), NOW())'
         );
         $stmt->bindValue(':email', $user['email']);
-        $stmt->bindValue(':token', $token);
+        $stmt->bindValue(':token', hash('sha256', $token));
         $stmt->execute();
 
         return $token;
@@ -211,30 +282,27 @@ class UserModel extends Model
 
     public function resetPasswordByToken(string $token, string $newPassword): bool
     {
-        $stmt = $this->db->prepare(
-            'SELECT id, email FROM password_resets
-             WHERE token = :token AND used_at IS NULL AND expires_at >= NOW()
-             LIMIT 1'
-        );
-        $stmt->bindValue(':token', trim($token));
-        $stmt->execute();
-        $reset = $stmt->fetch();
-
-        if (!$reset) {
-            return false;
+        $this->db->beginTransaction();
+        try {
+            $stmt = $this->db->prepare(
+                'SELECT u.id, u.email FROM usuarios u JOIN password_resets r ON r.email = u.email
+                 WHERE r.token = ? AND r.used_at IS NULL AND r.expires_at >= NOW() AND u.ativo = 1
+                 LIMIT 1 FOR UPDATE'
+            );
+            $stmt->execute([hash('sha256', trim($token))]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$user) {
+                $this->db->rollBack();
+                return false;
+            }
+            $this->updatePassword((int) $user['id'], $newPassword);
+            $this->db->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $e;
         }
-
-        $user = $this->findByEmail((string) $reset['email']);
-        if (!$user) {
-            return false;
-        }
-
-        $this->updatePassword((int) $user['id'], $newPassword);
-
-        $mark = $this->db->prepare('UPDATE password_resets SET used_at = NOW() WHERE id = :id');
-        $mark->bindValue(':id', (int) $reset['id'], PDO::PARAM_INT);
-        $mark->execute();
-
-        return true;
     }
 }

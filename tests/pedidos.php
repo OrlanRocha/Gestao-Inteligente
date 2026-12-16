@@ -56,6 +56,7 @@ if (isset($argv[1])) {
     exit(0);
 }
 
+ob_start();
 $base = 'gein_test_' . bin2hex(random_bytes(8));
 $db->exec("CREATE DATABASE `$base` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
 try {
@@ -118,6 +119,10 @@ try {
     $db->exec('UPDATE estoque SET quantidade=99 WHERE id=1');
     $restore = $installer->restaurarBackupSql($backup);
     verificar($restore['ok'] && $saldo() === 0, 'restauração do backup ' . implode(', ', $restore['erros'] ?? []));
+    $acessos = $installer->executarMigracoes('019_acessos.sql');
+    verificar($acessos['ok'], 'reaplicação da migração 019');
+    require __DIR__ . '/acessos.php';
+    testarAcessos($db);
 } finally {
     $db->exec("DROP DATABASE `$base`");
 }

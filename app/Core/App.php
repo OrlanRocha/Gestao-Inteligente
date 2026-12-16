@@ -22,6 +22,7 @@ class App
     public function run(): void
     {
         try {
+            Auth::revalidar();
             $this->router->dispatch(
                 $_SERVER['REQUEST_METHOD'] ?? 'GET',
                 $_SERVER['REQUEST_URI'] ?? '/'

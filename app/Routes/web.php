@@ -155,7 +155,7 @@ return static function (Router $router): void {
     // Central de Notificações e Polling em Tempo Real (todos os usuários autenticados)
     $router->add('GET', '/notificacoes', 'NotificacaoController@index', auth: true);
     $router->add('GET', '/notificacoes/poll', 'NotificacaoController@poll', auth: true);
-    $router->add('POST', '/notificacoes', 'NotificacaoController@criarInterna', auth: true);
+    $router->add('POST', '/notificacoes', 'NotificacaoController@criarInterna', auth: true, permission: 'mensagens');
     $router->add('POST', '/notificacoes/ler-todas', 'NotificacaoController@marcarTodasLidas', auth: true);
     $router->add('POST', '/notificacoes/{id}/lida', 'NotificacaoController@marcarLida', auth: true);
     $router->add('DELETE', '/notificacoes/{id}', 'NotificacaoController@destroy', auth: true);

@@ -60,7 +60,7 @@ class NotificacaoController extends Controller
             throw new InvalidArgumentException('Notificação inválida.');
         }
 
-        $this->notificacoes->marcarComoLida($id);
+        $this->notificacoes->marcarComoLida($id, Auth::id());
 
         if ($this->wantsJson()) {
             $this->json(['ok' => true, 'unread' => $this->notificacoes->contarNaoLidas(Auth::id())]);
@@ -94,6 +94,10 @@ class NotificacaoController extends Controller
             throw new InvalidArgumentException('Informe o título e a mensagem da notificação.');
         }
 
+        if ($link !== '' && !preg_match('~^/[a-zA-Z0-9/_-]+$~D', $link)) {
+            throw new InvalidArgumentException('Use um caminho interno do painel.');
+        }
+
         $id = $this->service->notificarPainel($tipo, $titulo, $mensagem, $link !== '' ? $link : null, null);
 
         if ($this->wantsJson()) {
@@ -111,7 +115,7 @@ class NotificacaoController extends Controller
             throw new InvalidArgumentException('Notificação inválida.');
         }
 
-        $this->notificacoes->excluir($id);
+        $this->notificacoes->excluir($id, Auth::id());
 
         if ($this->wantsJson()) {
             $this->json(['ok' => true]);

@@ -10,6 +10,7 @@ use App\Core\Controller;
 use App\Models\MeuPlanoModel;
 use App\Models\PerfilModel;
 use App\Models\UserModel;
+use App\Services\HierarquiaEquipe;
 use DomainException;
 use InvalidArgumentException;
 
@@ -22,19 +23,17 @@ class UserController extends Controller
     ) {
     }
 
+    private function hierarquia(): HierarquiaEquipe
+    {
+        return new HierarquiaEquipe((int) Auth::id(), Auth::role(), $this->perfis->all(), (int) (Auth::user()['lojista_id'] ?? 0));
+    }
+
     public function index(): void
     {
-        $allUsers = $this->users->all();
         $isSuperAdmin = Auth::isSuperAdmin();
-
-        // Lojista vê apenas usuários de nível inferior (funcionários) e a si mesmo; nunca vê Super Admin
-        $users = $isSuperAdmin
-            ? $allUsers
-            : array_values(array_filter($allUsers, static fn(array $u): bool => ($u['perfil'] ?? '') !== 'admin'));
-
-        $perfisAtribuiveis = $isSuperAdmin
-            ? $this->perfis->all()
-            : $this->perfis->atribuiveisParaLojista();
+        $regra = $this->hierarquia();
+        $users = array_values(array_filter($this->users->all(), $regra->visivel(...)));
+        $perfisAtribuiveis = $regra->opcoes();
 
         $licencas = $this->meuPlano->resumoLicencas();
 
@@ -62,7 +61,7 @@ class UserController extends Controller
         $id = (int) ($params['id'] ?? 0);
         $user = $this->users->find($id);
 
-        if (!$user) {
+        if (!$user || !$this->hierarquia()->visivel($user)) {
             $this->json(['erro' => 'Usuário não encontrado.'], 404);
             return;
         }
@@ -83,12 +82,8 @@ class UserController extends Controller
             throw new InvalidArgumentException('Nome, e-mail e senha (mínimo 6 caracteres) são obrigatórios.');
         }
 
-        // Valida hierarquia: Lojista só pode atribuir perfis pré-liberados pelo Super Admin (nível < 80)
-        if (!Auth::isSuperAdmin()) {
-            $permitidos = array_column($this->perfis->atribuiveisParaLojista(), 'codigo');
-            if (!in_array($perfil, $permitidos, true)) {
-                throw new DomainException('Você só pode atribuir perfis de nível inferior pré-configurados pelo Super Admin.');
-            }
+        if (!$this->hierarquia()->atribuivel($perfil)) {
+            throw new DomainException('Perfil não permitido para atribuição.');
         }
 
         // Valida limite de licenças do plano para funcionários
@@ -140,20 +135,19 @@ class UserController extends Controller
 
         $input = $this->input();
 
-        // Proteção de hierarquia: Lojista não pode editar Super Admin nem promover alguém acima do permitido
-        if (!Auth::isSuperAdmin()) {
-            $nivelAlvo = (int) (PerfilModel::getByCodigoCached((string) $alvo['perfil'])['nivel'] ?? 0);
-            if ($nivelAlvo >= Auth::level() && $id !== Auth::id()) {
-                throw new DomainException('Você não tem permissão hierárquica para alterar este usuário.');
-            }
-
-            if (isset($input['perfil']) && $id !== Auth::id()) {
-                $permitidos = array_column($this->perfis->atribuiveisParaLojista(), 'codigo');
-                if (!in_array((string) $input['perfil'], $permitidos, true)) {
-                    throw new DomainException('Perfil não permitido para atribuição pelo Lojista.');
-                }
-            } else {
-                unset($input['perfil']);
+        $regra = $this->hierarquia();
+        if (!$regra->visivel($alvo)) {
+            throw new DomainException('Usuário indisponível para edição.');
+        }
+        if ($id === Auth::id()) {
+            unset($input['perfil'], $input['ativo']);
+        } elseif (isset($input['perfil']) && !$regra->atribuivel((string) $input['perfil'])) {
+            throw new DomainException('Perfil não permitido para atribuição.');
+        }
+        if (!$alvo['ativo'] && !empty($input['ativo']) && ($input['perfil'] ?? $alvo['perfil']) !== 'admin') {
+            $licencas = $this->meuPlano->resumoLicencas();
+            if (!$licencas['ilimitado'] && $licencas['usadas'] >= $licencas['limite']) {
+                throw new DomainException('Limite de licenças atingido.');
             }
         }
 
@@ -180,11 +174,8 @@ class UserController extends Controller
         }
 
         $alvo = $this->users->find($id);
-        if ($alvo && !Auth::isSuperAdmin()) {
-            $nivelAlvo = (int) (PerfilModel::getByCodigoCached((string) $alvo['perfil'])['nivel'] ?? 0);
-            if ($nivelAlvo >= Auth::level()) {
-                throw new DomainException('Você não tem permissão hierárquica para excluir este usuário.');
-            }
+        if (!$alvo || !$this->hierarquia()->visivel($alvo)) {
+            throw new DomainException('Usuário indisponível para exclusão.');
         }
 
         $this->users->delete($id);

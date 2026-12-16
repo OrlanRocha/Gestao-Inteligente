@@ -132,7 +132,9 @@ $statusLabel = static fn(string $st): string => match ($st) {
                         </div>
 
                         <div class="gein-inline" style="flex-wrap:wrap;">
-                            <?php if ($st !== 'saiu_entrega'): ?>
+                            <?php if ((int) $p['motoboy_id'] !== $usuarioAtual): ?>
+                                <span>Em atendimento por outro entregador</span>
+                            <?php elseif ($st !== 'saiu_entrega'): ?>
                                 <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/iniciar-rota" class="form-gps-action" style="flex:1;">
                                     <input type="hidden" name="lat" value="">
                                     <input type="hidden" name="lng" value="">
@@ -143,11 +145,13 @@ $statusLabel = static fn(string $st): string => match ($st) {
                                     📍 Saída GPS registrada
                                 </a>
                             <?php endif; ?>
+                            <?php if ($st === 'saiu_entrega' && (int) $p['motoboy_id'] === $usuarioAtual): ?>
                             <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/concluir" class="form-gps-action" data-confirm-gps="Confirmar entrega e registrar sua localização GPS atual?" style="flex:1;">
                                 <input type="hidden" name="lat" value="">
                                 <input type="hidden" name="lng" value="">
                                 <button type="submit" class="gein-btn sm success" style="width:100%; justify-content:center;"><?= Icon::svg('check-square'); ?> Entregue (GPS)</button>
                             </form>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </article>

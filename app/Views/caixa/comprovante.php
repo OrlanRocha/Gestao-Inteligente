@@ -5,7 +5,8 @@ $movs = $movimentacoes ?? [];
 $totalVendas = (float) ($s['total_vendas_dinheiro'] ?? 0)
     + (float) ($s['total_vendas_pix'] ?? 0)
     + (float) ($s['total_vendas_debito'] ?? 0)
-    + (float) ($s['total_vendas_credito'] ?? 0);
+    + (float) ($s['total_vendas_credito'] ?? 0)
+    + (float) ($s['total_vendas_vale'] ?? 0);
 $diff = (float) ($s['diferenca'] ?? 0);
 $autoPrint = !empty($_GET['auto_print']);
 ?>
@@ -96,12 +97,13 @@ $autoPrint = !empty($_GET['auto_print']);
         <div class="row"><span>PIX</span><span>R$ <?= number_format((float) ($s['total_vendas_pix'] ?? 0), 2, ',', '.'); ?></span></div>
         <div class="row"><span>Cartão Débito</span><span>R$ <?= number_format((float) ($s['total_vendas_debito'] ?? 0), 2, ',', '.'); ?></span></div>
         <div class="row"><span>Cartão Crédito</span><span>R$ <?= number_format((float) ($s['total_vendas_credito'] ?? 0), 2, ',', '.'); ?></span></div>
-        <div class="row grand"><span>TOTAL VENDAS</span><span>R$ <?= number_format($totalVendas, 2, ',', '.'); ?></span></div>
+        <div class="row"><span>Vale-refeição</span><span>R$ <?= number_format((float) $s['total_vendas_vale'], 2, ',', '.') ?></span></div>
+        <div class="row grand"><span>TOTAL LÍQUIDO</span><span>R$ <?= number_format($totalVendas, 2, ',', '.'); ?></span></div>
 
         <hr class="divider">
         <div class="bold" style="margin-bottom:4px;">CONFERÊNCIA DE GAVETA</div>
         <div class="row"><span>Fundo de Troco</span><span>R$ <?= number_format((float) ($s['valor_abertura'] ?? 0), 2, ',', '.'); ?></span></div>
-        <div class="row"><span>(+) Vendas Dinheiro</span><span>R$ <?= number_format((float) ($s['total_vendas_dinheiro'] ?? 0), 2, ',', '.'); ?></span></div>
+        <div class="row"><span>(+) Dinheiro líquido</span><span>R$ <?= number_format((float) ($s['total_vendas_dinheiro'] ?? 0), 2, ',', '.'); ?></span></div>
         <div class="row"><span>(+) Suprimentos</span><span>R$ <?= number_format((float) ($s['total_suprimentos'] ?? 0), 2, ',', '.'); ?></span></div>
         <div class="row"><span>(-) Sangrias</span><span>R$ <?= number_format((float) ($s['total_sangrias'] ?? 0), 2, ',', '.'); ?></span></div>
         <div class="row bold"><span>Esperado Gaveta</span><span>R$ <?= number_format((float) ($s['valor_esperado_gaveta'] ?? 0), 2, ',', '.'); ?></span></div>

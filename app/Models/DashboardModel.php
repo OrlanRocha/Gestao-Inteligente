@@ -23,7 +23,7 @@ class DashboardModel extends Model
             'faturamentoDia' => $this->sum(
                 'pedidoloja',
                 'total',
-                "DATE(created_at) = CURDATE() AND status <> 'cancelado'"
+                "DATE(pago_em) = CURDATE() AND pagamento_status = 'pago'"
             ),
         ];
     }
@@ -72,11 +72,11 @@ class DashboardModel extends Model
 
         try {
             $rows = $this->db->query(
-                "SELECT DATE(created_at) AS dia, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
+                "SELECT DATE(pago_em) AS dia, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
                  FROM pedidoloja
-                 WHERE status <> 'cancelado'
-                   AND DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
-                 GROUP BY DATE(created_at)"
+                 WHERE pagamento_status = 'pago'
+                   AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
+                 GROUP BY DATE(pago_em)"
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
 
             foreach ($rows as $row) {
@@ -105,8 +105,8 @@ class DashboardModel extends Model
             $rows = $this->db->query(
                 "SELECT tipo, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
                  FROM pedidoloja
-                 WHERE status <> 'cancelado'
-                   AND DATE(created_at) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+                 WHERE pagamento_status = 'pago'
+                   AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                  GROUP BY tipo"
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
 

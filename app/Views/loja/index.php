@@ -1000,6 +1000,7 @@ $labelsMeios = [
             </div>
 
             <form method="post" action="/loja/pedido" id="loja-checkout-form" class="wiz-body">
+                <input type="hidden" name="operacao" value="<?= bin2hex(random_bytes(16)) ?>">
                 <div id="loja-hidden-items"></div>
                 <input type="hidden" name="taxa_entrega" id="wiz-taxa-input" value="<?= number_format($taxaBase, 2, '.', ''); ?>">
                 <input type="hidden" name="modalidade_entrega" id="wiz-mod-entrega" value="delivery">

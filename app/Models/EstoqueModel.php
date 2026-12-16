@@ -16,7 +16,7 @@ class EstoqueModel extends Model
         if ($search !== null && trim($search) !== '') {
             $term = '%' . trim($search) . '%';
             $stmt = $this->db->prepare(
-                'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, ativo, updated_at
+                'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
                  FROM estoque
                  WHERE sku LIKE :term1 OR descricao LIKE :term2 OR categoria LIKE :term3
                  ORDER BY descricao ASC'
@@ -28,7 +28,7 @@ class EstoqueModel extends Model
             return $stmt->fetchAll();
         }
 
-        $sql = 'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, ativo, updated_at
+        $sql = 'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
                 FROM estoque
                 ORDER BY descricao ASC';
         return $this->db->query($sql)->fetchAll();
@@ -38,7 +38,8 @@ class EstoqueModel extends Model
     {
         $sql = 'SELECT id, sku, descricao, categoria, quantidade, preco_venda
                 FROM estoque
-                WHERE ativo = 1 AND quantidade > 0
+                WHERE ativo = 1 AND quantidade > 0 AND preco_venda > 0 AND venda_direta = 1
+                  AND LOWER(TRIM(categoria)) NOT IN (\'insumo\', \'insumos\')
                 ORDER BY descricao ASC';
         return $this->db->query($sql)->fetchAll();
     }
@@ -46,7 +47,7 @@ class EstoqueModel extends Model
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, ativo, updated_at
+            'SELECT id, sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
              FROM estoque
              WHERE id = :id
              LIMIT 1'
@@ -59,8 +60,8 @@ class EstoqueModel extends Model
 
     public function create(array $data, ?int $usuarioId = null): int
     {
-        $sql = 'INSERT INTO estoque (sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, ativo, created_at, updated_at)
-                VALUES (:sku, :descricao, :categoria, :quantidade, :estoque_minimo, :custo_medio, :preco_venda, 1, NOW(), NOW())';
+        $sql = 'INSERT INTO estoque (sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, created_at, updated_at)
+                VALUES (:sku, :descricao, :categoria, :quantidade, :estoque_minimo, :custo_medio, :preco_venda, :direta, 1, NOW(), NOW())';
 
         $this->db->beginTransaction();
         try {
@@ -71,6 +72,7 @@ class EstoqueModel extends Model
             $stmt->bindValue(':quantidade', (int) $data['quantidade'], PDO::PARAM_INT);
             $stmt->bindValue(':estoque_minimo', (int) ($data['estoque_minimo'] ?? 5), PDO::PARAM_INT);
             $stmt->bindValue(':custo_medio', (float) $data['custo_medio']);
+            $stmt->bindValue(':direta', (int) ($data['venda_direta'] ?? 1), PDO::PARAM_INT);
             $stmt->bindValue(':preco_venda', (float) ($data['preco_venda'] ?? $data['custo_medio']));
             $stmt->execute();
 
@@ -119,6 +121,7 @@ class EstoqueModel extends Model
                         estoque_minimo = :estoque_minimo,
                         custo_medio = :custo_medio,
                         preco_venda = :preco_venda,
+                        venda_direta = :direta,
                         updated_at = NOW()
                     WHERE id = :id';
             $stmt = $this->db->prepare($sql);
@@ -128,6 +131,7 @@ class EstoqueModel extends Model
             $stmt->bindValue(':quantidade', $novaQuantidade, PDO::PARAM_INT);
             $stmt->bindValue(':estoque_minimo', (int) ($data['estoque_minimo'] ?? $existing['estoque_minimo']), PDO::PARAM_INT);
             $stmt->bindValue(':custo_medio', (float) ($data['custo_medio'] ?? $existing['custo_medio']));
+            $stmt->bindValue(':direta', (int) ($data['venda_direta'] ?? $existing['venda_direta'] ?? 1), PDO::PARAM_INT);
             $stmt->bindValue(':preco_venda', (float) ($data['preco_venda'] ?? $existing['preco_venda']));
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();

@@ -31,7 +31,7 @@ class PdvModel extends Model
     public function vendasAbertas(int $limit = 30): array
     {
         try {
-            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento,
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at
                     FROM pedidoloja
                     WHERE status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
@@ -82,7 +82,7 @@ class PdvModel extends Model
     public function historico(int $limit = 20): array
     {
         try {
-            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento,
+            $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at, updated_at
                     FROM pedidoloja
                     WHERE status IN ('concluido', 'cancelado')
@@ -194,11 +194,10 @@ class PdvModel extends Model
             throw new DomainException('Informe o endereço de entrega para pedidos de delivery.');
         }
 
-        $formaPagamento = in_array(
-            $dados['forma_pagamento'] ?? 'pix',
-            ['dinheiro', 'pix', 'cartao_credito', 'cartao_debito'],
-            true
-        ) ? (string) ($dados['forma_pagamento'] ?? 'pix') : 'pix';
+        $formaPagamento = (string) ($dados['forma_pagamento'] ?? 'pix');
+        if (!isset(RecebimentoModel::FORMAS[$formaPagamento])) {
+            throw new DomainException('Forma de pagamento inválida.');
+        }
 
         $taxaEntrega = $tipo === 'delivery' ? max(0.0, (float) ($dados['taxa_entrega'] ?? 0)) : 0.0;
         $desconto = max(0.0, (float) ($dados['desconto'] ?? 0));
@@ -207,8 +206,13 @@ class PdvModel extends Model
 
         $this->db->beginTransaction();
         try {
+            $recebimentos = new RecebimentoModel($this->db);
+            if (isset($dados['operacao'])) {
+                $recebimentos->reservarOperacao((string) $dados['operacao']);
+            }
+            $caixa = $usuarioId ? (new CaixaModel($this->db))->bloquearAberta($usuarioId) : null;
             $subtotal = 0.0;
-            $itensResolvidos = $this->resolverEValidarItens($itens, $subtotal);
+            $itensResolvidos = $this->resolverEValidarItens($itens, $subtotal, $usuarioId !== null);
 
             if ($tipo === 'delivery' && $subtotal < ($dados['pedido_minimo'] ?? 0)) {
                 throw new DomainException(sprintf('Pedido mínimo de R$ %s.', number_format($dados['pedido_minimo'], 2, ',', '.')));
@@ -229,6 +233,9 @@ class PdvModel extends Model
             }
 
             $total = max(0.0, round($subtotal + $taxaEntrega - $desconto, 2));
+            if ($total <= 0) {
+                throw new DomainException('O valor final da venda deve ser positivo.');
+            }
             // Reserva o ID sem disputar MAX(id) com outras vendas.
             $numeroPedido = 'TMP-' . bin2hex(random_bytes(12));
 
@@ -287,10 +294,16 @@ class PdvModel extends Model
 
             $pedidoId = (int) $this->db->lastInsertId();
             $numeroPedido = sprintf('PDV-%04d', $pedidoId);
-            $this->db->prepare('UPDATE pedidoloja SET numero_pedido = ?, cupom_id = ? WHERE id = ?')
-                ->execute([$numeroPedido, $cupomId, $pedidoId]);
+            $this->db->prepare('UPDATE pedidoloja SET numero_pedido = ?, cupom_id = ?, caixa_id = ? WHERE id = ?')
+                ->execute([$numeroPedido, $cupomId, $caixa['id'] ?? null, $pedidoId]);
             $this->inserirItensEBaixarEstoque($pedidoId, $numeroPedido, $itensResolvidos, $usuarioId);
 
+            if ($statusInicial === 'concluido') {
+                if (!$usuarioId) {
+                    throw new DomainException('A venda imediata exige um operador.');
+                }
+                $recebimentos->lancar($pedidoId, $usuarioId, [$formaPagamento => number_format($total, 2, '.', '')], true);
+            }
             $this->db->commit();
             return $pedidoId;
         } catch (\Throwable $exception) {
@@ -301,7 +314,7 @@ class PdvModel extends Model
         }
     }
 
-    public function adicionarItens(int $pedidoId, array $itens, bool $enviarKds = true, ?int $usuarioId = null): void
+    public function adicionarItens(int $pedidoId, array $itens, bool $enviarKds = true, ?int $usuarioId = null, ?string $operacao = null): void
     {
         if (empty($itens)) {
             throw new DomainException('Adicione pelo menos um item para lançar na comanda/mesa.');
@@ -309,12 +322,18 @@ class PdvModel extends Model
 
         $this->db->beginTransaction();
         try {
+            if ($operacao !== null) {
+                (new RecebimentoModel($this->db))->reservarOperacao($operacao);
+            }
             $pedido = $this->bloquearPedido($pedidoId);
+            if ($usuarioId) {
+                (new CaixaModel($this->db))->bloquearAberta($usuarioId);
+            }
             if ($pedido === null) {
                 throw new DomainException('Comanda/Mesa não encontrada.');
             }
 
-            if (in_array((string) $pedido['status'], ['concluido', 'cancelado'], true)) {
+            if ($pedido['pagamento_status'] === 'pago' || in_array((string) $pedido['status'], ['concluido', 'cancelado'], true)) {
                 throw new DomainException('Esta comanda/mesa já foi encerrada.');
             }
 
@@ -350,7 +369,7 @@ class PdvModel extends Model
         }
     }
 
-    public function atualizarStatus(int $id, string $novoStatus, ?int $usuarioId = null): void
+    public function atualizarStatus(int $id, string $novoStatus, ?int $usuarioId = null, bool $confirmarEstorno = false): void
     {
         if (!in_array($novoStatus, self::STATUS_PERMITIDOS, true)) {
             throw new DomainException('Status de pedido inválido.');
@@ -369,6 +388,15 @@ class PdvModel extends Model
                 return;
             }
 
+            if ($statusAnterior === 'concluido' && $novoStatus !== 'cancelado') {
+                throw new DomainException('Pedido concluído não pode ser reaberto.');
+            }
+            if ($novoStatus === 'cancelado' && (float) $pedido['valor_pago'] > 0) {
+                if (!$confirmarEstorno || !$usuarioId) {
+                    throw new DomainException('Confirme a devolução no PDV antes de cancelar um pedido com recebimentos.');
+                }
+                (new RecebimentoModel($this->db))->estornar($id, $usuarioId);
+            }
             if ($statusAnterior === 'cancelado') {
                 throw new DomainException('Pedido cancelado não pode ser reaberto.');
             }
@@ -424,7 +452,7 @@ class PdvModel extends Model
                         SUM(CASE WHEN tipo IN ('mesa', 'comanda') THEN 1 ELSE 0 END) AS mesa_comanda,
                         SUM(CASE WHEN tipo = 'balcao' THEN 1 ELSE 0 END) AS balcao
                     FROM pedidoloja
-                    WHERE DATE(created_at) = CURDATE() AND status <> 'cancelado'";
+                    WHERE DATE(pago_em) = CURDATE() AND pagamento_status = 'pago'";
             $row = $this->db->query($sql)->fetch(PDO::FETCH_ASSOC) ?: [];
             return [
                 'quantidade' => (int) ($row['quantidade'] ?? 0),
@@ -451,7 +479,7 @@ class PdvModel extends Model
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    private function resolverEValidarItens(array $itens, float &$subtotal): array
+    private function resolverEValidarItens(array $itens, float &$subtotal, bool $pdv = true): array
     {
         $itensResolvidos = [];
         $produtos = new ProdutoModel($this->db);
@@ -483,11 +511,20 @@ class PdvModel extends Model
                 if (!$produto || !$produto['ativo']) {
                     throw new DomainException('Produto indisponível no estoque.');
                 }
+                if (!$produto['venda_direta'] || in_array(strtolower(trim($produto['categoria'])), ['insumo', 'insumos'], true)) {
+                    throw new DomainException('Insumo não disponível para venda direta.');
+                }
                 $descFinal = $produto['descricao'];
                 $acrescimo = max(0.0, (float) str_replace(',', '.', (string) ($item['acrescimo'] ?? 0)));
                 $consumo[$produtoId] = $quantidade;
             }
             $precoUnitario = (float) $produto['preco_venda'];
+            if ($precoUnitario <= 0) {
+                throw new DomainException('Produto sem preço de venda válido.');
+            }
+            if ($pdv && !empty($item['cardapio_id'])) {
+                $acrescimo += max(0.0, (float) ($item['acrescimo'] ?? 0));
+            }
             $itemSubtotal = round(($precoUnitario + $acrescimo) * $quantidade, 2);
             $subtotal += $itemSubtotal;
 

@@ -20,8 +20,8 @@ class RelatorioModel extends Model
                 COALESCE(SUM(total), 0) AS faturamento_total,
                 COALESCE(AVG(total), 0) AS ticket_medio
              FROM pedidoloja
-             WHERE DATE(created_at) BETWEEN :inicio AND :fim
-               AND status <> 'cancelado'"
+             WHERE DATE(pago_em) BETWEEN :inicio AND :fim
+               AND pagamento_status = 'pago'"
         );
         $stmt->bindValue(':inicio', $inicio);
         $stmt->bindValue(':fim', $fim);
@@ -32,12 +32,10 @@ class RelatorioModel extends Model
     public function porFormaPagamento(string $inicio, string $fim): array
     {
         $stmt = $this->db->prepare(
-            "SELECT forma_pagamento, COUNT(*) AS quantidade, COALESCE(SUM(total), 0) AS total
-             FROM pedidoloja
-             WHERE DATE(created_at) BETWEEN :inicio AND :fim
-               AND status <> 'cancelado'
-             GROUP BY forma_pagamento
-             ORDER BY total DESC"
+            "SELECT r.forma_pagamento, COUNT(DISTINCT r.pedido_id) AS quantidade, SUM(r.valor) AS total
+             FROM pedido_pagamentos r JOIN pedidoloja p ON p.id = r.pedido_id
+             WHERE p.pagamento_status = 'pago' AND DATE(p.pago_em) BETWEEN :inicio AND :fim
+             GROUP BY r.forma_pagamento ORDER BY total DESC"
         );
         $stmt->bindValue(':inicio', $inicio);
         $stmt->bindValue(':fim', $fim);
@@ -50,8 +48,8 @@ class RelatorioModel extends Model
         $stmt = $this->db->prepare(
             "SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(total), 0) AS total
              FROM pedidoloja
-             WHERE DATE(created_at) BETWEEN :inicio AND :fim
-               AND status <> 'cancelado'
+             WHERE DATE(pago_em) BETWEEN :inicio AND :fim
+               AND pagamento_status = 'pago'
              GROUP BY tipo
              ORDER BY total DESC"
         );
@@ -67,8 +65,8 @@ class RelatorioModel extends Model
             "SELECT i.descricao, SUM(i.quantidade) AS qtd_vendida, COALESCE(SUM(i.subtotal), 0) AS receita
              FROM pedido_itens i
              INNER JOIN pedidoloja p ON p.id = i.pedido_id
-             WHERE DATE(p.created_at) BETWEEN :inicio AND :fim
-               AND p.status <> 'cancelado'
+             WHERE DATE(p.pago_em) BETWEEN :inicio AND :fim
+               AND p.pagamento_status = 'pago'
              GROUP BY i.descricao
              ORDER BY qtd_vendida DESC
              LIMIT 10"
@@ -89,8 +87,8 @@ class RelatorioModel extends Model
              FROM pedidoloja p
              LEFT JOIN usuarios u ON u.id = p.motoboy_id
              WHERE p.tipo = 'delivery'
-               AND DATE(p.created_at) BETWEEN :inicio AND :fim
-               AND p.status <> 'cancelado'
+               AND DATE(p.pago_em) BETWEEN :inicio AND :fim
+               AND p.pagamento_status = 'pago'
              GROUP BY COALESCE(u.nome, 'Sem entregador')
              ORDER BY total_entregas DESC"
         );
@@ -121,11 +119,13 @@ class RelatorioModel extends Model
     public function vendasDetalhadasCsv(string $inicio, string $fim): array
     {
         $stmt = $this->db->prepare(
-            "SELECT numero_pedido, cliente_nome, tipo, mesa_comanda, forma_pagamento,
-                    subtotal, taxa_entrega, desconto, total, status, created_at
+            "SELECT numero_pedido, cliente_nome, tipo, mesa_comanda,
+                    (SELECT GROUP_CONCAT(DISTINCT r.forma_pagamento ORDER BY r.forma_pagamento)
+                     FROM pedido_pagamentos r WHERE r.pedido_id = pedidoloja.id) AS forma_pagamento,
+                    subtotal, taxa_entrega, desconto, total, status, created_at, pago_em
              FROM pedidoloja
-             WHERE DATE(created_at) BETWEEN :inicio AND :fim
-             ORDER BY created_at DESC"
+             WHERE DATE(pago_em) BETWEEN :inicio AND :fim AND pagamento_status = 'pago'
+             ORDER BY pago_em DESC"
         );
         $stmt->bindValue(':inicio', $inicio);
         $stmt->bindValue(':fim', $fim);

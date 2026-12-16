@@ -1,0 +1,26 @@
+name: GEIN
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integracao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - run: composer validate --no-check-publish
+      - run: git ls-files -z '*.php' | xargs -0 -n1 php -l
+      - run: php database/consolidar.php --check
+      - name: Testar com MariaDB temporário
+        run: |
+          export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MARIADB_ROOT_PASSWORD"
+          docker run -d --name gein-db -p 127.0.0.1:3306:3306 \
+            -e MARIADB_ROOT_PASSWORD -e MARIADB_ROOT_HOST='%' mariadb:10.11
+          timeout 90 bash -c 'until docker exec gein-db healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
+          TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/pedidos.php

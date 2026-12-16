@@ -15,7 +15,7 @@ class InstallerService
     private string $rootDir;
     private string $lockFile;
 
-    public function __construct()
+    public function __construct(private readonly ?PDO $connection = null)
     {
         $this->rootDir = dirname(__DIR__, 2);
         $this->lockFile = $this->rootDir . '/storage/installer.lock';
@@ -208,7 +208,7 @@ class InstallerService
 
         $tabelas = [];
         try {
-            $pdo = Database::connection();
+            $pdo = $this->connection ?? Database::connection();
             $tabelas = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) ?: [];
         } catch (Throwable) {
         }
@@ -234,7 +234,7 @@ class InstallerService
             ));
         }
 
-        $pdo = Database::connection();
+        $pdo = $this->connection ?? Database::connection();
         $resultados = [];
         $totalStatements = 0;
 
@@ -247,6 +247,10 @@ class InstallerService
             $erros = [];
 
             foreach ($stmts as $stmt) {
+                // A conexão já selecionou a base configurada no instalador.
+                if (preg_match('/^(CREATE\s+DATABASE|USE)\b/i', trim($stmt))) {
+                    continue;
+                }
                 try {
                     $pdo->exec($stmt);
                     $okCount++;
@@ -279,7 +283,7 @@ class InstallerService
         $tabelas = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) ?: [];
 
         return [
-            'ok' => true,
+            'ok' => !empty($resultados) && !in_array(false, array_column($resultados, 'ok'), true),
             'total_arquivos' => count($resultados),
             'total_statements' => $totalStatements,
             'total_tabelas' => count($tabelas),
@@ -290,7 +294,7 @@ class InstallerService
     /** Etapa 4: Cria/atualiza Super Admin e dados iniciais da Empresa/Loja */
     public function salvarAdminEEmpresa(array $dados): array
     {
-        $pdo = Database::connection();
+        $pdo = $this->connection ?? Database::connection();
 
         $adminNome = trim((string) ($dados['admin_nome'] ?? 'Administrador'));
         $adminEmail = strtolower(trim((string) ($dados['admin_email'] ?? '')));
@@ -385,9 +389,8 @@ class InstallerService
     /** Etapa 5: Gera dump SQL completo 100% em PHP/PDO (sem depender de mysqldump) */
     public function gerarBackupSql(): string
     {
-        $pdo = Database::connection();
-        $cfg = $this->configAtual();
-        $dbName = (string) ($cfg['database'] ?? 'gestao_inteligente');
+        $pdo = $this->connection ?? Database::connection();
+        $dbName = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
 
         $out = [];
         $out[] = '-- ==========================================================================';
@@ -446,7 +449,7 @@ class InstallerService
             return ['ok' => false, 'erro' => 'O arquivo SQL enviado está vazio.'];
         }
 
-        $pdo = Database::connection();
+        $pdo = $this->connection ?? Database::connection();
         $stmts = $this->splitSqlStatements($sqlContent);
         $executados = 0;
         $erros = [];
@@ -464,9 +467,10 @@ class InstallerService
                     }
                 }
             }
-            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
         } catch (Throwable $e) {
             return ['ok' => false, 'erro' => 'Erro ao restaurar backup: ' . $e->getMessage()];
+        } finally {
+            $pdo->exec('SET FOREIGN_KEY_CHECKS = 1');
         }
 
         return [
@@ -501,7 +505,7 @@ class InstallerService
             str_getcsv($firstLine, $delimiter)
         );
 
-        $pdo = Database::connection();
+        $pdo = $this->connection ?? Database::connection();
         $importados = 0;
         $atualizados = 0;
         $ignorados = 0;
@@ -633,7 +637,7 @@ class InstallerService
         $empresaNome = '';
 
         try {
-            $pdo = Database::connection();
+            $pdo = $this->connection ?? Database::connection();
             $dbOk = true;
             $tabelas = count($pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) ?: []);
             $admins = (int) $pdo->query("SELECT COUNT(*) FROM usuarios WHERE perfil = 'admin' AND ativo = 1")->fetchColumn();

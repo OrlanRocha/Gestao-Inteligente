@@ -6,3 +6,4 @@ Thumbs.db
 app/Config/db.local.php
 storage/installer.lock
 storage/backups/*.sql
+/public/assets/uploads/

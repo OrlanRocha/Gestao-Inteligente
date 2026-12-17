@@ -411,7 +411,7 @@ class PdvModel extends Model
                     $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
                         ->execute([$pedido['cupom_id']]);
                 }
-                $itens = $this->db->prepare('SELECT produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
+                $itens = $this->db->prepare('SELECT id, produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
                 $itens->execute([$id]);
                 foreach ($itens->fetchAll(PDO::FETCH_ASSOC) as $item) {
                     $consumo = $item['consumo_json'] !== null
@@ -558,7 +558,7 @@ class PdvModel extends Model
             $remover = $produto['permite_personalizar'] && $c['removivel'] && in_array($id, $removidos, true);
             $extra = $produto['permite_personalizar'] && $c['adicionavel'] && in_array($id, $adicionados, true);
             $unidades = 1 - (int) $remover + (int) $extra;
-            $qtd = (int) ceil($unidades * (float) $c['quantidade_consumo'] * $quantidade);
+            $qtd = round($unidades * $c['consumo_base'] * $quantidade, 6);
             if ($qtd > 0) {
                 $insumo = (int) $c['insumo_id'];
                 $consumo[$insumo] = ($consumo[$insumo] ?? 0) + $qtd;
@@ -584,7 +584,7 @@ class PdvModel extends Model
         $reservar = $this->db->prepare('SELECT quantidade FROM estoque WHERE id = ? AND ativo = 1 FOR UPDATE');
         foreach ($necessario as $id => $qtd) {
             $reservar->execute([$id]);
-            if ((int) $reservar->fetchColumn() < $qtd) {
+            if ((float) $reservar->fetchColumn() < round($qtd, 6)) {
                 throw new DomainException("Estoque insuficiente ou indisponível para o produto #{$id}.");
             }
         }
@@ -599,31 +599,22 @@ class PdvModel extends Model
                 $item['preco_unitario'], $item['acrescimo'], $item['observacao'], $item['subtotal'],
                 json_encode($item['consumo'], JSON_THROW_ON_ERROR),
             ]);
+            $item['id'] = (int) $this->db->lastInsertId();
             $this->movimentarConsumo($item['consumo'], $numeroPedido, $usuarioId, false, $item);
         }
     }
 
     private function movimentarConsumo(array $consumo, string $numero, ?int $usuarioId, bool $estorno, array $item): void
     {
-        $saldo = $this->db->prepare(
-            'UPDATE estoque SET quantidade = quantidade + ?, updated_at = NOW() WHERE id = ?'
-            . ($estorno ? '' : ' AND ativo = 1 AND quantidade >= ?')
-        );
-        $movimento = $this->db->prepare(
-            'INSERT INTO estoque_movimentacoes (produto_id, usuario_id, tipo, quantidade, valor_unitario, observacao, created_at)
-             SELECT id, ?, ?, ?, COALESCE(?, custo_medio), ?, NOW() FROM estoque WHERE id = ?'
-        );
+        $lotes = new LoteModel($this->db);
         ksort($consumo);
         foreach ($consumo as $id => $qtd) {
-            $saldo->execute($estorno ? [$qtd, $id] : [-$qtd, $id, $qtd]);
-            if ($saldo->rowCount() !== 1) {
-                throw new DomainException("Estoque insuficiente ou indisponível para o produto #{$id}.");
+            if ($estorno) {
+                $lotes->devolver((int) $id, (int) $item['id'], (float) $qtd, 'Estorno cancelamento ' . $numero, $usuarioId);
+            } else {
+                $lotes->movimentar((int) $id, 'saida', round((float) $qtd, 6), 0, 'Venda ' . $numero,
+                    $usuarioId, pedidoItem: (int) $item['id']);
             }
-            $movimento->execute([
-                $usuarioId, $estorno ? 'entrada' : 'saida', $qtd,
-                $item['produto_id'] ? $item['preco_unitario'] : null,
-                ($estorno ? 'Estorno cancelamento ' : 'Venda ') . $numero, $id,
-            ]);
         }
     }
 

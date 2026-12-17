@@ -107,6 +107,9 @@ return static function (Router $router): void {
 
     // Estoque / Insumos (permissão: estoque)
     $router->add('GET', '/estoque', 'EstoqueController@index', auth: true, permission: 'estoque');
+    $router->add('POST', '/estoque/compras', 'EstoqueController@compra', auth: true, permission: 'estoque');
+    $router->add('POST', '/estoque/compras/{id}/receber/{item}', 'EstoqueController@compra', auth: true, permission: 'estoque');
+    $router->add('DELETE', '/estoque/compras/{id}', 'EstoqueController@compra', auth: true, permission: 'estoque');
     $router->add('POST', '/estoque', 'EstoqueController@store', auth: true, permission: 'estoque');
     $router->add('PUT', '/estoque/{id}', 'EstoqueController@update', auth: true, permission: 'estoque');
     $router->add('DELETE', '/estoque/{id}', 'EstoqueController@destroy', auth: true, permission: 'estoque');

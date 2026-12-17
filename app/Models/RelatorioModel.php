@@ -136,7 +136,7 @@ class RelatorioModel extends Model
     public function estoqueCsv(): array
     {
         return $this->db->query(
-            'SELECT sku, descricao, categoria, quantidade, estoque_minimo, custo_medio, preco_venda, updated_at
+            'SELECT sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, updated_at
              FROM estoque ORDER BY descricao ASC'
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }

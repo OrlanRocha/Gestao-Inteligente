@@ -254,8 +254,8 @@
                         <tr>
                             <td><code><?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?></code></td>
                             <td><?= htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td><span class="gein-badge danger"><?= (int) $item['quantidade']; ?></span></td>
-                            <td><?= (int) $item['estoque_minimo']; ?></td>
+                            <td><span class="gein-badge danger"><?= (float) $item['quantidade'] . ' ' . htmlspecialchars($item['unidade']); ?></span></td>
+                            <td><?= (float) $item['estoque_minimo']; ?></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
@@ -307,7 +307,7 @@
                                     <?= htmlspecialchars($mov['tipo'], ENT_QUOTES, 'UTF-8'); ?>
                                 </span>
                             </td>
-                            <td><?= (int) $mov['quantidade']; ?></td>
+                            <td><?= (float) $mov['quantidade'] . ' ' . htmlspecialchars($mov['unidade'] ?? ''); ?></td>
                             <td><small><?= htmlspecialchars($mov['created_at'], ENT_QUOTES, 'UTF-8'); ?></small></td>
                         </tr>
                     <?php endforeach; ?>

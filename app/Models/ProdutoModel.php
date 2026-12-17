@@ -27,7 +27,7 @@ class ProdutoModel extends Model
                 $params[':t3'] = $term;
             }
 
-            $sql = 'SELECT p.*, e.descricao AS estoque_nome, e.quantidade AS estoque_saldo, e.custo_medio AS estoque_custo
+            $sql = 'SELECT p.*, e.descricao AS estoque_nome, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS estoque_saldo, e.custo_medio AS estoque_custo
                     FROM produtos p
                     LEFT JOIN estoque e ON e.id = p.estoque_id';
             if (!empty($where)) {
@@ -167,8 +167,16 @@ class ProdutoModel extends Model
             $nomeExib = (string) ($eStmt->fetchColumn() ?: 'Insumo #' . $insumoId);
         }
 
-        $qtd = max(0.001, (float) str_replace(',', '.', (string) ($data['quantidade_consumo'] ?? 1)));
-        $unidade = trim((string) ($data['unidade'] ?? 'un')) ?: 'un';
+        $qtd = LoteModel::decimal($data['quantidade_consumo'] ?? 1);
+        if ($qtd <= 0 || round($qtd, 3) !== $qtd) {
+            throw new DomainException('Use uma quantidade positiva com até três casas decimais.');
+        }
+        $insumo = (new EstoqueModel($this->db))->find($insumoId);
+        if (!$insumo) {
+            throw new DomainException('Insumo não encontrado.');
+        }
+        $unidade = strtolower(trim((string) ($data['unidade'] ?? ''))) ?: $insumo['unidade'];
+        LoteModel::converter($qtd, $unidade, $insumo['unidade']);
         $precoAdd = max(0.0, (float) str_replace(',', '.', (string) ($data['preco_adicional'] ?? 0)));
 
         $stmt = $this->db->prepare(
@@ -204,7 +212,7 @@ class ProdutoModel extends Model
         $in = implode(',', $ids);
 
         $rows = $this->db->query(
-            "SELECT pc.*, e.sku AS insumo_sku, e.descricao AS insumo_descricao, e.custo_medio AS insumo_custo, e.quantidade AS insumo_saldo
+            "SELECT pc.*, e.sku AS insumo_sku, e.descricao AS insumo_descricao, e.custo_medio AS insumo_custo, e.unidade AS unidade_base, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS insumo_saldo
              FROM produto_componentes pc
              LEFT JOIN estoque e ON e.id = pc.insumo_id
              WHERE pc.produto_id IN ({$in})
@@ -213,6 +221,11 @@ class ProdutoModel extends Model
 
         $porProd = [];
         foreach ($rows as $r) {
+            $unidade = strtolower(trim($r['unidade']));
+            $base = $r['unidade_base'] ?? 'un';
+            // As fichas anteriores à migração usavam rótulos livres por porção.
+            $r['consumo_base'] = $base === 'un' ? (float) $r['quantidade_consumo']
+                : LoteModel::converter((float) $r['quantidade_consumo'], $unidade, $base);
             $porProd[(int) $r['produto_id']][] = $r;
         }
 
@@ -223,7 +236,7 @@ class ProdutoModel extends Model
             $custo = 0.0;
             if (!empty($comps)) {
                 foreach ($comps as $c) {
-                    $custo += (float) ($c['insumo_custo'] ?? 0) * (float) ($c['quantidade_consumo'] ?? 1);
+                    $custo += (float) ($c['insumo_custo'] ?? 0) * (float) $c['consumo_base'];
                 }
             } else {
                 $custo = (float) ($p['estoque_custo'] ?? 0);
@@ -235,13 +248,13 @@ class ProdutoModel extends Model
             // Calcula disponibilidade real para exibição na Loja Online
             if (!empty($comps)) {
                 $minPossivel = PHP_INT_MAX;
+                $porInsumo = [];
                 foreach ($comps as $c) {
-                    $saldo = (int) ($c['insumo_saldo'] ?? 0);
-                    $cons = max(0.001, (float) ($c['quantidade_consumo'] ?? 1));
-                    $possivel = (int) floor($saldo / $cons);
-                    if ($possivel < $minPossivel) {
-                        $minPossivel = $possivel;
-                    }
+                    $idInsumo = $c['insumo_id'];
+                    $porInsumo[$idInsumo] = round(($porInsumo[$idInsumo] ?? 0) + $c['consumo_base'], 6);
+                    $saldo = round((float) $c['insumo_saldo'] * 1000000);
+                    $consumo = max(1, round($porInsumo[$idInsumo] * 1000000));
+                    $minPossivel = min($minPossivel, (int) floor($saldo / $consumo));
                 }
                 $p['disponivel_venda'] = $minPossivel === PHP_INT_MAX ? 0 : $minPossivel;
             } elseif (!empty($p['estoque_id'])) {

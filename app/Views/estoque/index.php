@@ -23,12 +23,15 @@
         <?= Icon::svg('boxes'); ?> Produtos Cadastrados
         <span class="gein-tab-count"><?= count($itens ?? []); ?></span>
     </button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-lotes">Lotes e inventário</button>
+    <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-compras">Compras</button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-movs">
         <?= Icon::svg('list'); ?> Movimentações Recentes
         <span class="gein-tab-count"><?= count($movimentacoes ?? []); ?></span>
     </button>
 </div>
 
+<?php require __DIR__ . '/operacao.php'; ?>
 <section class="gein-card gein-tab-panel active" id="est-tab-produtos">
     <h3>Produtos Cadastrados (<?= count($itens ?? []); ?>)</h3>
     <?php if (empty($itens)): ?>
@@ -40,7 +43,7 @@
                     <tr>
                         <th>SKU</th>
                         <th>Produto / Categoria</th>
-                        <th>Saldo</th>
+                        <th>Disponível</th>
                         <th>Custo</th>
                         <th>Venda</th>
                         <th>Movimentar</th>
@@ -49,7 +52,7 @@
                 </thead>
                 <tbody>
                 <?php foreach ($itens as $item): ?>
-                    <?php $baixo = (int) $item['quantidade'] <= (int) $item['estoque_minimo']; ?>
+                    <?php $baixo = (float) $item['disponivel'] <= (float) $item['estoque_minimo']; ?>
                     <tr>
                         <td><code><?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?></code></td>
                         <td>
@@ -58,30 +61,14 @@
                         </td>
                         <td>
                             <span class="gein-badge <?= $baixo ? 'danger' : 'success'; ?>">
-                                <?= (int) $item['quantidade']; ?>
+                                <?= (float) $item['disponivel'] ?> <?= $esc($item['unidade']) ?>
                             </span>
-                            <small class="gein-muted">(mín. <?= (int) $item['estoque_minimo']; ?>)</small>
+                            <small class="gein-muted">Físico <?= (float) $item['quantidade'] ?> (mín. <?= (float) $item['estoque_minimo']; ?>)</small>
                         </td>
                         <td>R$ <?= number_format((float) $item['custo_medio'], 2, ',', '.'); ?></td>
                         <td><strong>R$ <?= number_format((float) $item['preco_venda'], 2, ',', '.'); ?></strong></td>
                         <td>
-                            <form method="post" action="/estoque/<?= (int) $item['id']; ?>/movimentar" class="gein-inline">
-                                <select name="tipo">
-                                    <option value="entrada">Entrada</option>
-                                    <option value="saida">Saída</option>
-                                    <option value="ajuste">Ajuste</option>
-                                </select>
-                                <input type="number" name="quantidade" min="1" value="1" style="width:65px;" required>
-                                <input type="hidden" name="valor_unitario" value="<?= htmlspecialchars((string) $item['custo_medio'], ENT_QUOTES, 'UTF-8'); ?>">
-                                <select name="fornecedor_id" style="max-width:140px;" title="Fornecedor (opcional)">
-                                    <option value="">Fornecedor...</option>
-                                    <?php foreach (($fornecedores ?? []) as $forn): ?>
-                                        <option value="<?= (int) $forn['id']; ?>"><?= htmlspecialchars((string) ($forn['nome_fantasia'] ?: $forn['razao_social']), ENT_QUOTES, 'UTF-8'); ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                                <input type="text" name="observacao" placeholder="Motivo" style="width:105px;">
-                                <button type="submit" class="gein-btn sm success">Aplicar</button>
-                            </form>
+                            <a class="gein-btn sm" href="/estoque?aba=lotes&amp;produto=<?= (int) $item['id'] ?>">Ver lotes</a>
                         </td>
                         <td>
                             <div class="gein-inline">
@@ -96,8 +83,8 @@
                                             'sku' => (string) $item['sku'],
                                             'descricao' => (string) $item['descricao'],
                                             'categoria' => (string) ($item['categoria'] ?? 'Geral'),
-                                            'quantidade' => (int) $item['quantidade'],
-                                            'estoque_minimo' => (int) $item['estoque_minimo'],
+                                            'quantidade' => (float) $item['quantidade'],
+                                            'estoque_minimo' => (float) $item['estoque_minimo'],
                                             'custo_medio' => (string) $item['custo_medio'],
                                             'venda_direta' => (int) $item['venda_direta'],
                                             'preco_venda' => (string) $item['preco_venda'],
@@ -155,7 +142,11 @@
                                 <?= htmlspecialchars($mov['tipo'], ENT_QUOTES, 'UTF-8'); ?>
                             </span>
                         </td>
-                        <td><?= (int) $mov['quantidade']; ?></td>
+                        <td><?= (float) $mov['quantidade'] ?> <?= $esc($mov['unidade'] ?? '') ?>
+                            <small><?= $esc($mov['lote'] ?? '') ?></small>
+                            <?php if ($mov['saldo_final'] !== null): ?>
+                                <div class="gein-muted"><?= (float) $mov['saldo_anterior'] ?> → <?= (float) $mov['saldo_final'] ?></div>
+                            <?php endif ?></td>
                         <td>R$ <?= number_format((float) $mov['valor_unitario'], 2, ',', '.'); ?></td>
                         <td><?= htmlspecialchars((string) ($mov['fornecedor_nome'] ?? '-'), ENT_QUOTES, 'UTF-8'); ?></td>
                         <td><?= htmlspecialchars($mov['observacao'] ?? '-', ENT_QUOTES, 'UTF-8'); ?></td>
@@ -194,18 +185,23 @@
                     </div>
                     <div class="gein-form-grid">
                         <div>
+                            <label>Unidade base
+                                <select name="unidade"><option>un</option><option>kg</option><option>g</option><option>l</option><option>ml</option></select>
+                            </label>
+                            <label>Lote inicial<input name="lote"></label>
+                            <label>Validade do lote<input type="date" name="validade"></label>
                             <label for="np-qtd">Quantidade inicial *</label>
-                            <input id="np-qtd" type="number" name="quantidade" min="0" value="0" required>
+                            <input id="np-qtd" type="number" step="0.000001" name="quantidade" min="0" value="0" required>
                         </div>
                         <div>
                             <label for="np-min">Estoque mínimo *</label>
-                            <input id="np-min" type="number" name="estoque_minimo" min="0" value="5" required>
+                            <input id="np-min" type="number" step="0.000001" name="estoque_minimo" min="0" value="5" required>
                         </div>
                     </div>
                     <div class="gein-form-grid">
                         <div>
                             <label for="np-custo">Custo médio (R$) *</label>
-                            <input id="np-custo" type="number" step="0.01" min="0" name="custo_medio" value="0.00" required>
+                            <input id="np-custo" type="number" step="0.000001" min="0" name="custo_medio" value="0.00" required>
                         </div>
                         <div>
                             <label for="np-preco">Preço de venda (R$) *</label>
@@ -244,18 +240,18 @@
                     </div>
                     <div class="gein-form-grid">
                         <div>
-                            <label for="side-qtd">Quantidade Atual</label>
-                            <input id="side-qtd" type="number" name="quantidade" min="0" value="${Number(p.quantidade || 0)}" required>
+                            <label for="side-qtd">Quantidade atual (via movimentações)</label>
+                            <input id="side-qtd" type="number" step="0.000001" readonly name="quantidade" min="0" value="${Number(p.quantidade || 0)}" required>
                         </div>
                         <div>
                             <label for="side-min">Estoque Mínimo</label>
-                            <input id="side-min" type="number" name="estoque_minimo" min="0" value="${Number(p.estoque_minimo || 0)}" required>
+                            <input id="side-min" type="number" step="0.000001" name="estoque_minimo" min="0" value="${Number(p.estoque_minimo || 0)}" required>
                         </div>
                     </div>
                     <div class="gein-form-grid">
                         <div>
                             <label for="side-custo">Custo Médio (R$)</label>
-                            <input id="side-custo" type="number" step="0.01" min="0" name="custo_medio" value="${esc(p.custo_medio)}" required>
+                            <input id="side-custo" type="number" step="0.000001" readonly min="0" name="custo_medio" value="${esc(p.custo_medio)}" required>
                         </div>
                         <div>
                             <label for="side-preco">Preço de Venda (R$)</label>

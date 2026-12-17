@@ -16,7 +16,7 @@ class DashboardModel extends Model
             'usuarios' => $this->count('usuarios', 'ativo = 1'),
             'clientes' => $this->count('clientes', 'ativo = 1'),
             'produtos' => $this->count('estoque', 'ativo = 1'),
-            'estoqueBaixo' => $this->count('estoque', 'ativo = 1 AND quantidade <= estoque_minimo'),
+            'estoqueBaixo' => $this->count('estoque', 'ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo'),
             'assinaturasAtivas' => $this->count('assinaturas', "status = 'ativa'"),
             'mensagensNaoLidas' => $this->count('mensagens', 'lida = 0'),
             'pedidosAbertos' => $this->count('pedidoloja', "status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')"),
@@ -42,9 +42,9 @@ class DashboardModel extends Model
     {
         try {
             $stmt = $this->db->prepare(
-                'SELECT id, sku, descricao, quantidade, estoque_minimo
+                'SELECT id, sku, descricao, unidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS quantidade, estoque_minimo
                  FROM estoque
-                 WHERE ativo = 1 AND quantidade <= estoque_minimo
+                 WHERE ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo
                  ORDER BY quantidade ASC
                  LIMIT :limit'
             );

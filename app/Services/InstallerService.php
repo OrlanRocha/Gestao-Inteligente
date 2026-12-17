@@ -506,7 +506,7 @@ class InstallerService
         $delimiter = substr_count($firstLine, ';') >= substr_count($firstLine, ',') ? ';' : ',';
         $headers = array_map(
             static fn($h): string => strtolower(trim(preg_replace('/[^A-Za-z0-9_]/', '_', (string) $h))),
-            str_getcsv($firstLine, $delimiter)
+            str_getcsv($firstLine, $delimiter, escape: '')
         );
 
         $pdo = $this->connection ?? Database::connection();
@@ -516,15 +516,7 @@ class InstallerService
         $erros = [];
 
         $checkEst = $pdo->prepare('SELECT id FROM estoque WHERE sku = :sku LIMIT 1');
-        $insEst = $pdo->prepare(
-            'INSERT INTO estoque (sku, descricao, categoria, unidade, quantidade, estoque_minimo, preco_custo, preco_venda, ativo, created_at, updated_at)
-             VALUES (:sku, :desc, :cat, :un, :qtd, :min, :custo, :venda, 1, NOW(), NOW())'
-        );
-        $updEst = $pdo->prepare(
-            'UPDATE estoque
-             SET descricao = :desc, categoria = :cat, unidade = :un, quantidade = :qtd, preco_custo = :custo, preco_venda = :venda, ativo = 1, updated_at = NOW()
-             WHERE id = :id'
-        );
+        $estoque = new \App\Models\EstoqueModel($pdo);
         $checkPrd = $pdo->prepare('SELECT id FROM produtos WHERE sku = :sku LIMIT 1');
         $insPrd = $pdo->prepare(
             'INSERT INTO produtos (sku, nome, descricao, categoria, preco_venda, estoque_id, permite_personalizar, ativo, created_at, updated_at)
@@ -541,7 +533,7 @@ class InstallerService
             if ($line === '') {
                 continue;
             }
-            $cols = str_getcsv($line, $delimiter);
+            $cols = str_getcsv($line, $delimiter, escape: '');
             $row = [];
             foreach ($headers as $idx => $key) {
                 $row[$key] = trim((string) ($cols[$idx] ?? ''));
@@ -559,7 +551,7 @@ class InstallerService
             }
             $categoria = ($row['categoria'] ?? '') !== '' ? $row['categoria'] : 'Geral';
             $unidade = ($row['unidade'] ?? '') !== '' ? $row['unidade'] : 'un';
-            $qtd = max(0, (int) str_replace(',', '.', $row['quantidade'] ?? $row['estoque'] ?? '10'));
+            $qtd = $row['quantidade'] ?? $row['estoque'] ?? '0';
             $custo = max(0.0, (float) str_replace(',', '.', preg_replace('/[^\d,.-]/', '', $row['preco_custo'] ?? $row['custo'] ?? '0')));
             $venda = max(0.0, (float) str_replace(',', '.', preg_replace('/[^\d,.-]/', '', $row['preco_venda'] ?? $row['preco'] ?? '0')));
             $descLonga = $row['descricao'] ?? $row['detalhes'] ?? '';
@@ -569,27 +561,12 @@ class InstallerService
                 $checkEst->execute();
                 $estId = $checkEst->fetchColumn();
 
+                $dados = ['sku' => $sku, 'descricao' => $nome, 'categoria' => $categoria, 'preco_venda' => $venda];
                 if ($estId) {
-                    $updEst->bindValue(':desc', $nome);
-                    $updEst->bindValue(':cat', $categoria);
-                    $updEst->bindValue(':un', $unidade);
-                    $updEst->bindValue(':qtd', $qtd, PDO::PARAM_INT);
-                    $updEst->bindValue(':custo', $custo);
-                    $updEst->bindValue(':venda', $venda);
-                    $updEst->bindValue(':id', (int) $estId, PDO::PARAM_INT);
-                    $updEst->execute();
+                    $estoque->update((int) $estId, $dados);
                     $atualizados++;
                 } else {
-                    $insEst->bindValue(':sku', $sku);
-                    $insEst->bindValue(':desc', $nome);
-                    $insEst->bindValue(':cat', $categoria);
-                    $insEst->bindValue(':un', $unidade);
-                    $insEst->bindValue(':qtd', $qtd, PDO::PARAM_INT);
-                    $insEst->bindValue(':min', 5, PDO::PARAM_INT);
-                    $insEst->bindValue(':custo', $custo);
-                    $insEst->bindValue(':venda', $venda);
-                    $insEst->execute();
-                    $estId = (int) $pdo->lastInsertId();
+                    $estId = $estoque->create($dados + ['unidade' => $unidade, 'quantidade' => $qtd, 'custo_medio' => $custo]);
                     $importados++;
                 }
 

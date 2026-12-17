@@ -171,13 +171,13 @@
         'id' => (int) $i['id'],
         'sku' => (string) $i['sku'],
         'descricao' => (string) $i['descricao'],
-        'qtd' => (int) $i['quantidade'],
+        'qtd' => (float) $i['disponivel'], 'unidade' => $i['unidade'],
     ], $insumos ?? []), JSON_UNESCAPED_UNICODE); ?>;
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
     const insumoOpts = (selected = 0, includeEmpty = false) => {
         let html = includeEmpty ? '<option value="">Nenhum (usar Ficha Técnica)</option>' : '';
-        html += insumos.map((i) => `<option value="${i.id}" ${i.id === selected ? 'selected' : ''}>[${esc(i.sku)}] ${esc(i.descricao)} (Saldo: ${i.qtd})</option>`).join('');
+        html += insumos.map((i) => `<option value="${i.id}" ${i.id === selected ? 'selected' : ''}>[${esc(i.sku)}] ${esc(i.descricao)} (Saldo: ${i.qtd} ${esc(i.unidade)})</option>`).join('');
         return html;
     };
 
@@ -361,7 +361,7 @@
                             </div>
                             <div>
                                 <label>Unidade *</label>
-                                <input type="text" name="unidade" value="un" placeholder="g, fatia, noz, ml, un" required>
+                                <select name="unidade"><option value="">Mesma do estoque</option><option>un</option><option>kg</option><option>g</option><option>l</option><option>ml</option></select>
                             </div>
                         </div>
                         <div>

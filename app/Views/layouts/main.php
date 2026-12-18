@@ -57,6 +57,7 @@ use App\Models\PerfilModel;
             <a href="/loja" target="_blank"><li class="btn-nav">Cardápio Online</li></a>
             <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
             <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
+            <?php if (Auth::can('financeiro')): ?><a href="/financeiro"><li class="btn-nav <?= $path === '/financeiro' ? 'ativo' : ''; ?>">Financeiro</li></a><?php endif; ?>
             <?php if (Auth::can('relatorios')): ?><a href="/relatorios"><li class="btn-nav <?= $path === '/relatorios' ? 'ativo' : ''; ?>">Relatórios</li></a><?php endif; ?>
             <?php if (Auth::can('mensagens')): ?><a href="/mensagens"><li class="btn-nav <?= $path === '/mensagens' ? 'ativo' : ''; ?>">Mensagens</li></a><?php endif; ?>
             <?php if (Auth::can('integracoes')): ?><a href="/integracoes"><li class="btn-nav <?= $path === '/integracoes' ? 'ativo' : ''; ?>">Integrações</li></a><?php endif; ?>
@@ -221,6 +222,7 @@ use App\Models\PerfilModel;
                             }
 
                             $gestaoItems = [];
+                            if (Auth::can('financeiro'))  $gestaoItems[] = ['href' => '/financeiro', 'label' => 'Financeiro', 'icon' => 'wallet', 'active' => $path === '/financeiro'];
                             if (Auth::can('relatorios'))  $gestaoItems[] = ['href' => '/relatorios', 'label' => 'Relatórios', 'icon' => 'chart-line', 'active' => $path === '/relatorios'];
                             if (Auth::can('mensagens'))   $gestaoItems[] = ['href' => '/mensagens', 'label' => 'Mensagens', 'icon' => 'chat', 'active' => $path === '/mensagens'];
                             if (Auth::can('integracoes')) $gestaoItems[] = ['href' => '/integracoes', 'label' => 'Integrações', 'icon' => 'mobile', 'active' => $path === '/integracoes'];

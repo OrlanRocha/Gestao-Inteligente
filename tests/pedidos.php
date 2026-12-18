@@ -124,6 +124,8 @@ try {
     testarEstoque($db);
     require __DIR__ . '/financeiro.php';
     testarFinanceiro($db);
+    require __DIR__ . '/automacao.php';
+    testarAutomacao($db);
     $backup = $installer->gerarBackupSql();
     $db->exec('UPDATE estoque SET quantidade=99 WHERE id=1');
     $restore = $installer->restaurarBackupSql($backup);

@@ -60,16 +60,19 @@ class KdsController extends Controller
         }
 
         $input = $this->input();
+        if (!\App\Core\Session::verifyCsrf($input['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+            throw new InvalidArgumentException('Atualize a tela da cozinha.');
+        }
         $kdsStatus = trim((string) ($input['kds_status'] ?? ''));
         if ($kdsStatus === '') {
             throw new InvalidArgumentException('Informe o novo status do KDS.');
         }
 
-        $this->pdv->atualizarKdsStatus($id, $kdsStatus);
-        if ($kdsStatus === 'pronto') {
+        $mudou = $this->pdv->atualizarKdsStatus($id, $kdsStatus);
+        if ($mudou && in_array($kdsStatus, ['em_preparo','pronto'], true)) {
             $pedido = $this->pdv->findWithItems($id);
             if ($pedido !== null) {
-                $this->notificacoes->dispararEventoPedido('pedido_pronto', $pedido);
+                $this->notificacoes->dispararEventoPedido($kdsStatus === 'pronto' ? 'pedido_pronto' : 'em_preparo', $pedido);
             }
         }
 

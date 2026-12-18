@@ -42,6 +42,11 @@ final class NotificacaoService
         $cliente = (string) ($pedido['cliente_nome'] ?? 'Cliente');
         $totalFmt = number_format((float) ($pedido['total'] ?? 0), 2, ',', '.');
         $statusLabel = $this->traduzirStatus((string) ($pedido['status'] ?? 'aberto'));
+        $statusLabel = match ($evento) {
+            'pix_confirmado' => 'Pix confirmado',
+            'em_preparo' => 'Em preparo',
+            default => $statusLabel,
+        };
         $endereco = (string) ($pedido['endereco_entrega'] ?? '');
         $motoboy = (string) ($pedido['motoboy_nome'] ?? 'nosso entregador');
 
@@ -91,6 +96,8 @@ final class NotificacaoService
         }
 
         $tpl = match ($evento) {
+            'pix_confirmado' => 'Olá {cliente}! Pix confirmado para o pedido *{numero_pedido}* na *{loja}*.',
+            'em_preparo' => 'Olá {cliente}! A cozinha começou a preparar seu pedido *{numero_pedido}* na *{loja}*.',
             'novo_pedido'   => (string) ($cfg['tpl_novo_pedido'] ?? ''),
             'delivery_rota' => (string) ($cfg['tpl_delivery_rota'] ?? ''),
             'pedido_pronto' => (string) ($cfg['tpl_pedido_pronto'] ?? ''),

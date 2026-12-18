@@ -104,6 +104,26 @@ class PdvController extends Controller
         }
     }
 
+    public function pix(array $params): void
+    {
+        $input = $this->input();
+        $this->validarFinanceiro($input);
+        $id = (int)$params['id'];
+        $api = new \App\Services\MercadoPagoService();
+        if (!$api::habilitado()) {
+            throw new DomainException('Pix dinâmico não configurado.');
+        }
+        $res = (new \App\Models\PixModel())->processar($id, (int)Auth::id(), (string)($input['email'] ?? ''), $api->consultar(...), !empty($input['consulta']));
+        if ($res['novo']) {
+            try {
+                $this->notificacoes->dispararEventoPedido('pix_confirmado', $this->pdv->findWithItems($id));
+            } catch (\Throwable) {
+                error_log("Falha na notificação do Pix do pedido #$id.");
+            }
+        }
+        $this->json($res);
+    }
+
     public function receber(array $params): void
     {
         $input = $this->input();
@@ -185,6 +205,16 @@ class PdvController extends Controller
             ? 'Pedido registrado, estoque atualizado e enviado para o KDS!'
             : 'Pedido registrado e estoque atualizado com sucesso!';
         $this->redirect('/pos?recibo=' . $id, 'success', $msg);
+    }
+
+    public function previaFiscal(array $params): void
+    {
+        $id = (int)$params['id'];
+        $pedido = $this->pdv->findWithItems($id) ?? throw new DomainException('Pedido inexistente.');
+        $dados = \App\Services\PreviaFiscalService::montar($this->empresa->empresa(), $pedido, $this->recebimentos->movimentos($id));
+        header('Cache-Control: no-store');
+        header('Content-Disposition: attachment; filename="previa-fiscal-' . $id . '.json"');
+        $this->json($dados);
     }
 
     public function recibo(array $params = []): void

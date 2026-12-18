@@ -57,7 +57,9 @@ return static function (Router $router): void {
     $router->add('GET', '/pos', 'PdvController@index', auth: true, permission: 'pos');
     $router->add('POST', '/pos', 'PdvController@store', auth: true, permission: 'pos');
     $router->add('GET', '/pos/comandas', 'PdvController@comandas', auth: true, permission: 'pos');
+    $router->add('GET', '/pos/{id}/previa-fiscal', 'PdvController@previaFiscal', auth: true, permission: 'financeiro');
     $router->add('GET', '/pos/{id}/recibo', 'PdvController@recibo', auth: true, permission: 'pos');
+    $router->add('POST', '/pos/{id}/pix', 'PdvController@pix', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/receber', 'PdvController@receber', auth: true, permission: 'pos');
     $router->add('POST', '/pos/{id}/itens', 'PdvController@adicionarItens', auth: true, permission: 'pos');
     $router->add('PUT', '/pos/{id}/status', 'PdvController@updateStatus', auth: true, permission: 'pos');

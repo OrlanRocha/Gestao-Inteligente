@@ -326,6 +326,7 @@ class PdvModel extends Model
                 (new RecebimentoModel($this->db))->reservarOperacao($operacao);
             }
             $pedido = $this->bloquearPedido($pedidoId);
+            (new PixModel($this->db))->verificarLivre($pedidoId);
             if ($usuarioId) {
                 (new CaixaModel($this->db))->bloquearAberta($usuarioId);
             }
@@ -391,6 +392,9 @@ class PdvModel extends Model
             if ($statusAnterior === 'concluido' && $novoStatus !== 'cancelado') {
                 throw new DomainException('Pedido concluído não pode ser reaberto.');
             }
+            if ($novoStatus === 'cancelado') {
+                (new PixModel($this->db))->verificarLivre($id);
+            }
             if ($novoStatus === 'cancelado' && (float) $pedido['valor_pago'] > 0) {
                 if (!$confirmarEstorno || !$usuarioId) {
                     throw new DomainException('Confirme a devolução no PDV antes de cancelar um pedido com recebimentos.');
@@ -430,16 +434,18 @@ class PdvModel extends Model
         }
     }
 
-    public function atualizarKdsStatus(int $id, string $kdsStatus): void
+    public function atualizarKdsStatus(int $id, string $kdsStatus): bool
     {
         if (!in_array($kdsStatus, self::KDS_STATUS_PERMITIDOS, true)) {
             throw new DomainException('Status KDS inválido.');
         }
 
-        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id AND kds_status <> :novo AND status <> \'cancelado\'');
+        $stmt->bindValue(':novo', $kdsStatus);
         $stmt->bindValue(':kds_status', $kdsStatus);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
+        return $stmt->rowCount() === 1;
     }
 
     public function totaisDoDia(): array
@@ -627,7 +633,7 @@ class PdvModel extends Model
         $ids = array_map(static fn(array $p): int => (int) $p['id'], $pedidos);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare(
-            "SELECT pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
+            "SELECT id, pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
              FROM pedido_itens
              WHERE pedido_id IN ({$placeholders})"
         );

@@ -122,6 +122,8 @@ try {
     $db->exec('UPDATE estoque SET quantidade=0 WHERE id=1');
     require __DIR__ . '/estoque.php';
     testarEstoque($db);
+    require __DIR__ . '/financeiro.php';
+    testarFinanceiro($db);
     $backup = $installer->gerarBackupSql();
     $db->exec('UPDATE estoque SET quantidade=99 WHERE id=1');
     $restore = $installer->restaurarBackupSql($backup);

@@ -81,6 +81,7 @@ final class CompraModel extends Model
             }
             (new LoteModel($this->db))->movimentar((int) $linha['produto_id'], 'entrada', $qtd, (float) $linha['custo'],
                 "Compra #{$compra}", $usuario, $fornecedor, $codigo, $validade, $item);
+            (new FinanceiroModel($this->db))->registrarCompra($item);
             $this->db->prepare('UPDATE compra_itens SET recebido=recebido+? WHERE id=?')->execute([$qtd,$item]);
             $this->db->prepare(
                 "UPDATE compras SET status=IF(EXISTS(SELECT 1 FROM compra_itens WHERE compra_id=? AND recebido<quantidade),

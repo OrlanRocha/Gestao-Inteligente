@@ -25,6 +25,7 @@ class PerfilModel extends Model
         'ponto'         => ['label' => 'Marcação de Ponto', 'grupo' => 'Operação'],
         'clientes'      => ['label' => 'Gestão de Clientes (Loja)', 'grupo' => 'Operação'],
         'motoboys'      => ['label' => 'Gestão de Motoboys (Loja)', 'grupo' => 'Gestão do Comércio'],
+        'financeiro'    => ['label' => 'Financeiro e conciliação', 'grupo' => 'Gestão do Comércio'],
         'relatorios'    => ['label' => 'Relatórios e Exportação CSV', 'grupo' => 'Gestão do Comércio'],
         'mensagens'     => ['label' => 'Caixa de Mensagens', 'grupo' => 'Gestão do Comércio'],
         'integracoes'   => ['label' => 'Integrações (E-mail & WhatsApp)', 'grupo' => 'Gestão do Comércio'],

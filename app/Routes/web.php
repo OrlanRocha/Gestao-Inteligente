@@ -141,6 +141,9 @@ return static function (Router $router): void {
     $router->add('PUT', '/clientes/{id}', 'ClienteController@update', auth: true, permission: 'clientes');
     $router->add('DELETE', '/clientes/{id}', 'ClienteController@destroy', auth: true, permission: 'clientes');
 
+    $router->add('GET', '/financeiro', 'FinanceiroController@index', auth: true, permission: 'financeiro');
+    $router->add('POST', '/financeiro', 'FinanceiroController@registrar', auth: true, permission: 'financeiro');
+
     // Relatórios e Exportação CSV (permissão: relatorios)
     $router->add('GET', '/relatorios', 'RelatorioController@index', auth: true, permission: 'relatorios');
     $router->add('GET', '/relatorios/exportar', 'RelatorioController@exportar', auth: true, permission: 'relatorios');

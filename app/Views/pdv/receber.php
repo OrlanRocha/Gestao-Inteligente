@@ -21,6 +21,8 @@
                     · Recebido R$ <?= number_format((float) $conta['valor_pago'], 2, ',', '.') ?>
                     · <a target="_blank" href="/pos/<?= (int) $conta['id'] ?>/recibo">Conferir itens e pagamentos</a>
                 </p>
+                <?php require __DIR__ . '/pix.php'; ?>
+                <?php if (!$conta['pix_estado']): ?>
                 <form method="post" class="gein-form-stack pos-receber" action="/pos/<?= (int) $conta['id'] ?>/receber"
                       data-saldo="<?= (int) round($saldo * 100) ?>">
                     <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
@@ -44,10 +46,12 @@
                     <?php endif; ?>
                     <button type="submit" class="gein-btn" disabled>Confirmar recebimento</button>
                 </form>
+                <?php endif ?>
             </details>
         <?php endforeach; ?>
     <?php endif; ?>
 </section>
+<script src="/assets/js/pix.js" defer></script>
 <script>
 document.querySelector('.pos-conta[open]')?.scrollIntoView({block: 'center'});
 document.getElementById('filtrar-contas')?.addEventListener('input', (event) => {

@@ -39,7 +39,8 @@ final class RecebimentoModel extends Model
     public function pendentes(): array
     {
         return $this->db->query(
-            "SELECT id, numero_pedido, tipo, cliente_nome, mesa_comanda, total, valor_pago, status, forma_pagamento
+            "SELECT id, numero_pedido, tipo, cliente_nome, mesa_comanda, total, valor_pago, status, forma_pagamento,
+                    (SELECT estado FROM pix_cobrancas WHERE ativo=pedidoloja.id) pix_estado
              FROM pedidoloja WHERE pagamento_status IN ('pendente','parcial')
              AND status <> 'cancelado' AND total > 0 ORDER BY id DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
@@ -100,6 +101,7 @@ final class RecebimentoModel extends Model
             throw new DomainException('Pedido indisponível para recebimento.');
         }
         $caixa = (new CaixaModel($this->db))->bloquearAberta($operador);
+        (new PixModel($this->db))->verificarLivre($pedido);
         $parcelas = [];
         foreach ($valores as $forma => $valor) {
             if (!isset(self::FORMAS[$forma]) || !is_scalar($valor)) {

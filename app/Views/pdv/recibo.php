@@ -152,6 +152,9 @@ $tipos = [
 <body>
     <div class="no-print">
         <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir Cupom (Ctrl+P)</button>
+        <?php if (($ped['pagamento_status'] ?? '') === 'pago' && \App\Core\Auth::can('financeiro')): ?>
+            <a class="btn btn-secondary" href="/pos/<?= (int)$ped['id'] ?>/previa-fiscal">Prévia NFC-e (JSON sem valor fiscal)</a>
+        <?php endif ?>
         <a href="/pos" class="btn btn-secondary">Voltar ao POS</a>
         <button type="button" class="btn btn-secondary" onclick="window.close()">Fechar Aba</button>
     </div>

@@ -13,6 +13,14 @@ $temSmtpPass = !empty($c['smtp_senha']);
         <h2 style="margin-bottom:0.25rem;">Integrações — E-mail SMTP &amp; WhatsApp Evolution API</h2>
         <p class="gein-muted" style="margin:0;">
             Automatize notificações de status de pedidos, entregas e interação direta com clientes.
+            <br>Pix no PDV · Mercado Pago
+            <?php if (\App\Services\MercadoPagoService::habilitado()): ?>
+                <span class="gein-badge info">Credencial configurada</span>
+            <?php else: ?>
+                <span class="gein-badge warning">Desativado</span>
+                Configure cURL e GEIN_MP_ACCESS_TOKEN no servidor.
+            <?php endif ?>
+            <br>Os avisos de preparo e Pix confirmado seguem a automação de atualização de status.
             <?php if ($escopoAtual === 'plataforma'): ?>
                 <span class="gein-badge info" style="margin-left:0.35rem;">Escopo: Plataforma (Padrão Global)</span>
             <?php else: ?>

@@ -83,7 +83,7 @@ $campos = static function ($acao, $id=0) use ($csrfToken,$esc) { ?>
         </tbody>
     </table></div>
     <h3>Pedidos a receber · <?= $brl($semData) ?></h3>
-    <p>Confira os pedidos antigos antes de cobrar. Registre os recebimentos pelo <?php if (Auth::can('caixa')): ?><a href="/caixa">caixa</a><?php else: ?>caixa<?php endif ?>.</p>
+    <p>Confira os pedidos antigos antes de cobrar. Registre os recebimentos pelo <?php if (Auth::can('pos')): ?><a href="/pos?receber=1">PDV</a><?php else: ?>caixa<?php endif ?>.</p>
     <?php foreach ($pedidos as $p): ?>
         <p><?= $esc($p['numero_pedido'].' · '.$p['cliente_nome']) ?> · <?= $brl(($p['total']-$p['valor_pago'])*100) ?></p>
     <?php endforeach ?>

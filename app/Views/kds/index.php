@@ -21,6 +21,7 @@
         </div>
 
         <div class="gein-inline" style="flex-wrap:wrap; gap:0.45rem;">
+            <button type="button" class="pos-pill-btn" id="kds-impressao" aria-pressed="false" title="Imprimir novos itens enquanto esta tela estiver aberta">Impressão automática desligada</button>
             <button type="button" class="pos-pill-btn active" id="kds-btn-sound" title="Ativar/Desativar alerta sonoro de novos pedidos (M)">
                 <?= Icon::svg('bell'); ?> <span id="kds-sound-label">Som: ON</span>
             </button>
@@ -77,6 +78,7 @@
     </div>
 </div>
 
+<script src="/assets/js/cozinha-impressao.js"></script>
 <script>
 (() => {
     const fsBtn = document.getElementById('kds-btn-fullscreen');
@@ -130,8 +132,9 @@
         $grupos['pendente'] ?? [],
         $grupos['em_preparo'] ?? [],
         $grupos['pronto'] ?? []
-    ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    ), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG); ?>;
 
+    const imprimirNovos = window.iniciarImpressaoCozinha?.(pedidosState);
     let knownIds = new Set(pedidosState.map((p) => Number(p.id)));
     let activeFilter = 'todos';
     let selectedId = pedidosState.length > 0 ? Number(pedidosState[0].id) : 0;
@@ -407,6 +410,7 @@
                 });
                 pedidosState = json.data;
                 renderBoard(pedidosState);
+                imprimirNovos?.(pedidosState);
                 if (temNovo && silent) {
                     playBeep();
                     window.GeinToast?.show('Novo pedido recebido na cozinha!');
@@ -432,6 +436,7 @@
 
         try {
             const fd = new FormData();
+            fd.append('csrf', <?= json_encode($csrfToken) ?>);
             fd.append('kds_status', novoStatus);
             const resp = await fetch(`/kds/${id}/status`, {
                 method: 'POST',

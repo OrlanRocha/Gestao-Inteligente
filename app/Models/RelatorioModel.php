@@ -17,8 +17,8 @@ class RelatorioModel extends Model
                 COALESCE(SUM(subtotal), 0) AS subtotal,
                 COALESCE(SUM(taxa_entrega), 0) AS taxas_entrega,
                 COALESCE(SUM(desconto), 0) AS descontos,
-                COALESCE(SUM(total), 0) AS faturamento_total,
-                COALESCE(AVG(total), 0) AS ticket_medio
+                COALESCE(SUM(total-reembolsado), 0) AS faturamento_total,
+                COALESCE(AVG(total-reembolsado), 0) AS ticket_medio
              FROM pedidoloja
              WHERE DATE(pago_em) BETWEEN :inicio AND :fim
                AND pagamento_status = 'pago'"
@@ -46,7 +46,7 @@ class RelatorioModel extends Model
     public function porModalidade(string $inicio, string $fim): array
     {
         $stmt = $this->db->prepare(
-            "SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(total), 0) AS total
+            "SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(total-reembolsado), 0) AS total
              FROM pedidoloja
              WHERE DATE(pago_em) BETWEEN :inicio AND :fim
                AND pagamento_status = 'pago'

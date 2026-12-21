@@ -20,7 +20,11 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
     <?php if ($central): ?>
         <p>Para mensalidades, habilite também os eventos <code>subscription_preapproval</code> e <code>subscription_authorized_payment</code> na aplicação da plataforma.</p>
     <?php endif ?>
-    <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque o evento de pagamentos.</p>
+    <?php if (!$o['base']): ?>
+        <p>Webhook local · Aguardando domínio HTTPS público. O Mercado Pago ainda não consegue enviar notificações para esta rota.</p>
+    <?php else: ?>
+        <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque o evento de pagamentos.</p>
+    <?php endif ?>
     <input style="width:100%" aria-label="URL do webhook" readonly onclick="this.select()" value="<?= $e($o['webhook']) ?>">
     <p class="gein-muted">No servidor, defina GEIN_PUBLIC_URL e as variáveis com prefixo <code><?= $e($o['prefixo']) ?></code> seguido de USER_ID, ACCESS_TOKEN e WEBHOOK_SECRET. Cada ambiente usa chaves próprias. Salve o ambiente antes de testar.</p>
     <form method="post">
@@ -64,14 +68,21 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
             <tr>
                 <td><?php if (isset($r['chave'])): ?><a href="/pagar/<?= $e($r['chave']) ?>"><?= $e($r['descricao']) ?> · #<?= (int)$r['alvo'] ?></a>
                 <?php else: ?><?= $e($r['topico'].' · '.$r['pagamento']) ?><?php endif ?></td>
-                <td><?= $e($r['ambiente']) ?></td><td><?= ($r['reembolso'] ?? '')==='confirmado'?'Reembolsado':$e($r['estado']) ?> <?= $e($r['motivo'] ?? '') ?>
+                <td><?= $e($r['ambiente']) ?></td><td><?= $e($r['estado']) ?> <?= $e($r['motivo'] ?? '') ?>
+                    <?php if (!empty($r['devolvido'])): ?>
+                        <div>Devolvido R$ <?= number_format($r['devolvido'],2,',','.') ?></div>
+                    <?php endif ?>
                     <?php if (!empty($r['reembolso'])): ?>
                         <div>Reembolso · <?= $e($r['reembolso']) ?></div>
-                    <?php elseif ($r['estado']==='pago' && empty($r['motivo'])): ?>
+                    <?php elseif ($r['estado']==='pago' && empty($r['motivo']) && $r['ambiente']==='producao'): $saldo=number_format($r['valor']-$r['devolvido'],2,'.',''); ?>
                         <form method="post" action="/pagamentos/reembolsar<?= $central?'?escopo=plataforma':'' ?>"
-                            data-confirm="Devolver integralmente R$ <?= number_format($r['valor'],2,',','.') ?> pelo Mercado Pago? <?= $central?'A recorrência permanece ativa.':'A devolução integral do pedido repõe o estoque.' ?>">
+                            data-confirm="Devolver o valor informado pelo Mercado Pago? <?= $central?'A recorrência permanece ativa.':'A devolução integral do pedido repõe o estoque.' ?>">
                             <input type="hidden" name="csrf" value="<?= $e($csrfToken) ?>">
                             <input type="hidden" name="chave" value="<?= $e($r['chave']) ?>">
+                            <input type="hidden" name="operacao" value="<?= bin2hex(random_bytes(16)) ?>">
+                            <label>Valor em R$ (saldo <?= $saldo ?>)
+                                <input type="number" name="valor" min="0.01" step="0.01" max="<?= $saldo ?>" value="<?= $saldo ?>" required>
+                            </label>
                             <button class="gein-btn sm danger">Reembolsar</button>
                         </form>
                     <?php endif ?>

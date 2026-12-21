@@ -33,7 +33,7 @@ class PdvModel extends Model
         try {
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
                            (SELECT r.cobranca FROM pedido_pagamentos r WHERE r.pedido_id=pedidoloja.id AND r.cobranca IS NOT NULL
-                            AND NOT EXISTS (SELECT 1 FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
+                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at
                     FROM pedidoloja
                     WHERE aguarda_gateway=0 AND status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
@@ -86,7 +86,7 @@ class PdvModel extends Model
         try {
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
                            (SELECT r.cobranca FROM pedido_pagamentos r WHERE r.pedido_id=pedidoloja.id AND r.cobranca IS NOT NULL
-                            AND NOT EXISTS (SELECT 1 FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
+                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at, updated_at
                     FROM pedidoloja
                     WHERE status IN ('concluido', 'cancelado')
@@ -454,20 +454,23 @@ class PdvModel extends Model
         }
     }
 
-    public function reembolsarOnline(array $c, ?int $usuario): void
+    public function reembolsarOnline(array $c, ?int $usuario, float $valor, string $op, bool $integral): void
     {
         if (!$this->db->inTransaction()) {
             throw new \LogicException('Reembolso exige transação.');
         }
         $p = $this->bloquearPedido((int)$c['alvo']);
-        if (!$p || $p['status']==='cancelado' || $p['valor_pago']<$c['valor']) {
+        if (!$p || $p['status']==='cancelado' || $p['valor_pago']<$valor) {
             throw new DomainException('Confira os recebimentos do pedido.');
         }
-        $s = $this->db->prepare('INSERT INTO pedido_pagamentos(pedido_id,usuario_id,forma_pagamento,valor,estorno_de)
-            SELECT pedido_id,?,forma_pagamento,-valor,id FROM pedido_pagamentos WHERE pedido_id=? AND cobranca=? AND valor=?');
-        $s->execute([$usuario,$p['id'],$c['chave'],$c['valor']]);
+        $s = $this->db->prepare('INSERT INTO pedido_pagamentos(pedido_id,usuario_id,forma_pagamento,valor,estorno_de,reembolso)
+            SELECT pedido_id,?,forma_pagamento,-?,id,? FROM pedido_pagamentos WHERE pedido_id=? AND cobranca=? AND valor=?');
+        $s->execute([$usuario,$valor,$op,$p['id'],$c['chave'],$c['valor']]);
         if (!$s->rowCount()) throw new DomainException('Pagamento original não encontrado.');
-        $saldo = round($p['valor_pago']-$c['valor'],2);
+        $saldo = round($p['valor_pago']-$valor,2);
+        $this->db->prepare('UPDATE pedidoloja SET valor_pago=?,reembolsado=reembolsado+? WHERE id=?')
+            ->execute([$saldo,$valor,$p['id']]);
+        if (!$integral) return;
         $this->db->prepare("UPDATE pedidoloja SET valor_pago=?,pagamento_status=?,pago_em=NULL,status=? WHERE id=?")
             ->execute([$saldo,$saldo>0?'parcial':'estornado',$saldo>0?$p['status']:'cancelado',$p['id']]);
         if ($saldo===0.0) $this->devolverEstoque($p,$usuario);
@@ -504,7 +507,7 @@ class PdvModel extends Model
         try {
             $sql = "SELECT
                         COUNT(*) AS quantidade,
-                        COALESCE(SUM(total), 0) AS faturamento,
+                        COALESCE(SUM(total-reembolsado), 0) AS faturamento,
                         SUM(CASE WHEN tipo = 'delivery' THEN 1 ELSE 0 END) AS delivery,
                         SUM(CASE WHEN tipo IN ('mesa', 'comanda') THEN 1 ELSE 0 END) AS mesa_comanda,
                         SUM(CASE WHEN tipo = 'balcao' THEN 1 ELSE 0 END) AS balcao

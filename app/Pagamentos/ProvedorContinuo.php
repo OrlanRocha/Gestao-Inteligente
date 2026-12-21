@@ -5,7 +5,7 @@ namespace App\Pagamentos;
 
 interface ProvedorContinuo extends Provedor
 {
-    public function devolver(string $pagamento, string $operacao): string;
+    public function devolver(string $pagamento, string $operacao, int $centavos): string;
     public function assinar(array $contrato, string $email): array;
     public function contrato(string $id, ?string $status=null): array;
     public function fatura(string $id): array;

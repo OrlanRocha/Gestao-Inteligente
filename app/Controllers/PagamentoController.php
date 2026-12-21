@@ -43,7 +43,8 @@ final class PagamentoController extends Controller
         $conta = $this->conta();
         $o = Configuracao::obter($db,$conta);
         $stmt = $db->prepare('SELECT chave,descricao,valor,estado,canal,ambiente,limite,motivo,alvo,liquidado_em,
-            (SELECT r.estado FROM gateway_reembolsos r WHERE r.chave=gateway_cobrancas.chave) AS reembolso
+            (SELECT r.estado FROM gateway_reembolsos r WHERE r.chave=gateway_cobrancas.chave AND r.estado<>\'confirmado\' LIMIT 1) AS reembolso,
+            (SELECT COALESCE(SUM(r.valor),0) FROM gateway_reembolsos r WHERE r.chave=gateway_cobrancas.chave AND r.estado=\'confirmado\') AS devolvido
             FROM gateway_cobrancas WHERE conta=? ORDER BY criado DESC LIMIT 50');
         $stmt->execute([$conta]);
         $lista = $stmt->fetchAll();
@@ -56,9 +57,9 @@ final class PagamentoController extends Controller
     {
         $d = $this->entrada();
         $conta = $this->conta();
-        $estado = (new Cobrancas(Database::connection()))->solicitarReembolso((string)($d['chave'] ?? ''),$conta,Auth::id());
+        $estado = (new Cobrancas(Database::connection()))->solicitarReembolso((string)($d['chave'] ?? ''),$conta,Auth::id(),$d['valor'] ?? null,$d['operacao'] ?? null);
         $msg = match ($estado) {
-            'confirmado'=>'Devolução integral confirmada. Confira o extrato.',
+            'confirmado'=>'Devolução confirmada. Confira o extrato.',
             'revisao'=>'Reembolso em revisão. Confira no Mercado Pago.',
             default=>'Reembolso registrado. Aguardando confirmação do Mercado Pago.',
         };

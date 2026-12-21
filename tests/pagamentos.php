@@ -91,9 +91,14 @@ function testarPagamentos(PDO $db): void
     $evento(77,"loja_$loja",'b');
     verificar(count((new RecebimentoModel($db))->movimentos($pedido))===1 && $p->findWithItems($pedido)['kds_status']==='pendente'
         && $g->obter($key)['estado']==='pago','webhook assinado, deduplicação e liberação da cozinha');
+    $transacoes[77]['transaction_amount_refunded']=5.25;
+    $evento(77,"loja_$loja",'parcial');
+    $evento(77,"loja_$loja",'duplicado');
+    verificar((float)$val("SELECT valor_pago FROM pedidoloja WHERE id=$pedido")===19.75 && !$g->obter($key)['motivo'],'parcial deduplicado');
+    unset($transacoes[77]['transaction_amount_refunded']);
     $transacoes[77]['status']='refunded';
     $evento(77,"loja_$loja",'devolucao');
-    verificar($g->obter($key)['motivo']!==null && count((new RecebimentoModel($db))->movimentos($pedido))===1,'devolução sinalizada para conferência');
+    verificar($g->obter($key)['motivo']!==null && count((new RecebimentoModel($db))->movimentos($pedido))===2,'devolução sinalizada para conferência');
     $antes = $venc();
     $pl = $g->reservar('plano',$loja,'pix');
     $transacoes[88] = ['payment_method_id'=>'pix','status'=>'pending']+$dados(88,$pl,$g->obter($pl)['valor'],222);
@@ -141,6 +146,6 @@ function testarPagamentos(PDO $db): void
     $evento(77,"loja_$loja",'repetido');
     verificar($p->findWithItems($pedido)['pagamento_status']==='estornado' &&
         (float)$val("SELECT quantidade FROM estoque WHERE id=$sku")===$antesEstoque+1 &&
-        count((new RecebimentoModel($db))->movimentos($pedido))===2,'devolução integral online repõe estoque uma vez');
+        count((new RecebimentoModel($db))->movimentos($pedido))===3,'devolução integral online repõe estoque uma vez');
     require __DIR__ . '/recorrencia.php';
 }

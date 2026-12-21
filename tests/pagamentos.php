@@ -135,4 +135,12 @@ function testarPagamentos(PDO $db): void
         $evento($n,"loja_$loja");
         verificar($g->obter($k)['estado']==='revisao' && $p->findWithItems($id)['pagamento_status']==='pendente',"bloqueio de divergência em $campo");
     }
+    $antesEstoque = (float)$val("SELECT quantidade FROM estoque WHERE id=$sku");
+    $transacoes[77]['transaction_amount_refunded']=25;
+    $evento(77,"loja_$loja",'integral');
+    $evento(77,"loja_$loja",'repetido');
+    verificar($p->findWithItems($pedido)['pagamento_status']==='estornado' &&
+        (float)$val("SELECT quantidade FROM estoque WHERE id=$sku")===$antesEstoque+1 &&
+        count((new RecebimentoModel($db))->movimentos($pedido))===2,'devolução integral online repõe estoque uma vez');
+    require __DIR__ . '/recorrencia.php';
 }

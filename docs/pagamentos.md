@@ -7,7 +7,7 @@ A migração 024 requer a 023. Faça backup antes de aplicá-la. O instalador at
 - Em **Pagamentos → Vendas da loja**, o admin ou dono configura o recebimento da instalação. O vendedor do Mercado Pago deve ser o lojista.
 - Em **Pagamentos → Assinaturas do GEIN**, somente o admin da plataforma configura o recebimento de mensalidades. Use a conta da plataforma. O lojista pode iniciar a mensalidade em **Meu Plano**, sem acesso às credenciais da plataforma.
 - Em **Lojistas → Gerar cobrança**, o admin pode copiar um link de pagamento. Envie apenas ao pagador. Trata-se de um link de acesso individual. A geração não envia mensagens.
-- O plano vinculado à instalação usa assinatura e preço contratual. Para outro lojista, confira o plano em Lojistas e o preço em Planos. Uma aprovação de produção soma 30 dias ao vencimento atual ou à data de hoje, a mais recente. Para a loja da instalação, os vencimentos de lojista e assinatura avançam separadamente. Mudanças de plano entram após a aprovação. Não há débito recorrente.
+- O plano vinculado à instalação usa assinatura e preço contratual. Para outro lojista, confira o plano em Lojistas e o preço em Planos. Uma aprovação de produção soma 30 dias ao vencimento atual ou à data de hoje, a mais recente. Para a loja da instalação, os vencimentos de lojista e assinatura avançam separadamente. Mudanças de plano entram após a aprovação. Para débitos mensais consulte a seção de recorrência.
 
 ## Configuração no servidor
 
@@ -38,7 +38,7 @@ GEIN_MP_PLATAFORMA_TESTE_WEBHOOK_SECRET=
 - O [Checkout Pro](https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-pro-preferences/create-preference/post) mostra os meios elegíveis do vendedor e do pagador. Use os IDs da API para excluir tipos ou meios, separados por vírgula. O checkout abre por 30 minutos por padrão. A [vigência da preferência](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/additional-settings/term-of-preference) é separada do [vencimento do pagamento](https://www.mercadopago.com.br/developers/pt/docs/checkout-pro-preferences/additional-settings/expiration-date), inicialmente de 3 dias. Uma transação em processamento continua em conferência. Para alimentos de preparo imediato, avalie excluir boleto pelo tipo ticket.
 - O navegador mostra o tempo restante e solicita consultas. A URL de retorno não autoriza a baixa. O webhook valida assinatura, relógio e identificadores, registra o evento e busca o pagamento diretamente no provedor. O GEIN verifica conta, ambiente, referência, BRL, valor, aprovação e prazo. Eventos repetidos não geram baixas extras.
 - A fila consulta por referência quando a notificação falta. Sem resposta confiável, a cobrança permanece reservada. Para checkout iniciado, há pelo menos 60 segundos de margem após o prazo antes de liberar uma reserva sem transações. Pedidos do cardápio ficam fora da cozinha até aprovação. Expiração confirmada ou recusa definitiva do Pix cancela a reserva online e recompõe o estoque. A venda gerada no PDV permanece aberta para outro meio.
-- Divergências, contestações e devoluções exigem conferência no histórico de Pagamentos e no provedor. Não há reembolso automático. Confira o histórico antes de repetir qualquer cobrança.
+- Divergências, contestações e devoluções exigem conferência no histórico de Pagamentos e no provedor. Reembolsos integrais seguem o fluxo abaixo. Confira o histórico antes de repetir qualquer cobrança.
 
 ## Fila e monitoramento
 
@@ -57,3 +57,17 @@ Execute composer test em ambiente isolado com permissão para criar bancos tempo
 ## Novos provedores
 
 Implemente App\Pagamentos\Provedor, registre a implementação na fábrica Configuracao::provedor e configure credenciais, rotas e seleção de canais próprios. Cobrancas centraliza as reservas, validações e baixas. A interface espera valores em centavos, ID e referência como texto e datas em segundos Unix. O adaptador MercadoPago traduz os campos externos. O cadastro atual de contas, os canais Pix/Checkout e o receptor HTTP são específicos do Mercado Pago.
+
+## Recorrência e reembolsos
+
+Aplique a migração 025 após backup. Em Pagamentos → Assinaturas do GEIN, habilite Assinatura mensal. No Mercado Pago, adicione os eventos subscription_preapproval e subscription_authorized_payment ao webhook da plataforma, mantendo payment nas duas contas. Mantenha a fila agendada a cada minuto.
+
+Em Meu Plano, informe o e-mail do pagador e conclua a autorização no site do Mercado Pago. A frequência é mensal e o valor é o da assinatura contratada. A primeira cobrança solicita início no fim da vigência existente quando futura. Confira a próxima data no provedor. Somente uma fatura com pagamento aprovado e conferido renova o período. Pause, retome ou encerre os débitos em Meu Plano. Para mudar de plano, cancele a recorrência antes. Cancelar não devolve mensalidades anteriores.
+
+Caso a criação fique sem resposta, aguarde o webhook e confira a referência no Mercado Pago antes de iniciar outro contrato. A fila verifica contratos identificados por hora e consulta faturas pendentes. O modo de teste não concede vigência.
+
+Em Pagamentos ou no PDV, o responsável pode solicitar a devolução integral de uma cobrança online. O admin da plataforma gerencia as mensalidades. O sistema consulta o pagamento, solicita o reembolso com uma chave única e aguarda a confirmação do valor total. Em caso de falha, a fila repete a consulta e usa a mesma chave. Após 12 tentativas, confira manualmente. Devoluções integrais iniciadas no provedor também são reconhecidas pelo webhook payment.
+
+O estorno digital é lançado no extrato sem alterar a gaveta. Se a venda tiver outras parcelas, devolva-as separadamente pelo PDV. A reposição ocorre ao cancelar o pedido integralmente. A devolução de mensalidade restaura as datas anteriores quando o período registrado ainda corresponde ao vigente. Alterações posteriores, pagamentos antigos sem histórico, contestações e reembolsos parciais exigem conferência. Reembolsar uma mensalidade não cancela as próximas.
+
+Referências oficiais do Mercado Pago — [assinatura pendente](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/integration-configuration/subscription-no-associated-plan/pending-payments), [notificações](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-notifications) e [reembolsos](https://www.mercadopago.com.br/developers/pt/docs/sales-processing/cancellations-and-refunds).

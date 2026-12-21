@@ -17,7 +17,7 @@ final class Configuracao
     public static function validar(array $dados): array
     {
         $o = ['ambiente'=>($dados['ambiente'] ?? '')==='producao' ? 'producao' : 'teste'];
-        foreach (['ativo','pix','checkout','binario','retorno','loja_online'] as $k) {
+        foreach (['ativo','pix','checkout','recorrencia','binario','retorno','loja_online'] as $k) {
             $o[$k] = !empty($dados[$k]);
         }
         foreach (self::LIMITES as $k=>[$min,$max,$padrao]) {
@@ -38,7 +38,7 @@ final class Configuracao
         if (!preg_match('/^[A-Z0-9 ]{1,13}$/D',$o['descricao'])) {
             throw new DomainException('Use de 1 a 13 letras ou números no descritor.');
         }
-        if ($o['ativo'] && !$o['checkout'] && !$o['pix']) {
+        if ($o['ativo'] && !$o['checkout'] && !$o['pix'] && !$o['recorrencia']) {
             throw new DomainException('Selecione um canal de pagamento.');
         }
         return $o;

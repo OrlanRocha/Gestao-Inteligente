@@ -8,6 +8,8 @@ return static function (Router $router): void {
     $router->add('POST', '/webhooks/mercadopago/{conta}/{ambiente}', 'PagamentoController@webhook');
     $router->add('GET', '/pagar/{chave}', 'PagamentoController@pagina');
     $router->add('POST', '/pagar/{chave}', 'PagamentoController@pagina');
+    $router->add('POST', '/pagamentos/reembolsar', 'PagamentoController@reembolsar', auth: true, roles: ['admin','dono']);
+    $router->add('POST', '/meu-plano/recorrencia', 'PagamentoController@recorrencia', auth: true, roles: ['admin','dono']);
     $router->add('GET', '/pagamentos', 'PagamentoController@painel', auth: true, roles: ['admin','dono']);
     $router->add('POST', '/pagamentos', 'PagamentoController@configurar', auth: true, roles: ['admin','dono']);
     $router->add('POST', '/pos/{id}/cobranca', 'PagamentoController@venda', auth: true, permission: 'pos');

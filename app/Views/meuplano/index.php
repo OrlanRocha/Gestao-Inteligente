@@ -48,7 +48,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
         <div class="gein-inline">
             <?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
                 <a href="/pagamentos" class="gein-btn secondary">Pagamentos da loja</a>
-                <?php if ($canais): ?>
+                <?php if ($contrato): ?><span>Mensalidade com recorrência</span><?php elseif ($canais): ?>
                     <form method="post" action="/meu-plano/pagar" class="gein-inline">
                         <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                         <select aria-label="Canal de pagamento" name="canal">
@@ -64,6 +64,9 @@ $licIlimitado = !empty($licencas['ilimitado']);
         </div>
     </div>
 
+    <?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true) && ($recorrente || $contrato)): ?>
+        <?php require __DIR__.'/recorrencia.php'; ?>
+    <?php endif ?>
     <div class="gein-metrics" style="margin-bottom: 1rem;">
         <div class="gein-metric">
             <h4>Custo Mensal</h4>
@@ -134,7 +137,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
                     <form method="post" action="/meu-plano/upgrade" class="upgrade-form" data-plan-name="<?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?>" data-plan-price="R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?>">
                         <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                         <input type="hidden" name="plano_id" value="<?= (int) $pl['id']; ?>">
-                        <button type="submit" class="gein-btn" style="width:100%;" <?= !$canais?'disabled':'' ?>>
+                        <button type="submit" class="gein-btn" style="width:100%;" <?= (!$canais || $contrato)?'disabled':'' ?>>
                             <?= $isUpgrade ? 'Fazer Upgrade' : 'Alterar para este plano'; ?>
                         </button>
                     </form>

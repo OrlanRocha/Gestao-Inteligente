@@ -42,13 +42,44 @@ final class PagamentoController extends Controller
         $db = Database::connection();
         $conta = $this->conta();
         $o = Configuracao::obter($db,$conta);
-        $stmt = $db->prepare('SELECT chave,descricao,valor,estado,canal,ambiente,limite,motivo,alvo,liquidado_em
+        $stmt = $db->prepare('SELECT chave,descricao,valor,estado,canal,ambiente,limite,motivo,alvo,liquidado_em,
+            (SELECT r.estado FROM gateway_reembolsos r WHERE r.chave=gateway_cobrancas.chave) AS reembolso
             FROM gateway_cobrancas WHERE conta=? ORDER BY criado DESC LIMIT 50');
         $stmt->execute([$conta]);
         $lista = $stmt->fetchAll();
-        $ev = $db->prepare('SELECT ambiente,pagamento,estado,tentativas,criado_em FROM gateway_eventos WHERE conta=? ORDER BY criado_em DESC LIMIT 15');
+        $ev = $db->prepare('SELECT topico,ambiente,pagamento,estado,tentativas,criado_em FROM gateway_eventos WHERE conta=? ORDER BY criado_em DESC LIMIT 15');
         $ev->execute([$conta]);
         $this->render('pagamentos/config',['title'=>'Pagamentos','o'=>$o,'lista'=>$lista,'eventos'=>$ev->fetchAll()]);
+    }
+
+    public function reembolsar(): void
+    {
+        $d = $this->entrada();
+        $conta = $this->conta();
+        $estado = (new Cobrancas(Database::connection()))->solicitarReembolso((string)($d['chave'] ?? ''),$conta,Auth::id());
+        $msg = match ($estado) {
+            'confirmado'=>'Devolução integral confirmada. Confira o extrato.',
+            'revisao'=>'Reembolso em revisão. Confira no Mercado Pago.',
+            default=>'Reembolso registrado. Aguardando confirmação do Mercado Pago.',
+        };
+        $this->redirect('/pagamentos'.($conta==='plataforma'?'?escopo=plataforma':''),$estado==='revisao'?'error':'success',$msg);
+    }
+
+    public function recorrencia(): void
+    {
+        $d = $this->entrada();
+        $g = new Cobrancas(Database::connection());
+        $loja = $this->loja();
+        $acao = $d['acao'] ?? '';
+        if ($acao==='criar') {
+            $g->contratar($loja,trim((string)($d['email'] ?? '')));
+        } elseif ($acao==='consultar') {
+            $r = $g->recorrencia($loja) ?? throw new DomainException('Assinatura indisponível.');
+            $g->sincronizarContrato($r['chave']);
+        } else {
+            $g->alterarContrato($loja,(string)($d['chave'] ?? ''),$acao);
+        }
+        $this->redirect('/meu-plano','success','Consulte o estado da assinatura mensal.');
     }
 
     public function configurar(): void
@@ -151,12 +182,13 @@ final class PagamentoController extends Controller
         try {
             $body = json_decode(file_get_contents('php://input'),true);
             $id = (string)($_GET['data_id'] ?? '');
-            if (($body['type'] ?? '')!=='payment' || (string)($body['data']['id'] ?? '')!==$id) {
+            $topico = (string)($body['type'] ?? '');
+            if (!$topico || (string)($body['data']['id'] ?? '')!==$id) {
                 $this->json(['ok'=>false],400);
                 return;
             }
             $servico = new Cobrancas(Database::connection());
-            $key = $servico->notificar($params['conta'],$params['ambiente'],$id,$_SERVER);
+            $key = $servico->notificar($params['conta'],$params['ambiente'],$id,$_SERVER,$topico);
         } catch (DomainException) {
             $this->json(['ok'=>false],401);
             return;

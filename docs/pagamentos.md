@@ -77,3 +77,15 @@ O Apache local recebe POST em `/webhooks/mercadopago/loja_1/teste` e `/webhooks/
 No Windows de desenvolvimento a tarefa GEIN-MercadoPago-8300 executa bin/pagamentos.php a cada minuto enquanto o usuário estiver conectado. Confira LastTaskResult com `Get-ScheduledTaskInfo GEIN-MercadoPago-8300`. Zero indica sucesso do comando. Use `Disable-ScheduledTask GEIN-MercadoPago-8300` para pausar antes de trocar de base ou branch. O servidor de produção precisa de agendamento próprio.
 
 Referências oficiais do Mercado Pago — [assinatura pendente](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/integration-configuration/subscription-no-associated-plan/pending-payments), [notificações](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-notifications) e [reembolsos](https://www.mercadopago.com.br/developers/pt/docs/sales-processing/cancellations-and-refunds).
+
+## Central financeira do Mercado Pago
+
+Aplique a migração 027 após backup, antes de atualizar a fila. Abra Pagamentos → Central financeira na conta da loja ou em Assinaturas do GEIN para a plataforma. O ambiente segue a configuração da conta.
+
+No painel do provedor, mantenha os eventos anteriores e habilite reclamações (topic_claims_integration_wh) e contestações (topic_chargebacks_wh). O GEIN consulta o caso e valida os pagamentos vinculados à conta. Reclamações sem vínculo direto com um pagamento ficam fora do painel. O valor exibido é o da compra original. Um caso pode abranger várias compras. Confira a cobertura e apresente a defesa no Mercado Pago. A abertura do caso não gera estorno de estoque nem uma nova devolução.
+
+O resumo considera a data de liquidação local. Taxas somam fee_details do collector. O líquido vem de transaction_details.net_received_amount. Dados ausentes ficam sinalizados e reembolsos aparecem à parte. Os totais abrangem o período inteiro, com até 100 linhas de detalhe. A fila consulta pagamentos históricos sem situação e casos em mediação ou chargeback em lotes de até dez por execução.
+
+O Mercado Pago controla as retentativas de assinatura. O GEIN acompanha cada fatura por webhook e consulta periódica, avisa os donos ativos pelo sistema até três vezes, com intervalo mínimo de 24 horas, e interrompe os avisos ao confirmar a recuperação. A data de débito é a informada pelo provedor. Não há nova cobrança independente ou disparo de e-mail. Confira faturas sem recuperação no painel da plataforma. Checkouts vencidos aparecem separadamente e não são cobrados outra vez.
+
+Referências do Mercado Pago — [contestações](https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/chargebacks/get-chargeback/get), [reclamações](https://www.mercadopago.com.br/developers/en/reference/claims/get-claim-details/get) e [faturas](https://www.mercadopago.com.br/developers/en/reference/online-payments/subscriptions/get-authorized-payment/get).

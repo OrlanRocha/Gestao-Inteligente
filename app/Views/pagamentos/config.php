@@ -10,6 +10,7 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
 ?>
 <section class="gein-card">
     <div class="gein-inline">
+        <a class="gein-btn secondary" href="/pagamentos/central<?= $central?'?escopo=plataforma':'' ?>">Central financeira</a>
         <a class="gein-btn <?= $central?'secondary':'' ?>" href="/pagamentos">Vendas da loja</a>
         <?php if (Auth::isSuperAdmin()): ?><a class="gein-btn <?= $central?'':'secondary' ?>" href="/pagamentos?escopo=plataforma">Assinaturas do GEIN</a><?php endif ?>
     </div>
@@ -23,7 +24,7 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
     <?php if (!$o['base']): ?>
         <p>Webhook local · Aguardando domínio HTTPS público. O Mercado Pago ainda não consegue enviar notificações para esta rota.</p>
     <?php else: ?>
-        <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque o evento de pagamentos.</p>
+        <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque pagamentos, reclamações e contestações.</p>
     <?php endif ?>
     <input style="width:100%" aria-label="URL do webhook" readonly onclick="this.select()" value="<?= $e($o['webhook']) ?>">
     <p class="gein-muted">No servidor, defina GEIN_PUBLIC_URL e as variáveis com prefixo <code><?= $e($o['prefixo']) ?></code> seguido de USER_ID, ACCESS_TOKEN e WEBHOOK_SECRET. Cada ambiente usa chaves próprias. Salve o ambiente antes de testar.</p>

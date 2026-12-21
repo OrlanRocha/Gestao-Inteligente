@@ -9,7 +9,7 @@ use PDO;
 
 final class Cobrancas
 {
-    use Recorrencias, Reembolsos;
+    use Recorrencias, Reembolsos, Central;
 
     public function __construct(private PDO $db, private ?\Closure $factory=null) {}
 
@@ -165,8 +165,13 @@ final class Cobrancas
 
     public function notificar(string $conta, string $ambiente, string $id, array $headers, string $topico="payment"): string
     {
-        if (!in_array($topico,['payment','subscription_preapproval','subscription_authorized_payment'],true)
-            || ($topico!=='payment' && $conta!=='plataforma') || ($topico!=='subscription_preapproval' && !ctype_digit($id))) {
+        $topico = match ($topico) {
+            'topic_chargebacks_wh','chargeback'=>'chargebacks',
+            'topic_claims_integration_wh','claim'=>'claims',
+            default=>$topico,
+        };
+        if (!in_array($topico,['payment','claims','chargebacks','subscription_preapproval','subscription_authorized_payment'],true)
+            || (str_starts_with($topico,'subscription_') && $conta!=='plataforma') || ($topico!=='subscription_preapproval' && !ctype_digit($id))) {
             throw new DomainException('Evento inválido.');
         }
         $o = Configuracao::obter($this->db,$conta,$ambiente);
@@ -185,7 +190,7 @@ final class Cobrancas
         $e = $this->linha('SELECT * FROM gateway_eventos WHERE chave=?',[$key]);
         $o = Configuracao::obter($this->db,$e['conta'],$e['ambiente']);
         if ($e['topico']!=='payment') {
-            $ref = $this->eventoRecorrente($e,$o);
+            $ref = in_array($e['topico'],['claims','chargebacks'],true) ? $this->disputa($e,$o) : $this->eventoRecorrente($e,$o);
             $this->executar('UPDATE gateway_eventos SET estado=?,referencia=? WHERE chave=?',
                 [$ref?'processado':'ignorado',$ref,$key]);
             return;
@@ -234,7 +239,10 @@ final class Cobrancas
                 $this->executar("UPDATE gateway_cobrancas SET estado='revisao',motivo=? WHERE chave=?",[$motivo,$chave]);
             };
             foreach ($lista as $p) {
-                if ($c['pagamento']===$p['id'] && $this->confirmarReembolso($c,$p)) return;
+                if ($this->conferirPagamento($c,$p)) {
+                    $this->extrato($chave,$p);
+                    if ($this->confirmarReembolso($c,$p)) return;
+                }
                 if ($c['recorrencia'] && $this->conferirPagamento($c,$p)) {
                     $p['referencia'] = $chave;
                 }
@@ -280,6 +288,7 @@ final class Cobrancas
                 }
                 $this->executar('UPDATE gateway_cobrancas SET estado=?,pagamento=?,meio=?,liquidado_em=NOW(),codigo=NULL,imagem=NULL WHERE chave=?',
                     [$teste?'simulado':'pago',$p['id'],$p['meio'],$chave]);
+                $this->extrato($chave,$p);
                 if ($teste) {
                     $this->liberar($c);
                 }
@@ -379,6 +388,21 @@ final class Cobrancas
                     error_log('Falha ao processar pagamento: '.get_class($e));
                     $falhas++;
                 }
+            }
+        }
+        $this->avisarAtrasos();
+        $pendentes = $this->executar("SELECT chave FROM gateway_cobrancas WHERE estado='pago' AND pagamento IS NOT NULL
+            AND conciliar_em<=? AND (situacao_mp IS NULL OR situacao_mp IN ('in_mediation','charged_back'))
+            ORDER BY conciliar_em LIMIT 10",[time()])->fetchAll(PDO::FETCH_COLUMN);
+        foreach ($pendentes as $id) {
+            try {
+                $this->executar('UPDATE gateway_cobrancas SET conciliar_em=? WHERE chave=?',[time()+3600,$id]);
+                $c = $this->obter($id);
+                $o = Configuracao::obter($this->db,$c['conta'],$c['ambiente']);
+                if (!$o['pronto'] || $o['recebedor']!==$c['recebedor']) continue;
+                $this->aplicar($id,[$this->api($o)->pagamento($c['pagamento'])],false);
+            } catch (\Throwable $erro) {
+                $falhas++;
             }
         }
         return $falhas;

@@ -37,6 +37,17 @@ final class PagamentoController extends Controller
         return 'loja_'.$this->loja();
     }
 
+    public function central(): void
+    {
+        $db = Database::connection();
+        $conta = $this->conta();
+        $ambiente = Configuracao::obter($db,$conta)['ambiente'];
+        $inicio = (string)($_GET['inicio'] ?? date('Y-m-01'));
+        $fim = (string)($_GET['fim'] ?? date('Y-m-d'));
+        $dados = (new Cobrancas($db))->central($conta,$ambiente,$inicio,$fim);
+        $this->render('pagamentos/central',$dados+compact('conta','ambiente','inicio','fim')+['title'=>'Central financeira']);
+    }
+
     public function painel(): void
     {
         $db = Database::connection();

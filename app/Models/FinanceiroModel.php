@@ -195,7 +195,7 @@ final class FinanceiroModel extends Model
         }
         $receber += $semData;
         $vendas = $this->consultar(
-            "SELECT COALESCE(SUM(total)*100,0) total FROM pedidoloja WHERE pagamento_status='pago' AND DATE(pago_em) BETWEEN ? AND ?", [$inicio,$fim]
+            "SELECT COALESCE(SUM(total-reembolsado)*100,0) total FROM pedidoloja WHERE pagamento_status='pago' AND DATE(pago_em) BETWEEN ? AND ?", [$inicio,$fim]
         )[0]['total'];
         $custos = $this->consultar(
             "SELECT ROUND(COALESCE(SUM(m.quantidade*m.valor_unitario),0)*100) total

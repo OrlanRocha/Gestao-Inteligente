@@ -18,6 +18,11 @@ $http = function ($rota,$body,$op,$metodo) use (&$contrato,&$faturas,&$transacoe
     if (str_ends_with($rota,'/refunds')) {
         $chaves[]=$op;
         if (count($chaves)===1) throw new RuntimeException('timeout simulado');
+        if (count($chaves)===2) {
+            $transacoes[999]['transaction_amount_refunded']=$body['amount'];
+            return ['id'=>443,'payment_id'=>999];
+        }
+        verificar(round($body['amount']+1.25,2)==$transacoes[999]['transaction_amount'],'envia apenas o saldo');
         $transacoes[999]['status']='refunded';
         $transacoes[999]['transaction_amount_refunded']=$transacoes[999]['transaction_amount'];
         return ['id'=>444,'payment_id'=>999];
@@ -46,7 +51,11 @@ verificar($mensal && $venc()>$antes && (int)$val("SELECT COUNT(*) FROM pagamento
 foreach (['paused','authorized','cancelled'] as $acao) $g->alterarContrato($loja,$ref,$acao);
 verificar(!$g->recorrencia($loja) && $venc()>$antes,'cancelamento preserva o período pago');
 recusar(fn()=>$g->solicitarReembolso($mensal,"loja_$loja",1));
-$g->solicitarReembolso($mensal,'plataforma',1);
+$op=bin2hex(random_bytes(16));
+foreach (['0','-1','0.001','9999999'] as $invalido) recusar(fn()=>$g->solicitarReembolso($mensal,'plataforma',1,$invalido,$op));
+$g->solicitarReembolso($mensal,'plataforma',1,'1,25',$op);
+recusar(fn()=>$g->solicitarReembolso($mensal,'plataforma',1,'1.25',bin2hex(random_bytes(16))));
 $db->exec('UPDATE gateway_reembolsos SET proxima=0');
 $g->processarReembolso($mensal);
-verificar($g->solicitarReembolso($mensal,'plataforma',1)==='confirmado' && count($chaves)===2 && $chaves[0]===$chaves[1] && $venc()===$antes,'reembolso após timeout com chave única e reversão de vigência');
+verificar($g->solicitarReembolso($mensal,'plataforma',1,'1.25',$op)==='confirmado' && $venc()>$antes && count($chaves)===2,'parcial mantém vigência e evita duplicação');
+verificar($g->solicitarReembolso($mensal,'plataforma',1)==='confirmado' && count($chaves)===3 && $chaves[0]===$chaves[1] && $venc()===$antes,'reembolso após timeout com chave única e reversão de vigência');

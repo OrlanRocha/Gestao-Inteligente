@@ -22,7 +22,7 @@ class DashboardModel extends Model
             'pedidosAbertos' => $this->count('pedidoloja', "status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')"),
             'faturamentoDia' => $this->sum(
                 'pedidoloja',
-                'total',
+                'total-reembolsado',
                 "DATE(pago_em) = CURDATE() AND pagamento_status = 'pago'"
             ),
         ];
@@ -72,7 +72,7 @@ class DashboardModel extends Model
 
         try {
             $rows = $this->db->query(
-                "SELECT DATE(pago_em) AS dia, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
+                "SELECT DATE(pago_em) AS dia, COALESCE(SUM(total-reembolsado), 0) AS total, COUNT(*) AS pedidos
                  FROM pedidoloja
                  WHERE pagamento_status = 'pago'
                    AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
@@ -103,7 +103,7 @@ class DashboardModel extends Model
 
         try {
             $rows = $this->db->query(
-                "SELECT tipo, COALESCE(SUM(total), 0) AS total, COUNT(*) AS pedidos
+                "SELECT tipo, COALESCE(SUM(total-reembolsado), 0) AS total, COUNT(*) AS pedidos
                  FROM pedidoloja
                  WHERE pagamento_status = 'pago'
                    AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)

@@ -149,12 +149,12 @@ final class MercadoPago implements ProvedorContinuo
         return array_map($this->normalizar(...),$r['results']);
     }
 
-    public function devolver(string $pagamento, string $operacao): string
+    public function devolver(string $pagamento, string $operacao, int $centavos): string
     {
         if (!ctype_digit($pagamento)) {
             throw new DomainException('Pagamento inválido.');
         }
-        $r = $this->api("/v1/payments/$pagamento/refunds",[],$operacao);
+        $r = $this->api("/v1/payments/$pagamento/refunds",['amount'=>$centavos/100],$operacao);
         if ((string)($r['payment_id'] ?? '')!==$pagamento || empty($r['id'])) {
             throw new DomainException('Confira a identificação do reembolso.');
         }

@@ -5,6 +5,14 @@ declare(strict_types=1);
 use App\Core\Router;
 
 return static function (Router $router): void {
+    $router->add('POST', '/webhooks/mercadopago/{conta}/{ambiente}', 'PagamentoController@webhook');
+    $router->add('GET', '/pagar/{chave}', 'PagamentoController@pagina');
+    $router->add('POST', '/pagar/{chave}', 'PagamentoController@pagina');
+    $router->add('GET', '/pagamentos', 'PagamentoController@painel', auth: true, roles: ['admin','dono']);
+    $router->add('POST', '/pagamentos', 'PagamentoController@configurar', auth: true, roles: ['admin','dono']);
+    $router->add('POST', '/pos/{id}/cobranca', 'PagamentoController@venda', auth: true, permission: 'pos');
+    $router->add('POST', '/lojistas/{id}/cobrar', 'PagamentoController@plano', auth: true, roles: ['admin']);
+
     // Rotas públicas amigáveis
     $router->add('GET', '/', 'HomeController@index');
     $router->add('GET', '/inicio', 'HomeController@index');
@@ -175,8 +183,8 @@ return static function (Router $router): void {
     $router->add('POST', '/meu-plano/empresa', 'MeuPlanoController@atualizarEmpresa', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/loja', 'MeuPlanoController@atualizarLoja', auth: true, permission: 'meu_plano');
     $router->add('POST', '/meu-plano/operacao', 'MeuPlanoController@atualizarOperacao', auth: true, permission: 'meu_plano');
-    $router->add('POST', '/meu-plano/pagar', 'MeuPlanoController@pagar', auth: true, permission: 'meu_plano');
-    $router->add('POST', '/meu-plano/upgrade', 'MeuPlanoController@upgrade', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/meu-plano/pagar', 'PagamentoController@plano', auth: true, permission: 'meu_plano');
+    $router->add('POST', '/meu-plano/upgrade', 'PagamentoController@plano', auth: true, permission: 'meu_plano');
 
     // Cupons de Desconto (permissão: meu_plano)
     $router->add('GET', '/cupons', 'CupomController@index', auth: true, permission: 'meu_plano');

@@ -58,6 +58,7 @@ class PdvController extends Controller
 
         $emp = $this->empresa->empresa();
         $this->render('pdv/index', [
+            'canais' => \App\Pagamentos\Configuracao::canais(\App\Core\Database::connection(),'loja_'.(int)($emp['lojista_id'] ?? 0)),
             'title' => 'POS — Ponto de Venda',
             'abertas' => $abertas,
             'comandasAbertas' => $comandasAbertas,

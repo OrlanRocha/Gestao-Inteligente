@@ -66,6 +66,7 @@ class LojaController extends Controller
         $this->render('loja/index', [
             'title' => (string) ($empresa['nome_fantasia'] ?: 'Cardápio Online — Gestão Inteligente'),
             'empresa' => $empresa,
+            'canais' => \App\Pagamentos\Configuracao::canais(\App\Core\Database::connection(),'loja_'.(int)($empresa['lojista_id'] ?? 0),true),
             'produtos' => $produtosCardapio,
             'categorias' => array_keys($categorias),
             'taxaEntrega' => (float) ($empresa['frete_taxa_fixa'] ?? 5.00),
@@ -310,6 +311,9 @@ class LojaController extends Controller
             $frete = round($taxaBase + ($distanciaKm * $valorKm), 2);
         }
 
+        Session::set('frete_confirmado', [
+            'endereco'=>$enderecoCliente, 'valor'=>$frete, 'expira'=>time()+1800,
+        ]);
         $freteGratis = $gratisAcima > 0 && $subtotal >= $gratisAcima;
         if ($freteGratis) {
             $frete = 0.0;
@@ -434,7 +438,26 @@ class LojaController extends Controller
             $obsPartes[] = 'Cupom: ' . $cupomCodigo;
         }
 
+        $db = \App\Core\Database::connection();
+        $canais = \App\Pagamentos\Configuracao::canais($db,'loja_'.(int)($emp['lojista_id'] ?? 0),true);
+        $online = $pagModalidade==='online';
+        if (empty($emp[$online?'pagamento_online_ativo':'pagamento_entrega_ativo'])) {
+            throw new InvalidArgumentException('Modalidade de pagamento indisponível.');
+        }
+        $gateway = $online && $canais ? (string)($input['canal'] ?? array_key_first($canais)) : '';
+        if ($online && $canais && !isset($canais[$gateway])) {
+            throw new InvalidArgumentException('Selecione um canal disponível.');
+        }
+        if ($gateway && $modalidadeEntrega==='delivery') {
+            $cotacao = Session::get('frete_confirmado');
+            if (!$cotacao || $cotacao['endereco']!==$endereco || $cotacao['expira']<time()) {
+                throw new InvalidArgumentException('Recalcule o frete antes de pagar.');
+            }
+            $taxaEntrega = $cotacao['valor'];
+        }
         $pedidoId = $this->pdv->criarVenda([
+            'frete_gratis_acima' => $gateway ? (float)($emp['frete_gratis_acima'] ?? 0) : 0,
+            'gateway' => $gateway,
             'tipo' => $modalidadeEntrega === 'delivery' ? 'delivery' : 'balcao',
             'cliente_id' => $clienteId,
             'cliente_nome' => $clienteNome,
@@ -451,6 +474,17 @@ class LojaController extends Controller
             'operacao' => (string) ($input['operacao'] ?? $_SERVER['HTTP_IDEMPOTENCY_KEY'] ?? ''),
         ], $itens, null);
 
+        if ($gateway) {
+            $s = $db->prepare('SELECT chave FROM gateway_cobrancas WHERE reserva=?');
+            $s->execute(['venda-'.$pedidoId]);
+            $url = '/pagar/'.$s->fetchColumn();
+            if ($this->wantsJson()) {
+                $this->json(['id'=>$pedidoId,'pagamento_url'=>$url,'acompanhar_url'=>$url],201);
+            } else {
+                $this->redirect($url);
+            }
+            return;
+        }
         $pedido = $this->pdv->findWithItems($pedidoId);
         if ($pedido !== null) {
             $this->notificacoes->dispararEventoPedido('novo_pedido', $pedido, $clienteTelefone, $clienteEmail ?: null);

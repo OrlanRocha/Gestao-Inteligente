@@ -34,7 +34,7 @@ class PdvModel extends Model
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at
                     FROM pedidoloja
-                    WHERE status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
+                    WHERE aguarda_gateway=0 AND status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
                     ORDER BY created_at DESC
                     LIMIT :limit";
             $stmt = $this->db->prepare($sql);
@@ -217,6 +217,9 @@ class PdvModel extends Model
             if ($tipo === 'delivery' && $subtotal < ($dados['pedido_minimo'] ?? 0)) {
                 throw new DomainException(sprintf('Pedido mínimo de R$ %s.', number_format($dados['pedido_minimo'], 2, ',', '.')));
             }
+            if ($usuarioId===null && ($dados['frete_gratis_acima'] ?? 0)>0 && $subtotal >= $dados['frete_gratis_acima']) {
+                $taxaEntrega = 0.0;
+            }
             $cupomId = null;
             if (!empty($dados['cupom_codigo'])) {
                 $cupons = new CupomModel($this->db);
@@ -298,6 +301,10 @@ class PdvModel extends Model
                 ->execute([$numeroPedido, $cupomId, $caixa['id'] ?? null, $pedidoId]);
             $this->inserirItensEBaixarEstoque($pedidoId, $numeroPedido, $itensResolvidos, $usuarioId);
 
+            if ($usuarioId === null && !empty($dados['gateway'])) {
+                $this->db->prepare("UPDATE pedidoloja SET aguarda_gateway=1,kds_status='nao_enviado' WHERE id=?")->execute([$pedidoId]);
+                (new \App\Pagamentos\Cobrancas($this->db))->reservar('venda',$pedidoId,$dados['gateway']);
+            }
             if ($statusInicial === 'concluido') {
                 if (!$usuarioId) {
                     throw new DomainException('A venda imediata exige um operador.');
@@ -383,6 +390,9 @@ class PdvModel extends Model
                 throw new DomainException('Pedido não encontrado.');
             }
 
+            if ($pedido['aguarda_gateway']) {
+                throw new DomainException('Pedido aguardando confirmação online.');
+            }
             $statusAnterior = (string) $pedido['status'];
             if ($statusAnterior === $novoStatus) {
                 $this->db->commit();
@@ -411,18 +421,7 @@ class PdvModel extends Model
             $stmt->execute();
 
             if ($novoStatus === 'cancelado') {
-                if ($pedido['cupom_id'] !== null) {
-                    $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
-                        ->execute([$pedido['cupom_id']]);
-                }
-                $itens = $this->db->prepare('SELECT id, produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
-                $itens->execute([$id]);
-                foreach ($itens->fetchAll(PDO::FETCH_ASSOC) as $item) {
-                    $consumo = $item['consumo_json'] !== null
-                        ? json_decode($item['consumo_json'], true, 512, JSON_THROW_ON_ERROR)
-                        : ($item['produto_id'] ? [$item['produto_id'] => $item['quantidade']] : []);
-                    $this->movimentarConsumo($consumo, $pedido['numero_pedido'], $usuarioId, true, $item);
-                }
+                $this->devolverEstoque($pedido, $usuarioId);
             }
 
             $this->db->commit();
@@ -434,13 +433,42 @@ class PdvModel extends Model
         }
     }
 
+    private function devolverEstoque(array $pedido, ?int $usuarioId): void
+    {
+        $id = $pedido['id'];
+        if ($pedido['cupom_id'] !== null) {
+            $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
+                ->execute([$pedido['cupom_id']]);
+        }
+        $itens = $this->db->prepare('SELECT id, produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
+        $itens->execute([$id]);
+        foreach ($itens->fetchAll(PDO::FETCH_ASSOC) as $item) {
+            $consumo = $item['consumo_json'] !== null
+                ? json_decode($item['consumo_json'], true, 512, JSON_THROW_ON_ERROR)
+                : ($item['produto_id'] ? [$item['produto_id'] => $item['quantidade']] : []);
+            $this->movimentarConsumo($consumo, $pedido['numero_pedido'], $usuarioId, true, $item);
+        }
+    }
+
+    public function cancelarReservaOnline(int $id): void
+    {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('A liberação exige transação.');
+        }
+        $p = $this->bloquearPedido($id);
+        if ($p && $p['aguarda_gateway'] && $p['status']!=='cancelado' && (float)$p['valor_pago']===0.0) {
+            $this->db->prepare("UPDATE pedidoloja SET status='cancelado',aguarda_gateway=0 WHERE id=?")->execute([$id]);
+            $this->devolverEstoque($p,null);
+        }
+    }
+
     public function atualizarKdsStatus(int $id, string $kdsStatus): bool
     {
         if (!in_array($kdsStatus, self::KDS_STATUS_PERMITIDOS, true)) {
             throw new DomainException('Status KDS inválido.');
         }
 
-        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id AND kds_status <> :novo AND status <> \'cancelado\'');
+        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id AND aguarda_gateway=0 AND kds_status <> :novo AND status <> \'cancelado\'');
         $stmt->bindValue(':novo', $kdsStatus);
         $stmt->bindValue(':kds_status', $kdsStatus);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);

@@ -39,7 +39,7 @@ class DeliveryModel extends Model
                 FROM pedidoloja p
                 LEFT JOIN clientes c ON c.id = p.cliente_id
                 LEFT JOIN usuarios u ON u.id = p.motoboy_id
-                WHERE p.tipo = 'delivery' AND p.status <> 'cancelado'
+                WHERE p.aguarda_gateway=0 AND p.tipo = 'delivery' AND p.status <> 'cancelado'
                 ORDER BY p.created_at DESC, p.id DESC";
         $pedidos = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
         return $this->anexarItens($pedidos);
@@ -58,7 +58,7 @@ class DeliveryModel extends Model
                 FROM pedidoloja p
                 LEFT JOIN clientes c ON c.id = p.cliente_id
                 LEFT JOIN usuarios u ON u.id = p.motoboy_id
-                WHERE p.id = :id
+                WHERE p.aguarda_gateway=0 AND p.id = :id
                 LIMIT 1";
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
@@ -90,7 +90,7 @@ class DeliveryModel extends Model
         };
         $stmt = $this->db->prepare(
             "UPDATE pedidoloja SET status = ?, status_motoboy = ?, motoboy_id = ?, updated_at = NOW()
-             WHERE id = ? AND tipo = 'delivery' AND {$condicao}"
+             WHERE id = ? AND aguarda_gateway=0 AND tipo = 'delivery' AND {$condicao}"
         );
         $params = [$status, $motoboy, $usuario, $pedido];
         if ($acao !== 'aceitar') {
@@ -128,7 +128,7 @@ class DeliveryModel extends Model
              SET motoboy_id = :motoboy_id,
                  status_motoboy = :status_motoboy,
                  updated_at = NOW()
-             WHERE id = :id'
+             WHERE aguarda_gateway=0 AND id = :id'
         );
         $stmt->bindValue(':motoboy_id', $motoboyId, $motoboyId === null ? PDO::PARAM_NULL : PDO::PARAM_INT);
         $stmt->bindValue(':status_motoboy', $statusMotoboy);

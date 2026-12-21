@@ -257,7 +257,7 @@ class MotoboyModel extends Model
                     FROM pedidoloja p
                     LEFT JOIN clientes c ON c.id = p.cliente_id
                     LEFT JOIN usuarios u ON u.id = p.motoboy_id
-                    WHERE p.tipo = 'delivery'
+                    WHERE p.aguarda_gateway=0 AND p.tipo = 'delivery'
                       AND (DATE(p.created_at) = CURDATE() OR p.status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega'))
                     " . ($verTodos ? '' : 'AND (p.motoboy_id IS NULL OR p.motoboy_id = ?)') . "
                     ORDER BY FIELD(p.status, 'saiu_entrega', 'em_retirada', 'em_andamento', 'aberto', 'concluido', 'cancelado'), p.created_at ASC";

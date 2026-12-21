@@ -46,9 +46,18 @@ $licIlimitado = !empty($licencas['ilimitado']);
             <p class="gein-muted" style="margin:0;"><?= htmlspecialchars((string) ($assinatura['plano_descricao'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></p>
         </div>
         <div class="gein-inline">
-            <button type="button" class="gein-btn" id="btn-pagar-agora">
-                <?= Icon::svg('card'); ?> Pagar Agora (PIX / Cartão / Boleto)
-            </button>
+            <?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
+                <a href="/pagamentos" class="gein-btn secondary">Pagamentos da loja</a>
+                <?php if ($canais): ?>
+                    <form method="post" action="/meu-plano/pagar" class="gein-inline">
+                        <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                        <select aria-label="Canal de pagamento" name="canal">
+                            <?php foreach ($canais as $id=>$nome): ?><option value="<?= $id ?>"><?= $nome ?></option><?php endforeach ?>
+                        </select>
+                        <button class="gein-btn">Pagar mensalidade</button>
+                    </form>
+                <?php else: ?><span class="gein-muted">Cobrança de planos desativada.</span><?php endif ?>
+            <?php endif ?>
             <a href="/usuarios" class="gein-btn secondary">
                 <?= Icon::svg('users'); ?> Gerenciar Licenças
             </a>
@@ -123,8 +132,9 @@ $licIlimitado = !empty($licencas['ilimitado']);
                     <button type="button" class="gein-btn secondary" disabled style="width:100%; opacity:0.65;">Seu plano atual</button>
                 <?php else: ?>
                     <form method="post" action="/meu-plano/upgrade" class="upgrade-form" data-plan-name="<?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?>" data-plan-price="R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?>">
+                        <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                         <input type="hidden" name="plano_id" value="<?= (int) $pl['id']; ?>">
-                        <button type="submit" class="gein-btn" style="width:100%;">
+                        <button type="submit" class="gein-btn" style="width:100%;" <?= !$canais?'disabled':'' ?>>
                             <?= $isUpgrade ? 'Fazer Upgrade' : 'Alterar para este plano'; ?>
                         </button>
                     </form>
@@ -594,66 +604,13 @@ $licIlimitado = !empty($licencas['ilimitado']);
         }
     });
 
-    // Modal interativo "Pagar Agora" (PIX, Cartão de Crédito, Débito, Boleto)
-    document.getElementById('btn-pagar-agora')?.addEventListener('click', () => {
-        window.GeinModal.custom({
-            title: 'Pagar Mensalidade — Plano <?= htmlspecialchars((string) ($assinatura['plano'] ?? 'Profissional'), ENT_QUOTES, 'UTF-8'); ?>',
-            html: `
-                <form method="post" action="/meu-plano/pagar" id="modal-pay-form" class="gein-form">
-                    <div class="gein-hint">
-                        Valor da fatura: <strong>R$ <?= number_format($valorAtual, 2, ',', '.'); ?></strong><br>
-                        Ao confirmar, seu vencimento será renovado automaticamente por <strong>+30 dias</strong>.
-                    </div>
-                    <div>
-                        <label for="mp-forma">Escolha a forma de pagamento</label>
-                        <select name="forma_pagamento" id="mp-forma">
-                            <option value="pix">PIX (Confirmação imediata)</option>
-                            <option value="cartao_credito">Cartão de Crédito</option>
-                            <option value="cartao_debito">Cartão de Débito</option>
-                            <option value="boleto">Boleto Bancário</option>
-                        </select>
-                    </div>
-                    <div id="mp-pix-info" class="gein-card" style="margin:0; padding:0.85rem;">
-                        <strong style="font-size:0.84rem;">Chave PIX Copia e Cola:</strong>
-                        <code style="display:block; margin-top:0.35rem; word-break:break-all;">00020126360014BR.GOV.BCB.PIX0114GEIN-PLANOS-20265204000053039865802BR</code>
-                    </div>
-                    <div id="mp-card-info" style="display:none; gap:0.6rem;">
-                        <input type="text" placeholder="Número do cartão (0000 0000 0000 0000)">
-                        <div class="gein-fields two">
-                            <input type="text" placeholder="Validade (MM/AA)">
-                            <input type="text" placeholder="CVV">
-                        </div>
-                    </div>
-                </form>
-            `,
-            footerHtml: `
-                <button type="button" class="gein-btn secondary" id="mp-cancel">Cancelar</button>
-                <button type="button" class="gein-btn" id="mp-confirm">Confirmar Pagamento</button>
-            `,
-            onOpen(body, foot, close) {
-                const select = body.querySelector('#mp-forma');
-                const pixInfo = body.querySelector('#mp-pix-info');
-                const cardInfo = body.querySelector('#mp-card-info');
-                select?.addEventListener('change', () => {
-                    const isCard = select.value.startsWith('cartao');
-                    pixInfo.style.display = select.value === 'pix' ? 'block' : 'none';
-                    cardInfo.style.display = isCard ? 'grid' : 'none';
-                });
-                foot.querySelector('#mp-cancel')?.addEventListener('click', close);
-                foot.querySelector('#mp-confirm')?.addEventListener('click', () => {
-                    body.querySelector('#modal-pay-form')?.submit();
-                });
-            }
-        });
-    });
-
     // Modal interativo para confirmar Upgrade
     document.querySelectorAll('.upgrade-form').forEach((form) => {
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
             const ok = await window.GeinModal.confirm(
                 `Mudar para o plano ${form.dataset.planName}?`,
-                `Seu plano será atualizado imediatamente para <strong>${form.dataset.planName} (${form.dataset.planPrice}/mês)</strong> com o novo limite de licenças.`,
+                `Após aprovação do pagamento, seu plano será atualizado para <strong>${form.dataset.planName} (${form.dataset.planPrice}/mês)</strong> com o novo limite de licenças.`,
                 'Confirmar alteração'
             );
             if (ok) form.submit();

@@ -89,6 +89,10 @@
                                 >
                                     <?= Icon::svg('pencil'); ?>
                                 </button>
+                                <form method="post" action="/lojistas/<?= (int)$l['id'] ?>/cobrar">
+                                    <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                                    <button class="gein-btn sm">Gerar cobrança</button>
+                                </form>
                                 <form method="post" action="/lojistas/<?= (int) $l['id']; ?>" data-confirm="Deseja excluir este lojista permanentemente?" data-confirm-title="Excluir lojista?" data-confirm-btn="Excluir">
                                     <input type="hidden" name="_method" value="DELETE">
                                     <button type="submit" class="gein-icon-btn delete" title="Excluir lojista"><?= Icon::svg('trash'); ?></button>

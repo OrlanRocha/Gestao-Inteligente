@@ -198,7 +198,7 @@ $tipos = [
             <?php endif; ?>
             <div><strong>Pagamento</strong> <?= htmlspecialchars($ped['pagamento_status']) ?></div>
             <?php foreach ($movimentos as $mov): ?>
-                <div><?= htmlspecialchars($formas[$mov['forma_pagamento']] ?? $mov['forma_pagamento']) ?> · CX #<?= (int) $mov['caixa_id'] ?> · R$ <?= number_format((float) $mov['valor'], 2, ',', '.') ?></div>
+                <div><?= htmlspecialchars($formas[$mov['forma_pagamento']] ?? $mov['forma_pagamento']) ?> · <?= $mov['caixa_id'] ? 'CX #'.(int)$mov['caixa_id'] : 'Online' ?> · R$ <?= number_format((float) $mov['valor'], 2, ',', '.') ?></div>
             <?php endforeach; ?>
             <?php if ($ped['status'] !== 'cancelado'): ?>
                 <div>Saldo a receber R$ <?= number_format((float) $ped['total'] - (float) $ped['valor_pago'], 2, ',', '.') ?></div>

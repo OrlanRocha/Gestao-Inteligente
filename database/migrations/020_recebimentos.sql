@@ -7,7 +7,7 @@ ALTER TABLE caixa_sessoes
     ADD UNIQUE INDEX IF NOT EXISTS uq_operador_aberto (operador_aberto);
 
 ALTER TABLE pedidoloja
-    MODIFY COLUMN forma_pagamento ENUM('dinheiro','pix','cartao_credito','cartao_debito','vale_refeicao') NOT NULL DEFAULT 'pix',
+    MODIFY COLUMN forma_pagamento ENUM('dinheiro','pix','cartao_credito','cartao_debito','vale_refeicao','boleto','online') NOT NULL DEFAULT 'pix',
     ADD COLUMN IF NOT EXISTS caixa_id INT UNSIGNED NULL,
     ADD COLUMN IF NOT EXISTS pagamento_status ENUM('pendente','parcial','pago','estornado') NOT NULL DEFAULT 'pendente',
     ADD COLUMN IF NOT EXISTS valor_pago DECIMAL(12,2) NOT NULL DEFAULT 0,

@@ -40,6 +40,7 @@ class MeuPlanoController extends Controller
         }
 
         $this->render('meuplano/index', [
+            'canais' => \App\Pagamentos\Configuracao::canais(\App\Core\Database::connection(),'plataforma'),
             'title' => 'Meu Plano e Empresa',
             'empresa' => $empresa,
             'assinatura' => $assinatura,
@@ -102,50 +103,6 @@ class MeuPlanoController extends Controller
         }
 
         $this->redirect('/meu-plano', 'success', 'Configurações de POS, Cupom Térmico e KDS salvas com sucesso!');
-    }
-
-    public function pagar(): void
-    {
-        $input = $this->input();
-        $forma = trim((string) ($input['forma_pagamento'] ?? 'pix'));
-        $recibo = $this->meuPlano->pagarAgora($forma);
-        Audit::log('meu_plano', 'pagamento_plano', 'Fatura ' . $recibo['referencia'] . ' paga via ' . $forma);
-
-        if ($this->wantsJson()) {
-            $this->json([
-                'message' => 'Pagamento confirmado! Vencimento renovado por +30 dias.',
-                'recibo' => $recibo,
-            ]);
-            return;
-        }
-
-        $this->redirect(
-            '/meu-plano',
-            'success',
-            sprintf('Pagamento %s confirmado (Ref.: %s)! Vencimento renovado em +30 dias.', strtoupper(str_replace('_', ' ', $forma)), $recibo['referencia'])
-        );
-    }
-
-    public function upgrade(): void
-    {
-        $input = $this->input();
-        $planoId = (int) ($input['plano_id'] ?? 0);
-        if ($planoId <= 0) {
-            throw new InvalidArgumentException('Selecione um plano válido para upgrade.');
-        }
-
-        $plano = $this->meuPlano->fazerUpgrade($planoId);
-        Audit::log('meu_plano', 'upgrade_plano', 'Alteração para plano ' . $plano['nome']);
-
-        if ($this->wantsJson()) {
-            $this->json([
-                'message' => 'Upgrade realizado para o plano ' . $plano['nome'] . '.',
-                'plano' => $plano,
-            ]);
-            return;
-        }
-
-        $this->redirect('/meu-plano', 'success', 'Upgrade realizado com sucesso para o plano ' . $plano['nome'] . '!');
     }
 
     private function salvarLogo(array $file): string

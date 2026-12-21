@@ -100,7 +100,7 @@ trait Recorrencias
         $api = $this->continuo(Configuracao::obter($this->db,'plataforma',$r['ambiente']));
         $this->gravarContrato($r,$api->contrato($r['contrato']));
         foreach ($api->faturas($r['contrato']) as $f) {
-            if (($f['preapproval_id'] ?? '')===$r['contrato'] && !empty($f['payment']['id'])
+            if (($f['preapproval_id'] ?? '')===$r['contrato'] && !empty($f['id']) && (!empty($f['payment']['id']) || in_array($f['status'] ?? '',['recycling','cancelled'],true))
                 && !$this->linha('SELECT chave FROM gateway_cobrancas WHERE recorrencia=? AND fatura=?',[$chave,$f['id']])) {
                 $this->faturar($r,$api->fatura((string)$f['id']),$api);
             }
@@ -127,7 +127,10 @@ trait Recorrencias
     private function faturar(array $r, array $f, ProvedorContinuo $api): void
     {
         $id = (string)($f['payment']['id'] ?? '');
-        if (!$id || ($f['payment']['status'] ?? '')!=='approved') return;
+        if (!$id || ($f['payment']['status'] ?? '')!=='approved') {
+            $this->registrarAtraso($r,$f);
+            return;
+        }
         $p = $api->pagamento($id);
         if ($p['status']!=='approved' || $p['devolvido']) return;
         if ((string)$f['preapproval_id']!==$r['contrato'] || $p['recebedor']!==$r['recebedor']
@@ -148,6 +151,8 @@ trait Recorrencias
                 VALUES (?,'mercadopago','plataforma',?,?,'plano',?,?,?,?,'recorrente',?,'Mensalidade automática',?,?,?,?,?,?,0,NOW(),?,?)",
                 [$chave,$r['ambiente'],$r['recebedor'],$r['lojista_id'],$r['lojista_id'],$r['plano_id'],$r['assinatura_id'],$r['valor'],
                  $teste?'simulado':'pago',$p['id'],$p['meio'],$p['aprovado'],$p['aprovado'],$p['aprovado'],$r['chave'],$f['id']]);
+            $this->extrato($chave,$p);
+            $this->executar('UPDATE gateway_atrasos SET recuperado=NOW() WHERE recorrencia=? AND fatura=?',[$r['chave'],$f['id']]);
             if (!$teste && ($atual['estado']==='cancelled' || !$this->plano($this->obter($chave),$p))) {
                 $this->executar("UPDATE gateway_cobrancas SET motivo='Conferir ciclo e plano antes de liberar' WHERE chave=?",[$chave]);
             }

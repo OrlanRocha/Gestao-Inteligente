@@ -115,7 +115,21 @@ final class MercadoPago implements ProvedorContinuo
         $meio = match ($r['payment_type_id'] ?? '') {
             'credit_card'=>'cartao_credito','debit_card'=>'cartao_debito','ticket'=>'boleto',default=>'online',
         };
-        return ['id'=>$id,'referencia'=>(string)($r['external_reference'] ?? ''),
+        $taxas = null;
+        if (is_array($r['fee_details'] ?? null)) {
+            $taxas = 0;
+            foreach ($r['fee_details'] as $fee) {
+                if (($fee['fee_payer'] ?? '')==='payer') continue;
+                if (($fee['fee_payer'] ?? '')!=='collector' || !is_numeric($fee['amount'] ?? null)) {
+                    $taxas = null;
+                    break;
+                }
+                $taxas += (int)round($fee['amount']*100);
+            }
+        }
+        $net = $r['transaction_details']['net_received_amount'] ?? null;
+        return ['taxas'=>$taxas===null ? null : $taxas/100,'liquido'=>is_numeric($net) ? round((float)$net,2) : null,
+            'id'=>$id,'referencia'=>(string)($r['external_reference'] ?? ''),
             'recebedor'=>(string)($r['collector_id'] ?? ''),'ambiente'=>$r['live_mode']?'producao':'teste',
             'moeda'=>$r['currency_id'] ?? '', 'centavos'=>(int)round((float)$v*100),
             'meio'=>($r['payment_method_id'] ?? '')==='pix'?'pix':$meio,
@@ -123,6 +137,21 @@ final class MercadoPago implements ProvedorContinuo
             'reembolsado'=>(int)round((float)($r['transaction_amount_refunded'] ?? 0)*100),
             'aprovado'=>strtotime($r['date_approved'] ?? '') ?: 0,
             'vence'=>strtotime($r['date_of_expiration'] ?? '') ?: 0];
+    }
+
+    public function disputa(string $tipo, string $id): array
+    {
+        $charge = $tipo==='chargebacks';
+        $d = $this->api(($charge ? '/v1/chargebacks/' : '/post-purchase/v1/claims/').rawurlencode($id));
+        if ((string)($d['id'] ?? '')!==$id || ($charge && ($d['currency'] ?? 'BRL')!=='BRL')) {
+            throw new DomainException('Contestação divergente.');
+        }
+        $ids = $charge ? ($d['payments'] ?? []) : (($d['resource'] ?? '')==='payment' ? [$d['resource_id']] : []);
+        $status = $d['status'] ?? 'em análise';
+        if ($charge && is_bool($d['coverage_applied'] ?? null)) {
+            $status = $d['coverage_applied'] ? 'com cobertura' : 'sem cobertura';
+        }
+        return [$ids,$status,$d['reason'] ?? $d['reason_id'] ?? null,$d['date_documentation_deadline'] ?? null];
     }
 
     public function pagamento(string $id): array

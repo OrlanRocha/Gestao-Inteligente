@@ -65,10 +65,10 @@ function testarPagamentos(PDO $db): void
     $dados = fn($id,$key,$valor,$conta)=>['id'=>$id,'external_reference'=>$key,'transaction_amount'=>$valor,
         'collector_id'=>$conta,'currency_id'=>'BRL','live_mode'=>true,'status'=>'approved','date_approved'=>date(DATE_ATOM),
         'payment_method_id'=>'visa','payment_type_id'=>'credit_card'];
-    $evento = function ($id,$conta,$req='a',$idade=0,$ambiente='producao') use ($g) {
+    $evento = function ($id,$conta,$req='a',$idade=0,$ambiente='producao',$topico='payment') use ($g) {
         $ts = time()-$idade;
         $sig = hash_hmac('sha256',"id:$id;request-id:$req;ts:$ts;","mock-$conta");
-        $k = $g->notificar($conta,$ambiente,(string)$id,['HTTP_X_SIGNATURE'=>"ts=$ts,v1=$sig",'HTTP_X_REQUEST_ID'=>$req]);
+        $k = $g->notificar($conta,$ambiente,(string)$id,['HTTP_X_SIGNATURE'=>"ts=$ts,v1=$sig",'HTTP_X_REQUEST_ID'=>$req],$topico);
         $g->evento($k);
         return $k;
     };
@@ -81,7 +81,9 @@ function testarPagamentos(PDO $db): void
         verificar($ex->getMessage()==='Indisponibilidade simulada' && $val("SELECT estado FROM gateway_eventos WHERE pagamento='77'")==='recebido',
             'notificação persistida durante falha do provedor');
     }
-    $transacoes[77] = $dados(77,$key,25,111);
+    $transacoes[77] = $dados(77,$key,25,111)+[
+        'fee_details'=>[['fee_payer'=>'collector','amount'=>1.55],['fee_payer'=>'payer','amount'=>2]],
+        'transaction_details'=>['net_received_amount'=>23.45]];
     $evento(77,'plataforma');
     verificar($g->obter($key)['estado']==='pendente','webhook de outra conta não liquida venda');
     $db->exec("UPDATE gateway_eventos SET proxima=0 WHERE estado='recebido'");
@@ -91,6 +93,20 @@ function testarPagamentos(PDO $db): void
     $evento(77,"loja_$loja",'b');
     verificar(count((new RecebimentoModel($db))->movimentos($pedido))===1 && $p->findWithItems($pedido)['kds_status']==='pendente'
         && $g->obter($key)['estado']==='pago','webhook assinado, deduplicação e liberação da cozinha');
+    $relatorio = fn($conta)=>$g->central($conta,'producao','2000-01-01','2099-12-31');
+    $resumo=$relatorio("loja_$loja")['resumo'];
+    verificar((float)$resumo['taxas']===1.55 && (float)$resumo['liquido']===23.45,'taxas do recebedor e líquido do provedor');
+    $transacoes[701]=['id'=>701,'payments'=>[77],'reason'=>'Fraude','currency'=>'BRL','coverage_applied'=>false,'date_documentation_deadline'=>'2027-02-01T00:00:00Z'];
+    $transacoes[702]=['id'=>702,'resource'=>'payment','resource_id'=>77,'status'=>'opened'];
+    $transacoes[77]['status']='charged_back';
+    foreach (['cb1','cb2'] as $req) $evento(701,"loja_$loja",$req,0,'producao','topic_chargebacks_wh');
+    $evento(702,"loja_$loja",'claim',0,'producao','claims');
+    verificar(count($relatorio("loja_$loja")['casos'])===2 && !$relatorio('plataforma')['casos']
+        && $g->obter($key)['situacao_mp']==='charged_back','casos isolados por conta sem duplicar chargeback');
+    verificar($val("SELECT prazo FROM gateway_disputas WHERE caso='701'")==='2027-02-01T00:00:00Z','prazo de defesa do chargeback');
+    unset($transacoes[701],$transacoes[702]);
+    $transacoes[77]['status']='approved';
+    $evento(77,"loja_$loja",'resolvido');
     $transacoes[77]['transaction_amount_refunded']=5.25;
     $evento(77,"loja_$loja",'parcial');
     $evento(77,"loja_$loja",'duplicado');

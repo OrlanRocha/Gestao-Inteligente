@@ -140,7 +140,7 @@ final class RecebimentoModel extends Model
     public function estornar(int $pedido, int $operador): void
     {
         $caixa = (new CaixaModel($this->db))->bloquearAberta($operador);
-        $online = $this->db->prepare('SELECT id FROM pedido_pagamentos WHERE pedido_id=? AND cobranca IS NOT NULL');
+        $online = $this->db->prepare('SELECT r.id FROM pedido_pagamentos r WHERE pedido_id=? AND cobranca IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pedido_pagamentos e WHERE e.estorno_de=r.id)');
         $online->execute([$pedido]);
         if ($online->fetchColumn()) {
             throw new DomainException('Venda online. Confira a devolução no provedor e concilie o pagamento.');
@@ -148,7 +148,7 @@ final class RecebimentoModel extends Model
         $stmt = $this->db->prepare(
             'INSERT INTO pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor, estorno_de)
              SELECT pedido_id, ?, ?, forma_pagamento, -valor, id FROM pedido_pagamentos
-             WHERE pedido_id = ? AND valor > 0'
+             WHERE pedido_id = ? AND valor > 0 AND cobranca IS NULL'
         );
         $stmt->execute([$caixa['id'], $operador, $pedido]);
         if (!$stmt->rowCount()) {

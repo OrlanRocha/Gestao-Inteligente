@@ -9,6 +9,8 @@ use PDO;
 
 final class Cobrancas
 {
+    use Recorrencias, Reembolsos;
+
     public function __construct(private PDO $db, private ?\Closure $factory=null) {}
 
     private function executar(string $sql, array $args=[]): \PDOStatement
@@ -73,6 +75,9 @@ final class Cobrancas
                 $l = $this->linha('SELECT * FROM lojistas WHERE id=? FOR UPDATE',[$id]);
                 if (!$l || $l['status']==='cancelado') {
                     throw new DomainException('Lojista indisponível.');
+                }
+                if ($this->recorrencia($loja)) {
+                    throw new DomainException('Gerencie ou cancele a recorrência antes de emitir uma mensalidade avulsa.');
                 }
                 $conta = 'plataforma';
                 if ($id===(int)$emp['lojista_id']) {
@@ -158,12 +163,16 @@ final class Cobrancas
             WHERE chave=? AND estado='criando'",[$r['id'],$r['link'] ?? null,$r['codigo'] ?? null,$r['imagem'] ?? null,time()+5,$chave]);
     }
 
-    public function notificar(string $conta, string $ambiente, string $id, array $headers): string
+    public function notificar(string $conta, string $ambiente, string $id, array $headers, string $topico="payment"): string
     {
+        if (!in_array($topico,['payment','subscription_preapproval','subscription_authorized_payment'],true)
+            || ($topico!=='payment' && $conta!=='plataforma') || ($topico!=='subscription_preapproval' && !ctype_digit($id))) {
+            throw new DomainException('Evento inválido.');
+        }
         $o = Configuracao::obter($this->db,$conta,$ambiente);
         $key = $this->api($o)->autenticar($headers,$id,time());
-        $this->executar("INSERT INTO gateway_eventos(chave,provedor,conta,ambiente,pagamento,proxima)
-            VALUES (?,'mercadopago',?,?,?,0) ON DUPLICATE KEY UPDATE chave=chave",[$key,$conta,$ambiente,$id]);
+        $this->executar("INSERT INTO gateway_eventos(chave,provedor,conta,ambiente,pagamento,proxima,topico)
+            VALUES (?,'mercadopago',?,?,?,0,?) ON DUPLICATE KEY UPDATE chave=chave",[$key,$conta,$ambiente,$id,$topico]);
         return $key;
     }
 
@@ -175,9 +184,16 @@ final class Cobrancas
         }
         $e = $this->linha('SELECT * FROM gateway_eventos WHERE chave=?',[$key]);
         $o = Configuracao::obter($this->db,$e['conta'],$e['ambiente']);
+        if ($e['topico']!=='payment') {
+            $ref = $this->eventoRecorrente($e,$o);
+            $this->executar('UPDATE gateway_eventos SET estado=?,referencia=? WHERE chave=?',
+                [$ref?'processado':'ignorado',$ref,$key]);
+            return;
+        }
         $pg = $this->api($o,$e['provedor'])->pagamento($e['pagamento']);
-        $c = $this->linha('SELECT chave FROM gateway_cobrancas WHERE chave=? AND conta=? AND ambiente=? AND provedor=?',
-            [$pg['referencia'],$e['conta'],$e['ambiente'],$e['provedor']]);
+        $c = $this->linha('SELECT chave FROM gateway_cobrancas WHERE conta=? AND ambiente=? AND provedor=?
+            AND (pagamento=? OR chave=?) ORDER BY pagamento=? DESC LIMIT 1',
+            [$e['conta'],$e['ambiente'],$e['provedor'],$pg['id'],$pg['referencia'],$pg['id']]);
         if ($c) {
             $this->aplicar($c['chave'],[$pg],false);
         }
@@ -218,6 +234,10 @@ final class Cobrancas
                 $this->executar("UPDATE gateway_cobrancas SET estado='revisao',motivo=? WHERE chave=?",[$motivo,$chave]);
             };
             foreach ($lista as $p) {
+                if ($c['pagamento']===$p['id'] && $this->confirmarReembolso($c,$p)) return;
+                if ($c['recorrencia'] && $this->conferirPagamento($c,$p)) {
+                    $p['referencia'] = $chave;
+                }
                 if ($p['referencia']!==$chave || $p['recebedor']!==$c['recebedor'] || $p['ambiente']!==$c['ambiente']
                     || $p['moeda']!=='BRL' || $p['centavos']!==(int)round($c['valor']*100)
                     || ($c['canal']==='pix' && ($p['meio']!=='pix' || ($c['identificador'] && $p['id']!==$c['identificador'])))) {
@@ -319,6 +339,7 @@ final class Cobrancas
         if (!$l || !$pl || $l['status']==='cancelado') {
             return false;
         }
+        $intervalo = $c['recorrencia'] ? '1 MONTH' : '30 DAY';
         if ($c['assinatura_id']) {
             $a = $this->linha('SELECT a.* FROM assinaturas a JOIN empresa e ON e.assinatura_id=a.id
                 WHERE a.id=? AND e.lojista_id=? FOR UPDATE',[$c['assinatura_id'],$c['lojista_id']]);
@@ -328,19 +349,27 @@ final class Cobrancas
             $this->executar("INSERT INTO pagamentos_plano(assinatura_id,valor,forma_pagamento,status,referencia,pago_em)
                 VALUES (?,?,?,'pago',?,NOW())",[$a['id'],$c['valor'],$p['meio'],$c['chave']]);
             $this->executar("UPDATE assinaturas SET status='ativa',plano_id=?,plano=?,valor_mensal=?,
-                fim_vigencia=DATE_ADD(GREATEST(COALESCE(fim_vigencia,CURDATE()),CURDATE()),INTERVAL 30 DAY) WHERE id=?",
+                fim_vigencia=DATE_ADD(GREATEST(COALESCE(fim_vigencia,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
                 [$pl['id'],$pl['nome'],$c['valor'],$a['id']]);
         }
         $this->executar("UPDATE lojistas SET status='ativo',plano_id=?,limite_usuarios=?,
-            vencimento=DATE_ADD(GREATEST(COALESCE(vencimento,CURDATE()),CURDATE()),INTERVAL 30 DAY) WHERE id=?",
+            vencimento=DATE_ADD(GREATEST(COALESCE(vencimento,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
             [$pl['id'],$pl['limite_usuarios'],$l['id']]);
+        if (!$c['assinatura_id'] || (int)$a['plano_id']===(int)$pl['id']) {
+            $periodo = ['loja'=>$l['vencimento'],'assinatura'=>$a['fim_vigencia'] ?? null,
+                'novo'=>$this->linha('SELECT vencimento FROM lojistas WHERE id=?',[$l['id']])['vencimento'],
+                'fim'=>$c['assinatura_id'] ? $this->linha('SELECT fim_vigencia FROM assinaturas WHERE id=?',[$a['id']])['fim_vigencia'] : null];
+            $this->executar('UPDATE gateway_cobrancas SET periodo_anterior=? WHERE chave=?',[json_encode($periodo,JSON_THROW_ON_ERROR),$c['chave']]);
+        }
         return true;
     }
 
     public function processarFila(): int
     {
         $falhas = 0;
-        foreach (['evento'=>"SELECT chave FROM gateway_eventos WHERE estado='recebido'",
+        foreach (['processarReembolso'=>"SELECT chave FROM gateway_reembolsos WHERE estado IN ('solicitado','aguardando')",
+                  'sincronizarContrato'=>"SELECT chave FROM gateway_recorrencias WHERE contrato IS NOT NULL AND estado<>'cancelled'",
+                  'evento'=>"SELECT chave FROM gateway_eventos WHERE estado='recebido'",
                   'consultar'=>"SELECT chave FROM gateway_cobrancas WHERE estado IN ('criando','pendente','analise')"] as $fn=>$sql) {
             $ids = $this->executar($sql.' AND proxima<=? ORDER BY proxima LIMIT 100',[time()])->fetchAll(PDO::FETCH_COLUMN);
             foreach ($ids as $id) {

@@ -2,6 +2,16 @@
 use App\Core\Icon;
 
 $estorno = static function (array $venda) use ($csrfToken, $caixaAberto): void {
+    if (!empty($venda['online'])) {
+        if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
+            <form method="post" action="/pagamentos/reembolsar" data-confirm="Reembolsar a parcela online pelo Mercado Pago? A devolução integral cancela o pedido e repõe o estoque. Devolva outras parcelas separadamente.">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                <input type="hidden" name="chave" value="<?= htmlspecialchars($venda['online']) ?>">
+                <button class="gein-btn sm secondary">Reembolsar no Mercado Pago</button>
+            </form>
+        <?php else: ?><small>Solicite o reembolso ao responsável.</small><?php endif;
+        return;
+    }
     if (!$caixaAberto || (float) $venda['valor_pago'] <= 0 || $venda['status'] === 'cancelado') {
         return;
     }

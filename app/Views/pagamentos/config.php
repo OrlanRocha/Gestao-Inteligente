@@ -17,6 +17,9 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
     <p><?= $central?'Renove em Meu Plano ou gere o link na lista de lojistas.':'Receba pelo PDV e pelo cardápio online. Pagamentos digitais entram no financeiro sem afetar a gaveta.' ?></p>
     <span class="gein-badge <?= $o['ativo'] && $o['pronto']?'success':'warning' ?>"><?= $o['ativo'] && $o['pronto']?'Ativo':'Inativo' ?> · <?= $o['ambiente']==='teste'?'Teste':'Produção' ?></span>
     <p>Recebedor <?= $e($o['recebedor'] ?: 'não configurado') ?> · Conta <?= $e($o['conta']) ?></p>
+    <?php if ($central): ?>
+        <p>Para mensalidades, habilite também os eventos <code>subscription_preapproval</code> e <code>subscription_authorized_payment</code> na aplicação da plataforma.</p>
+    <?php endif ?>
     <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque o evento de pagamentos.</p>
     <input style="width:100%" aria-label="URL do webhook" readonly onclick="this.select()" value="<?= $e($o['webhook']) ?>">
     <p class="gein-muted">No servidor, defina GEIN_PUBLIC_URL e as variáveis com prefixo <code><?= $e($o['prefixo']) ?></code> seguido de USER_ID, ACCESS_TOKEN e WEBHOOK_SECRET. Cada ambiente usa chaves próprias. Salve o ambiente antes de testar.</p>
@@ -32,9 +35,9 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
         <div class="gein-inline">
             <label>Ambiente<select name="ambiente"><option value="teste">Teste</option>
                 <option value="producao" <?= $o['ambiente']==='producao'?'selected':'' ?>>Produção</option></select></label>
-            <?php foreach (['ativo'=>'Ativar cobranças','pix'=>'Pix direto','checkout'=>'Checkout Pro','loja_online'=>'Usar no cardápio',
+            <?php foreach (['ativo'=>'Ativar cobranças','pix'=>'Pix direto','checkout'=>'Checkout Pro','recorrencia'=>'Assinatura mensal','loja_online'=>'Usar no cardápio',
                 'retorno'=>'Retornar após aprovação','binario'=>'Modo binário do checkout'] as $k=>$label):
-                if ($central && $k==='loja_online') continue; ?>
+                if (($central && $k==='loja_online') || (!$central && $k==='recorrencia')) continue; ?>
                 <label><input type="checkbox" name="<?= $k ?>" value="1" <?= $o[$k]?'checked':'' ?>> <?= $label ?></label>
             <?php endforeach ?>
         </div>
@@ -60,8 +63,19 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
         <?php foreach ($linhas as $r): ?>
             <tr>
                 <td><?php if (isset($r['chave'])): ?><a href="/pagar/<?= $e($r['chave']) ?>"><?= $e($r['descricao']) ?> · #<?= (int)$r['alvo'] ?></a>
-                <?php else: ?><?= $e($r['pagamento']) ?><?php endif ?></td>
-                <td><?= $e($r['ambiente']) ?></td><td><?= $e($r['estado']) ?> <?= $e($r['motivo'] ?? '') ?></td>
+                <?php else: ?><?= $e($r['topico'].' · '.$r['pagamento']) ?><?php endif ?></td>
+                <td><?= $e($r['ambiente']) ?></td><td><?= ($r['reembolso'] ?? '')==='confirmado'?'Reembolsado':$e($r['estado']) ?> <?= $e($r['motivo'] ?? '') ?>
+                    <?php if (!empty($r['reembolso'])): ?>
+                        <div>Reembolso · <?= $e($r['reembolso']) ?></div>
+                    <?php elseif ($r['estado']==='pago' && empty($r['motivo'])): ?>
+                        <form method="post" action="/pagamentos/reembolsar<?= $central?'?escopo=plataforma':'' ?>"
+                            data-confirm="Devolver integralmente R$ <?= number_format($r['valor'],2,',','.') ?> pelo Mercado Pago? <?= $central?'A recorrência permanece ativa.':'A devolução integral do pedido repõe o estoque.' ?>">
+                            <input type="hidden" name="csrf" value="<?= $e($csrfToken) ?>">
+                            <input type="hidden" name="chave" value="<?= $e($r['chave']) ?>">
+                            <button class="gein-btn sm danger">Reembolsar</button>
+                        </form>
+                    <?php endif ?>
+                </td>
                 <td><?= isset($r['valor']) ? 'R$ '.number_format($r['valor'],2,',','.').' · '.$e($r['canal']).' · '.($r['liquidado_em'] ?: date('d/m/Y H:i',$r['limite'])) : $e($r['criado_em']).' · '.(int)$r['tentativas'].' tentativa(s)' ?></td>
             </tr>
         <?php endforeach ?>

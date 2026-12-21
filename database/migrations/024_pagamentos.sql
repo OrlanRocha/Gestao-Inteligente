@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS gateway_cobrancas (
     assinatura_id BIGINT UNSIGNED NULL,
     pagador_hash CHAR(64) NULL,
     iniciado BIGINT NULL,
-    canal ENUM('pix','checkout') NOT NULL,
+    canal ENUM('pix','checkout','recorrente') NOT NULL,
     valor DECIMAL(12,2) NOT NULL CHECK (valor > 0),
     descricao VARCHAR(180) NOT NULL,
     estado ENUM('criando','pendente','analise','pago','expirado','cancelado','revisao','simulado') NOT NULL,

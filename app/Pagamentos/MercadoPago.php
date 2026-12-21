@@ -6,7 +6,7 @@ namespace App\Pagamentos;
 use DomainException;
 use RuntimeException;
 
-final class MercadoPago implements Provedor
+final class MercadoPago implements ProvedorContinuo
 {
     public function __construct(
         private array $op,
@@ -15,10 +15,10 @@ final class MercadoPago implements Provedor
         private ?\Closure $transporte = null
     ) {}
 
-    private function api(string $rota, ?array $dados=null, ?string $chave=null): array
+    private function api(string $rota, ?array $dados=null, ?string $chave=null, ?string $metodo=null): array
     {
         if ($this->transporte) {
-            return ($this->transporte)($rota,$dados,$chave);
+            return ($this->transporte)($rota,$dados,$chave,$metodo);
         }
         $http = curl_init('https://api.mercadopago.com'.$rota);
         $headers = ['Authorization: Bearer '.$this->token, 'Content-Type: application/json'];
@@ -30,7 +30,10 @@ final class MercadoPago implements Provedor
             CURLOPT_TIMEOUT=>$this->op['timeout'], CURLOPT_RETURNTRANSFER=>true,
         ]);
         if ($dados !== null) {
-            curl_setopt($http,CURLOPT_POSTFIELDS,json_encode($dados,JSON_THROW_ON_ERROR));
+            curl_setopt($http,CURLOPT_POSTFIELDS,json_encode($dados ?: (object)[],JSON_THROW_ON_ERROR));
+            if ($metodo) {
+                curl_setopt($http,CURLOPT_CUSTOMREQUEST,$metodo);
+            }
         }
         $raw = curl_exec($http);
         $status = curl_getinfo($http,CURLINFO_RESPONSE_CODE);
@@ -117,6 +120,7 @@ final class MercadoPago implements Provedor
             'moeda'=>$r['currency_id'] ?? '', 'centavos'=>(int)round((float)$v*100),
             'meio'=>($r['payment_method_id'] ?? '')==='pix'?'pix':$meio,
             'status'=>$r['status'] ?? '', 'devolvido'=>(float)($r['transaction_amount_refunded'] ?? 0)>0,
+            'reembolsado'=>(int)round((float)($r['transaction_amount_refunded'] ?? 0)*100),
             'aprovado'=>strtotime($r['date_approved'] ?? '') ?: 0,
             'vence'=>strtotime($r['date_of_expiration'] ?? '') ?: 0];
     }
@@ -145,6 +149,61 @@ final class MercadoPago implements Provedor
         return array_map($this->normalizar(...),$r['results']);
     }
 
+    public function devolver(string $pagamento, string $operacao): string
+    {
+        if (!ctype_digit($pagamento)) {
+            throw new DomainException('Pagamento inválido.');
+        }
+        $r = $this->api("/v1/payments/$pagamento/refunds",[],$operacao);
+        if ((string)($r['payment_id'] ?? '')!==$pagamento || empty($r['id'])) {
+            throw new DomainException('Confira a identificação do reembolso.');
+        }
+        return (string)$r['id'];
+    }
+
+    public function assinar(array $contrato, string $email): array
+    {
+        $ciclo = ['frequency'=>1,'frequency_type'=>'months','transaction_amount'=>(float)$contrato['valor'],'currency_id'=>'BRL'];
+        if (!empty($contrato['inicio'])) {
+            $ciclo['start_date'] = $contrato['inicio'];
+        }
+        return $this->api('/preapproval',[
+            'status'=>'pending','external_reference'=>$contrato['chave'],'reason'=>'GEIN mensal · loja '.$contrato['lojista_id'],
+            'payer_email'=>$email,'auto_recurring'=>$ciclo,'back_url'=>$this->op['base'].'/meu-plano',
+        ],$contrato['chave']);
+    }
+
+    public function contrato(string $id, ?string $status=null): array
+    {
+        $rota = '/preapproval/'.rawurlencode($id);
+        return $status===null ? $this->api($rota) : $this->api($rota,['status'=>$status],null,'PUT');
+    }
+
+    public function fatura(string $id): array
+    {
+        $f = $this->api('/authorized_payments/'.rawurlencode($id));
+        if ((string)($f['id'] ?? '')!==$id || empty($f['preapproval_id'])) {
+            throw new DomainException('Fatura divergente.');
+        }
+        return $f;
+    }
+
+    public function faturas(string $contrato): array
+    {
+        $lista = [];
+        for ($offset=0; $offset<150; $offset+=15) {
+            $r = $this->api('/authorized_payments/search?preapproval_id='.rawurlencode($contrato).'&limit=15&offset='.$offset);
+            if (!is_array($r['results'] ?? null)) {
+                throw new DomainException('Falha ao consultar as faturas.');
+            }
+            array_push($lista,...$r['results']);
+            if (count($r['results'])<15 || count($lista)>=($r['paging']['total'] ?? PHP_INT_MAX)) {
+                break;
+            }
+        }
+        return $lista;
+    }
+
     public function autenticar(array $servidor, string $id, int $agora): string
     {
         $campos = [];
@@ -154,11 +213,12 @@ final class MercadoPago implements Provedor
         }
         $ts = $campos['ts'] ?? '';
         $req = $servidor['HTTP_X_REQUEST_ID'] ?? '';
-        if (!$this->segredo || !preg_match('/^\d{1,24}$/D',$id) || !preg_match('/^[a-zA-Z0-9_-]{1,150}$/D',$req)
+        if (!$this->segredo || !preg_match('/^[a-zA-Z0-9_-]{1,80}$/D',$id) || !preg_match('/^[a-zA-Z0-9_-]{1,150}$/D',$req)
             || !preg_match('/^\d{10}(\d{3})?$/D',$ts)
             || abs($agora - (strlen($ts)===13 ? intdiv((int)$ts,1000) : (int)$ts))>$this->op['tolerancia']) {
             throw new DomainException('Notificação inválida ou vencida.');
         }
+        $id = strtolower($id);
         $manifest = "id:$id;request-id:$req;ts:$ts;";
         if (!hash_equals(hash_hmac('sha256',$manifest,$this->segredo),$campos['v1'] ?? '')) {
             throw new DomainException('Assinatura inválida.');

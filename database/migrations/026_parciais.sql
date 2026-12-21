@@ -7,7 +7,7 @@ ALTER TABLE pedido_pagamentos
     DROP INDEX IF EXISTS estorno_de,
     ADD COLUMN IF NOT EXISTS reembolso CHAR(32) NULL,
     ADD UNIQUE INDEX IF NOT EXISTS uq_devolucao(reembolso),
-    ADD COLUMN IF NOT EXISTS origem_manual BIGINT UNSIGNED AS (IF(reembolso IS NULL,estorno_de,NULL)) PERSISTENT,
-    ADD UNIQUE INDEX IF NOT EXISTS uq_manual(origem_manual);
+    ADD COLUMN IF NOT EXISTS tipo_estorno CHAR(32) AS (COALESCE(reembolso,'manual')) PERSISTENT,
+    ADD UNIQUE INDEX IF NOT EXISTS uq_estorno_origem(estorno_de,tipo_estorno);
 
 ALTER TABLE pedidoloja ADD COLUMN IF NOT EXISTS reembolsado DECIMAL(12,2) NOT NULL DEFAULT 0;

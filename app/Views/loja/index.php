@@ -13,7 +13,7 @@ $horarioLoja = (string) ($emp['loja_horario'] ?: 'Seg–Dom: 10h às 23h');
 $pagOnlineAtivo = !array_key_exists('pagamento_online_ativo', $emp) || !empty($emp['pagamento_online_ativo']);
 $pagEntregaAtivo = !array_key_exists('pagamento_entrega_ativo', $emp) || !empty($emp['pagamento_entrega_ativo']);
 $aceitaRetirada = !array_key_exists('aceita_retirada', $emp) || !empty($emp['aceita_retirada']);
-$pixChave = (string) ($emp['pix_chave_online'] ?? '');
+$pixChave = $canais ? '' : (string) ($emp['pix_chave_online'] ?? '');
 $taxaBase = (float) ($emp['frete_taxa_fixa'] ?? 5.00);
 $distMaxKm = (float) ($emp['frete_distancia_max_km'] ?? 12.0);
 $gratisAcima = (float) ($emp['frete_gratis_acima'] ?? 0.0);
@@ -1191,6 +1191,14 @@ $labelsMeios = [
                         <?php endif; ?>
                     </div>
                     <div class="wiz-field">
+                        <?php if ($canais && $pagOnlineAtivo): ?>
+                            <label id="gateway-canal">Pagamento online
+                                <select name="canal"><?php foreach ($canais as $id=>$nome): ?>
+                                    <option value="<?= $id ?>"><?= $nome ?></option>
+                                <?php endforeach ?></select>
+                                <small>O pedido segue para a cozinha após a confirmação.</small>
+                            </label>
+                        <?php endif ?>
                         <label for="wiz-forma">Meio de Pagamento</label>
                         <select id="wiz-forma" name="forma_pagamento">
                             <?php foreach ($labelsMeios as $mk => $ml): ?>
@@ -2033,11 +2041,21 @@ $labelsMeios = [
 
         const pagModInput = document.getElementById('wiz-pag-mod');
         const pixBox = document.getElementById('wiz-pix-box');
+        function exibirCanais() {
+            const canal = document.getElementById('gateway-canal');
+            if (!canal) return;
+            const online = pagModInput.value === 'online';
+            canal.style.display = online ? 'block' : 'none';
+            document.querySelector('label[for="wiz-forma"]').style.display = online ? 'none' : 'block';
+            document.getElementById('wiz-forma').style.display = online ? 'none' : 'block';
+        }
+        exibirCanais();
         document.querySelectorAll('[data-pag-mod]').forEach((card) => {
             card.addEventListener('click', () => {
                 document.querySelectorAll('[data-pag-mod]').forEach((c) => c.classList.remove('selected'));
                 card.classList.add('selected');
                 pagModInput.value = card.dataset.pagMod;
+                exibirCanais();
                 if (pixBox) pixBox.style.display = pagModInput.value === 'online' ? 'block' : 'none';
             });
         });

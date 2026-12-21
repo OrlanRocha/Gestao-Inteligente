@@ -225,6 +225,7 @@ use App\Models\PerfilModel;
                             if (Auth::can('financeiro'))  $gestaoItems[] = ['href' => '/financeiro', 'label' => 'Financeiro', 'icon' => 'wallet', 'active' => $path === '/financeiro'];
                             if (Auth::can('relatorios'))  $gestaoItems[] = ['href' => '/relatorios', 'label' => 'Relatórios', 'icon' => 'chart-line', 'active' => $path === '/relatorios'];
                             if (Auth::can('mensagens'))   $gestaoItems[] = ['href' => '/mensagens', 'label' => 'Mensagens', 'icon' => 'chat', 'active' => $path === '/mensagens'];
+                            if (in_array(Auth::role(),['admin','dono'],true)) $gestaoItems[] = ['href' => '/pagamentos', 'label' => 'Pagamentos', 'icon' => 'wallet', 'active' => $path === '/pagamentos'];
                             if (Auth::can('integracoes')) $gestaoItems[] = ['href' => '/integracoes', 'label' => 'Integrações', 'icon' => 'mobile', 'active' => $path === '/integracoes'];
                             $gestaoItems[] = ['href' => '/notificacoes', 'label' => 'Notificações', 'icon' => 'bell', 'active' => $path === '/notificacoes'];
                             if (Auth::can('meu_plano'))   $gestaoItems[] = ['href' => '/meu-plano', 'label' => 'Meu Plano', 'icon' => 'card', 'active' => $path === '/meu-plano'];

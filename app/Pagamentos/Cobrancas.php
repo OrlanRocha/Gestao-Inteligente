@@ -1,0 +1,357 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Pagamentos;
+
+use App\Models\{PdvModel,PixModel};
+use DomainException;
+use PDO;
+
+final class Cobrancas
+{
+    public function __construct(private PDO $db, private ?\Closure $factory=null) {}
+
+    private function executar(string $sql, array $args=[]): \PDOStatement
+    {
+        $s = $this->db->prepare($sql);
+        $s->execute($args);
+        return $s;
+    }
+
+    private function linha(string $sql, array $args=[]): ?array
+    {
+        return $this->executar($sql,$args)->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    private function transacao(callable $fn): mixed
+    {
+        if ($this->db->inTransaction()) {
+            return $fn();
+        }
+        $this->db->beginTransaction();
+        try {
+            $v = $fn();
+            $this->db->commit();
+            return $v;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    private function api(array $o, string $codigo='mercadopago'): Provedor
+    {
+        return $this->factory ? ($this->factory)($o,$codigo) : Configuracao::provedor($o,$codigo);
+    }
+
+    public function obter(string $chave, bool $lock=false): array
+    {
+        if (!preg_match('/^[0-9a-f]{32}$/D',$chave)) {
+            throw new DomainException('Link inválido.');
+        }
+        return $this->linha('SELECT * FROM gateway_cobrancas WHERE chave=?'.($lock?' FOR UPDATE':''),[$chave])
+            ?? throw new DomainException('Cobrança inexistente.');
+    }
+
+    public function reservar(string $tipo, int $id, string $canal='', int $plano=0): string
+    {
+        return $this->transacao(function () use ($tipo,$id,$canal,$plano) {
+            $emp = $this->linha('SELECT lojista_id,assinatura_id FROM empresa ORDER BY id LIMIT 1');
+            $assinatura = null;
+            if ($tipo==='venda') {
+                $loja = (int)$emp['lojista_id'];
+                $p = $this->linha('SELECT *,total-valor_pago saldo FROM pedidoloja WHERE id=? FOR UPDATE',[$id]);
+                if (!$loja || !$p || $p['status']==='cancelado' || $p['saldo']<=0 || !in_array($p['pagamento_status'],['pendente','parcial'],true)) {
+                    throw new DomainException('Pedido indisponível.');
+                }
+                $valor = $p['saldo'];
+                $descricao = 'Pedido '.$p['numero_pedido'];
+                $conta = 'loja_'.$loja;
+                $plano = 0;
+            } elseif ($tipo==='plano') {
+                $loja = $id;
+                $l = $this->linha('SELECT * FROM lojistas WHERE id=? FOR UPDATE',[$id]);
+                if (!$l || $l['status']==='cancelado') {
+                    throw new DomainException('Lojista indisponível.');
+                }
+                $conta = 'plataforma';
+                if ($id===(int)$emp['lojista_id']) {
+                    $a = $this->linha('SELECT * FROM assinaturas WHERE id=? FOR UPDATE',[$emp['assinatura_id']]);
+                    if (!$a || $a['status']==='cancelada') {
+                        throw new DomainException('Confira a assinatura vinculada à instalação.');
+                    }
+                    $assinatura = $a['id'];
+                    $plano = $plano ?: (int)$a['plano_id'];
+                }
+                $plano = $plano ?: (int)$l['plano_id'];
+                $pl = $this->linha('SELECT * FROM planos WHERE id=? AND ativo=1',[$plano]);
+                if (!$pl) {
+                    throw new DomainException('Plano indisponível.');
+                }
+                $valor = $assinatura && $plano===(int)$a['plano_id'] ? $a['valor_mensal'] : $pl['valor_mensal'];
+                $descricao = 'GEIN · '.$pl['nome'].' · 30 dias';
+            } else {
+                throw new DomainException('Finalidade inválida.');
+            }
+            $atual = $this->linha('SELECT * FROM gateway_cobrancas WHERE reserva=? FOR UPDATE',["$tipo-$id"]);
+            if ($atual) {
+                if ($atual['conta']!==$conta || (int)$atual['plano_id']!==$plano || $atual['estado']==='revisao') {
+                    throw new DomainException('Confira a cobrança já aberta antes de alterar o plano ou o pedido.');
+                }
+                return $atual['chave'];
+            }
+            if ($tipo==='venda') {
+                (new PixModel($this->db))->verificarLivre($id);
+            }
+            $o = Configuracao::obter($this->db,$conta);
+            $canal = $canal ?: ($o['checkout']?'checkout':'pix');
+            if (!$o['ativo'] || !in_array($canal,['checkout','pix'],true) || !$o[$canal] || $valor<=0) {
+                throw new DomainException('Canal de pagamento desativado ou valor inválido.');
+            }
+            $this->api($o);
+            $chave = bin2hex(random_bytes(16));
+            $agora = time();
+            $limite = $agora + $o[$canal.'_minutos']*60;
+            $vence = $canal==='pix' ? $limite : $agora + $o['vencimento_dias']*86400;
+            $this->executar("INSERT INTO gateway_cobrancas
+                (chave,provedor,conta,ambiente,recebedor,finalidade,alvo,lojista_id,plano_id,assinatura_id,canal,valor,descricao,estado,criado,limite,vencimento,proxima)
+                VALUES (?,'mercadopago',?,?,?,?,?,?,?,?,?,?,?,'criando',?,?,?,?)",
+                [$chave,$conta,$o['ambiente'],$o['recebedor'],$tipo,$id,$loja,$plano ?: null,$assinatura,$canal,$valor,$descricao,$agora,$limite,$vence,$limite]);
+            return $chave;
+        });
+    }
+
+    public function iniciar(string $chave, string $email): void
+    {
+        $email = strtolower(trim($email));
+        $c = $this->transacao(function () use ($chave,$email) {
+            $c = $this->obter($chave,true);
+            if ($c['estado']!=='criando' || $c['limite']<=time()) {
+                return null;
+            }
+            if ($c['iniciado'] && $c['iniciado']>time()-25) {
+                throw new DomainException('Criação em andamento. Aguarde a atualização.');
+            }
+            if ($c['canal']==='pix' && !filter_var($email,FILTER_VALIDATE_EMAIL)) {
+                throw new DomainException('Informe o e-mail do pagador.');
+            }
+            $hash = hash('sha256',$email);
+            if ($c['pagador_hash'] && $hash!==$c['pagador_hash']) {
+                throw new DomainException('Retome com o mesmo e-mail.');
+            }
+            if ($c['canal']==='pix' && !$c['iniciado']) {
+                $c['limite'] = $c['vencimento'] = time()+($c['limite']-$c['criado']);
+            }
+            $this->executar('UPDATE gateway_cobrancas SET iniciado=?,pagador_hash=?,limite=?,vencimento=?,proxima=? WHERE chave=?',
+                [time(),$hash,$c['limite'],$c['vencimento'],time()+30,$chave]);
+            return $c;
+        });
+        if (!$c) {
+            return;
+        }
+        $o = Configuracao::obter($this->db,$c['conta'],$c['ambiente']);
+        if (!$o['ativo'] || $o['recebedor']!==$c['recebedor']) {
+            throw new DomainException('A configuração do recebedor mudou.');
+        }
+        $r = $this->api($o,$c['provedor'])->criar($c,$email);
+        $this->executar("UPDATE gateway_cobrancas SET identificador=?,link=?,codigo=?,imagem=?,estado='pendente',proxima=?
+            WHERE chave=? AND estado='criando'",[$r['id'],$r['link'] ?? null,$r['codigo'] ?? null,$r['imagem'] ?? null,time()+5,$chave]);
+    }
+
+    public function notificar(string $conta, string $ambiente, string $id, array $headers): string
+    {
+        $o = Configuracao::obter($this->db,$conta,$ambiente);
+        $key = $this->api($o)->autenticar($headers,$id,time());
+        $this->executar("INSERT INTO gateway_eventos(chave,provedor,conta,ambiente,pagamento,proxima)
+            VALUES (?,'mercadopago',?,?,?,0) ON DUPLICATE KEY UPDATE chave=chave",[$key,$conta,$ambiente,$id]);
+        return $key;
+    }
+
+    public function evento(string $key): void
+    {
+        if (!$this->executar("UPDATE gateway_eventos SET tentativas=tentativas+1,proxima=? WHERE chave=? AND estado='recebido' AND proxima<=?",
+            [time()+60,$key,time()])->rowCount()) {
+            return;
+        }
+        $e = $this->linha('SELECT * FROM gateway_eventos WHERE chave=?',[$key]);
+        $o = Configuracao::obter($this->db,$e['conta'],$e['ambiente']);
+        $pg = $this->api($o,$e['provedor'])->pagamento($e['pagamento']);
+        $c = $this->linha('SELECT chave FROM gateway_cobrancas WHERE chave=? AND conta=? AND ambiente=? AND provedor=?',
+            [$pg['referencia'],$e['conta'],$e['ambiente'],$e['provedor']]);
+        if ($c) {
+            $this->aplicar($c['chave'],[$pg],false);
+        }
+        $this->executar('UPDATE gateway_eventos SET estado=?,referencia=? WHERE chave=?',
+            [$c?'processado':'ignorado',$c['chave'] ?? null,$key]);
+    }
+
+    public function consultar(string $chave): void
+    {
+        $c = $this->obter($chave);
+        if (!$c['reserva'] || $c['estado']==='revisao' || $c['proxima']>time()) {
+            return;
+        }
+        $o = Configuracao::obter($this->db,$c['conta'],$c['ambiente']);
+        if (!$this->executar('UPDATE gateway_cobrancas SET proxima=?,tentativas=tentativas+1 WHERE chave=? AND proxima<=?',
+            [time()+$o['consulta_segundos'],$chave,time()])->rowCount()) {
+            return;
+        }
+        if ($c['recebedor']!==$o['recebedor']) {
+            throw new DomainException('Verifique a conta da cobrança antes da consulta.');
+        }
+        $lista = $c['iniciado'] ? $this->api($o,$c['provedor'])->consultar($c) : [];
+        $this->aplicar($chave,$lista,true);
+    }
+
+    private function aplicar(string $chave, array $lista, bool $completa): void
+    {
+        $this->transacao(function () use ($chave,$lista,$completa) {
+            $c = $this->obter($chave,true);
+            $aprovados = [];
+            $pendente = false;
+            $revisao = function ($motivo) use ($chave,$c) {
+                if (!$c['reserva']) {
+                    // Não reabrir uma cobrança antiga sobre uma nova reserva.
+                    $this->executar('UPDATE gateway_cobrancas SET motivo=? WHERE chave=?',[$motivo,$chave]);
+                    return;
+                }
+                $this->executar("UPDATE gateway_cobrancas SET estado='revisao',motivo=? WHERE chave=?",[$motivo,$chave]);
+            };
+            foreach ($lista as $p) {
+                if ($p['referencia']!==$chave || $p['recebedor']!==$c['recebedor'] || $p['ambiente']!==$c['ambiente']
+                    || $p['moeda']!=='BRL' || $p['centavos']!==(int)round($c['valor']*100)
+                    || ($c['canal']==='pix' && ($p['meio']!=='pix' || ($c['identificador'] && $p['id']!==$c['identificador'])))) {
+                    $revisao('Dados divergentes do provedor');
+                    return;
+                }
+                if ($p['devolvido'] || in_array($p['status'],['refunded','charged_back','in_mediation'],true)) {
+                    $revisao('Reembolso ou contestação. Conferir extrato');
+                    return;
+                }
+                if ($p['status']==='approved') {
+                    $aprovados[$p['id']] = $p;
+                } elseif (!in_array($p['status'],['cancelled','rejected','expired'],true)) {
+                    $pendente = true;
+                    if ($p['vence'] && $p['vence']!==$c['vencimento']) {
+                        $this->executar('UPDATE gateway_cobrancas SET vencimento=? WHERE chave=?',[$p['vence'],$chave]);
+                    }
+                }
+            }
+            if (count($aprovados)>1) {
+                $revisao('Mais de um pagamento aprovado');
+                return;
+            }
+            if ($c['estado']==='revisao') {
+                return;
+            }
+            if ($aprovados) {
+                $p = reset($aprovados);
+                if ($c['pagamento']===$p['id']) {
+                    return;
+                }
+                if (!$c['iniciado'] || !$c['reserva'] || !$p['aprovado'] || $p['aprovado']>$c['vencimento'] || $p['aprovado']<$c['criado']-60) {
+                    $revisao('Pagamento duplicado ou fora do prazo');
+                    return;
+                }
+                $teste = $c['ambiente']==='teste';
+                if (!$teste && !($c['finalidade']==='venda' ? $this->venda($c,$p) : $this->plano($c,$p))) {
+                    $revisao('Vínculo ou saldo mudou. Conferir antes da baixa');
+                    return;
+                }
+                $this->executar('UPDATE gateway_cobrancas SET estado=?,pagamento=?,meio=?,liquidado_em=NOW(),codigo=NULL,imagem=NULL WHERE chave=?',
+                    [$teste?'simulado':'pago',$p['id'],$p['meio'],$chave]);
+                if ($teste) {
+                    $this->liberar($c);
+                }
+                return;
+            }
+            if (!$c['reserva']) {
+                return;
+            }
+            if ($pendente) {
+                if ($c['canal']==='pix' && $c['vencimento']<=time()) {
+                    // Nunca confundir um Pix ainda pendente com uma recusa definitiva.
+                    $this->executar('UPDATE gateway_cobrancas SET proxima=? WHERE chave=?',[time()+300,$chave]);
+                }
+                $this->executar("UPDATE gateway_cobrancas SET estado='analise' WHERE chave=?",[$chave]);
+                return;
+            }
+            if ($completa && !$lista && $c['estado']==='analise') {
+                return;
+            }
+            if (!$completa) {
+                $this->executar('UPDATE gateway_cobrancas SET proxima=0 WHERE chave=?',[$chave]);
+                return;
+            }
+            if (($c['canal']==='pix' && $lista) || ($c['limite']<=time() && (!$c['iniciado'] || time()>$c['limite']+60))) {
+                $this->executar("UPDATE gateway_cobrancas SET estado=?,codigo=NULL,imagem=NULL WHERE chave=?",
+                    [$c['limite']<=time()?'expirado':'cancelado',$chave]);
+                $this->liberar($c);
+            }
+        });
+    }
+
+    private function liberar(array $c): void
+    {
+        if ($c['finalidade']==='venda') {
+            (new PdvModel($this->db))->cancelarReservaOnline((int)$c['alvo']);
+        }
+    }
+
+    private function venda(array $c, array $p): bool
+    {
+        $v = $this->linha('SELECT *,total-valor_pago saldo FROM pedidoloja WHERE id=? FOR UPDATE',[$c['alvo']]);
+        if (!$v || $v['status']==='cancelado' || $v['saldo']!==$c['valor']
+            || (int)$this->linha('SELECT lojista_id FROM empresa ORDER BY id LIMIT 1')['lojista_id']!==(int)$c['lojista_id']) {
+            return false;
+        }
+        $this->executar('INSERT INTO pedido_pagamentos(pedido_id,forma_pagamento,valor,cobranca) VALUES (?,?,?,?)',
+            [$c['alvo'],$p['meio'],$c['valor'],$c['chave']]);
+        $this->executar("UPDATE pedidoloja SET pagamento_status='pago',valor_pago=total,pago_em=NOW(),forma_pagamento=?,
+            kds_status=IF(aguarda_gateway=1,'pendente',kds_status),aguarda_gateway=0 WHERE id=?",[$p['meio'],$c['alvo']]);
+        return true;
+    }
+
+    private function plano(array $c, array $p): bool
+    {
+        $l = $this->linha('SELECT * FROM lojistas WHERE id=? FOR UPDATE',[$c['lojista_id']]);
+        $pl = $this->linha('SELECT * FROM planos WHERE id=? AND ativo=1',[$c['plano_id']]);
+        if (!$l || !$pl || $l['status']==='cancelado') {
+            return false;
+        }
+        if ($c['assinatura_id']) {
+            $a = $this->linha('SELECT a.* FROM assinaturas a JOIN empresa e ON e.assinatura_id=a.id
+                WHERE a.id=? AND e.lojista_id=? FOR UPDATE',[$c['assinatura_id'],$c['lojista_id']]);
+            if (!$a || $a['status']==='cancelada') {
+                return false;
+            }
+            $this->executar("INSERT INTO pagamentos_plano(assinatura_id,valor,forma_pagamento,status,referencia,pago_em)
+                VALUES (?,?,?,'pago',?,NOW())",[$a['id'],$c['valor'],$p['meio'],$c['chave']]);
+            $this->executar("UPDATE assinaturas SET status='ativa',plano_id=?,plano=?,valor_mensal=?,
+                fim_vigencia=DATE_ADD(GREATEST(COALESCE(fim_vigencia,CURDATE()),CURDATE()),INTERVAL 30 DAY) WHERE id=?",
+                [$pl['id'],$pl['nome'],$c['valor'],$a['id']]);
+        }
+        $this->executar("UPDATE lojistas SET status='ativo',plano_id=?,limite_usuarios=?,
+            vencimento=DATE_ADD(GREATEST(COALESCE(vencimento,CURDATE()),CURDATE()),INTERVAL 30 DAY) WHERE id=?",
+            [$pl['id'],$pl['limite_usuarios'],$l['id']]);
+        return true;
+    }
+
+    public function processarFila(): int
+    {
+        $falhas = 0;
+        foreach (['evento'=>"SELECT chave FROM gateway_eventos WHERE estado='recebido'",
+                  'consultar'=>"SELECT chave FROM gateway_cobrancas WHERE estado IN ('criando','pendente','analise')"] as $fn=>$sql) {
+            $ids = $this->executar($sql.' AND proxima<=? ORDER BY proxima LIMIT 100',[time()])->fetchAll(PDO::FETCH_COLUMN);
+            foreach ($ids as $id) {
+                try {
+                    $this->$fn($id);
+                } catch (\Throwable $e) {
+                    error_log('Falha ao processar pagamento: '.get_class($e));
+                    $falhas++;
+                }
+            }
+        }
+        return $falhas;
+    }
+}

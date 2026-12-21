@@ -40,6 +40,7 @@ final class RecebimentoModel extends Model
     {
         return $this->db->query(
             "SELECT id, numero_pedido, tipo, cliente_nome, mesa_comanda, total, valor_pago, status, forma_pagamento,
+                    (SELECT chave FROM gateway_cobrancas WHERE reserva=CONCAT('venda-',pedidoloja.id)) gateway,
                     (SELECT estado FROM pix_cobrancas WHERE ativo=pedidoloja.id) pix_estado
              FROM pedidoloja WHERE pagamento_status IN ('pendente','parcial')
              AND status <> 'cancelado' AND total > 0 ORDER BY id DESC"
@@ -139,6 +140,11 @@ final class RecebimentoModel extends Model
     public function estornar(int $pedido, int $operador): void
     {
         $caixa = (new CaixaModel($this->db))->bloquearAberta($operador);
+        $online = $this->db->prepare('SELECT id FROM pedido_pagamentos WHERE pedido_id=? AND cobranca IS NOT NULL');
+        $online->execute([$pedido]);
+        if ($online->fetchColumn()) {
+            throw new DomainException('Venda online. Confira a devolução no provedor e concilie o pagamento.');
+        }
         $stmt = $this->db->prepare(
             'INSERT INTO pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor, estorno_de)
              SELECT pedido_id, ?, ?, forma_pagamento, -valor, id FROM pedido_pagamentos

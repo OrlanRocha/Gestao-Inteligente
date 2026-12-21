@@ -11,10 +11,20 @@ final class PixModel extends Model
 {
     public function verificarLivre(int $pedido): void
     {
+        $this->verificarGateway($pedido);
         $stmt = $this->db->prepare('SELECT chave FROM pix_cobrancas WHERE ativo=? FOR UPDATE');
         $stmt->execute([$pedido]);
         if ($stmt->fetchColumn()) {
             throw new DomainException('Há um Pix em andamento. Consulte a cobrança antes de alterar o pedido.');
+        }
+    }
+
+    private function verificarGateway(int $pedido): void
+    {
+        $s = $this->db->prepare('SELECT chave FROM gateway_cobrancas WHERE reserva=? FOR UPDATE');
+        $s->execute(['venda-'.$pedido]);
+        if ($s->fetchColumn()) {
+            throw new DomainException('Há uma cobrança online em andamento.');
         }
     }
 
@@ -61,6 +71,7 @@ final class PixModel extends Model
                 throw new DomainException('Pedido sem saldo disponível.');
             }
             (new CaixaModel($this->db))->bloquearAberta($operador);
+            $this->verificarGateway($id);
             $stmt = $this->db->prepare('SELECT * FROM pix_cobrancas WHERE ativo=? FOR UPDATE');
             $stmt->execute([$id]);
             $atual = $stmt->fetch(PDO::FETCH_ASSOC);

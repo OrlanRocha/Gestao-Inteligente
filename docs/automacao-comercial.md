@@ -1,5 +1,7 @@
 # Automação comercial
 
+Para novas cobranças use [Pagamentos](pagamentos.md). A seção Pix abaixo descreve a integração legada da migração 023.
+
 Faça backup e aplique a migração 023 depois da 022. A integração dinâmica fica desligada até que o PHP tenha cURL e a variável de ambiente GEIN_MP_ACCESS_TOKEN. Use uma conta Mercado Pago por instalação. Mantenha o token apenas no servidor e reinicie o serviço após configurá-lo. Confira a indicação em Integrações. A presença do token não comprova que a conta está habilitada.
 
 ## Pix do saldo

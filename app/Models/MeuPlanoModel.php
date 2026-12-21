@@ -59,17 +59,6 @@ class MeuPlanoModel extends Model
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$row) {
-            $row = $this->db->query(
-                'SELECT a.*, p.descricao AS plano_descricao, p.recursos AS plano_recursos,
-                        COALESCE(p.limite_usuarios, 10) AS limite_usuarios,
-                        DATEDIFF(a.fim_vigencia, CURDATE()) AS dias_restantes
-                 FROM assinaturas a
-                 LEFT JOIN planos p ON p.id = a.plano_id
-                 ORDER BY a.id ASC LIMIT 1'
-            )->fetch(PDO::FETCH_ASSOC);
-        }
-
-        if (!$row) {
             return null;
         }
 
@@ -368,91 +357,5 @@ class MeuPlanoModel extends Model
         }
         $ultima = end($faixas);
         return is_array($ultima) ? max(0.0, (float) ($ultima['valor'] ?? 0)) : null;
-    }
-
-    public function pagarAgora(string $formaPagamento): array
-    {
-        $assinatura = $this->assinaturaAtiva();
-        if (!$assinatura) {
-            throw new DomainException('Nenhuma assinatura ativa encontrada.');
-        }
-
-        $forma = in_array($formaPagamento, ['pix', 'cartao_credito', 'cartao_debito', 'boleto'], true)
-            ? $formaPagamento
-            : 'pix';
-
-        $valor = (float) ($assinatura['valor_mensal'] ?? 0);
-        $referencia = 'FAT-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-
-        $this->db->beginTransaction();
-        try {
-            $ins = $this->db->prepare(
-                'INSERT INTO pagamentos_plano (assinatura_id, valor, forma_pagamento, status, referencia, pago_em)
-                 VALUES (:assinatura_id, :valor, :forma_pagamento, :status, :referencia, NOW())'
-            );
-            $ins->bindValue(':assinatura_id', (int) $assinatura['id'], PDO::PARAM_INT);
-            $ins->bindValue(':valor', $valor);
-            $ins->bindValue(':forma_pagamento', $forma);
-            $ins->bindValue(':status', 'pago');
-            $ins->bindValue(':referencia', $referencia);
-            $ins->execute();
-
-            // Estende vencimento em +30 dias a partir do maior entre hoje e fim_vigencia atual
-            $upd = $this->db->prepare(
-                "UPDATE assinaturas
-                 SET status = 'ativa',
-                     fim_vigencia = DATE_ADD(GREATEST(COALESCE(fim_vigencia, CURDATE()), CURDATE()), INTERVAL 30 DAY),
-                     updated_at = NOW()
-                 WHERE id = :id"
-            );
-            $upd->bindValue(':id', (int) $assinatura['id'], PDO::PARAM_INT);
-            $upd->execute();
-
-            $this->db->commit();
-            return [
-                'referencia' => $referencia,
-                'valor' => $valor,
-                'forma_pagamento' => $forma,
-            ];
-        } catch (\Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    public function fazerUpgrade(int $novoPlanoId): array
-    {
-        $assinatura = $this->assinaturaAtiva();
-        if (!$assinatura) {
-            throw new DomainException('Nenhuma assinatura encontrada para realizar upgrade.');
-        }
-
-        $pStmt = $this->db->prepare('SELECT id, nome, valor_mensal, limite_usuarios FROM planos WHERE id = :id AND ativo = 1 LIMIT 1');
-        $pStmt->bindValue(':id', $novoPlanoId, PDO::PARAM_INT);
-        $pStmt->execute();
-        $plano = $pStmt->fetch(PDO::FETCH_ASSOC);
-
-        if (!$plano) {
-            throw new DomainException('Plano selecionado não encontrado.');
-        }
-
-        $upd = $this->db->prepare(
-            "UPDATE assinaturas
-             SET plano_id = :plano_id,
-                 plano = :plano,
-                 valor_mensal = :valor_mensal,
-                 status = 'ativa',
-                 updated_at = NOW()
-             WHERE id = :id"
-        );
-        $upd->bindValue(':plano_id', (int) $plano['id'], PDO::PARAM_INT);
-        $upd->bindValue(':plano', (string) $plano['nome']);
-        $upd->bindValue(':valor_mensal', (float) $plano['valor_mensal']);
-        $upd->bindValue(':id', (int) $assinatura['id'], PDO::PARAM_INT);
-        $upd->execute();
-
-        return $plano;
     }
 }

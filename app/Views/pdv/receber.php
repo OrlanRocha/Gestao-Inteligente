@@ -21,8 +21,17 @@
                     · Recebido R$ <?= number_format((float) $conta['valor_pago'], 2, ',', '.') ?>
                     · <a target="_blank" href="/pos/<?= (int) $conta['id'] ?>/recibo">Conferir itens e pagamentos</a>
                 </p>
-                <?php require __DIR__ . '/pix.php'; ?>
-                <?php if (!$conta['pix_estado']): ?>
+                <?php if ($conta['gateway']): ?>
+                    <a class="gein-btn" href="/pagar/<?= htmlspecialchars($conta['gateway']) ?>">Acompanhar cobrança online</a>
+                <?php elseif ($canais && !$conta['pix_estado'] && \App\Core\Auth::canEdit('caixa')): ?>
+                    <form method="post" action="/pos/<?= (int)$conta['id'] ?>/cobranca" class="gein-inline">
+                        <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                        <?php foreach ($canais as $canal=>$label): ?>
+                            <button name="canal" value="<?= $canal ?>" class="gein-btn"><?= $label ?></button>
+                        <?php endforeach ?>
+                    </form>
+                <?php else: require __DIR__.'/pix.php'; endif ?>
+                <?php if (!$conta['pix_estado'] && !$conta['gateway']): ?>
                 <form method="post" class="gein-form-stack pos-receber" action="/pos/<?= (int) $conta['id'] ?>/receber"
                       data-saldo="<?= (int) round($saldo * 100) ?>">
                     <input type="hidden" name="csrf" value="<?= $csrfToken ?>">

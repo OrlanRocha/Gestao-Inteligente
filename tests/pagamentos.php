@@ -116,6 +116,8 @@ function testarPagamentos(PDO $db): void
     $evento(77,"loja_$loja",'devolucao');
     verificar($g->obter($key)['motivo']!==null && count((new RecebimentoModel($db))->movimentos($pedido))===2,'devolução sinalizada para conferência');
     $antes = $venc();
+    require __DIR__.'/regua.php';
+    $antes=$venc();
     $pl = $g->reservar('plano',$loja,'pix');
     $transacoes[88] = ['payment_method_id'=>'pix','status'=>'pending']+$dados(88,$pl,$g->obter($pl)['valor'],222);
     $g->iniciar($pl,'cliente@example.org');
@@ -124,6 +126,8 @@ function testarPagamentos(PDO $db): void
     $db->exec("UPDATE gateway_cobrancas SET proxima=0 WHERE chave='$pl'");
     $g->processarFila();
     $evento(88,'plataforma');
+    verificar($val("SELECT status FROM lojistas WHERE id=$loja")==='ativo' &&
+        $val("SELECT status FROM assinaturas WHERE id=$assinatura")==='ativa','quitação reativa suspensão por atraso');
     verificar($venc()===date('Y-m-d',strtotime(max($antes,date('Y-m-d')).' +30 days')) &&
         (int)$val("SELECT COUNT(*) FROM pagamentos_plano WHERE referencia='$pl'")===1,'consulta automática e webhook renovam apenas uma vez');
     $antes = $venc();
@@ -133,8 +137,8 @@ function testarPagamentos(PDO $db): void
     $g->iniciar($outra,'');
     $transacoes[90] = $dados(90,$outra,$g->obter($outra)['valor'],222);
     $evento(90,'plataforma','loja2');
-    verificar($venc()===$antes && $val('SELECT status FROM lojistas WHERE id=2')==='ativo',
-        'cobrança da central para outro lojista não altera assinatura local');
+    verificar($venc()===$antes && $val('SELECT status FROM lojistas WHERE id=2')==='suspenso' && $g->obter($outra)['motivo']!==null,
+        'pagamento preserva suspensão manual e assinatura local');
     $config('plataforma','teste');
     $sim = $g->reservar('plano',$loja,'checkout');
     $g->iniciar($sim,'');

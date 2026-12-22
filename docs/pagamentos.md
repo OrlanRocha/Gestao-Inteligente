@@ -89,3 +89,13 @@ O resumo considera a data de liquidação local. Taxas somam fee_details do coll
 O Mercado Pago controla as retentativas de assinatura. O GEIN acompanha cada fatura por webhook e consulta periódica, avisa os donos ativos pelo sistema até três vezes, com intervalo mínimo de 24 horas, e interrompe os avisos ao confirmar a recuperação. A data de débito é a informada pelo provedor. Não há nova cobrança independente ou disparo de e-mail. Confira faturas sem recuperação no painel da plataforma. Checkouts vencidos aparecem separadamente e não são cobrados outra vez.
 
 Referências do Mercado Pago — [contestações](https://www.mercadopago.com.br/developers/pt/reference/online-payments/checkout-api/chargebacks/get-chargeback/get), [reclamações](https://www.mercadopago.com.br/developers/en/reference/claims/get-claim-details/get) e [faturas](https://www.mercadopago.com.br/developers/en/reference/online-payments/subscriptions/get-authorized-payment/get).
+
+## Régua de cobrança dos planos
+
+Aplique a migração 028 antes de atualizar o agendador. A mesma fila bin/pagamentos.php executa a régua depois de conciliar os pagamentos. No painel da plataforma, abra Central financeira e configure a antecedência e a tolerância entre 0 e 30 dias. Os padrões são 3 e 5 dias. A suspensão e os canais começam desligados. A configuração afeta planos pagos existentes mesmo com o Mercado Pago em teste. Confira os contatos e as autorizações de envio antes de ativar.
+
+Habilite SMTP e Evolution API nas integrações da plataforma e os canais correspondentes na régua. O destinatário é o e-mail ou telefone cadastrado no lojista. Cada canal recebe um aviso por etapa e vencimento, sem recuperar etapas passadas. Falhas têm até três tentativas espaçadas por 15 minutos enquanto a etapa ainda é válida. Se uma execução interrompida deixar a entrega incerta por 30 minutos, o histórico indica conferir. Verifique o provedor antes de reenviar. Enviado indica aceitação pelo serviço.
+
+A vigência usa a maior data entre lojista e assinatura local. A suspensão começa no dia seguinte ao fim da tolerância. O dono pode regularizar pelo Meu Plano. Operadores e novos pedidos da loja ficam bloqueados. Pagamento confirmado reativa a suspensão por atraso e preserva bloqueios administrativos. Desativar a régua interrompe novas suspensões e não desfaz as anteriores.
+
+MRR soma os valores mensais contratados em produção nas lojas ativas com contrato autorizado. ARR projeta doze meses de MRR. São estimativas brutas, independentes dos recebimentos liquidados no período. O risco soma faturas de produção ainda sem recuperação.

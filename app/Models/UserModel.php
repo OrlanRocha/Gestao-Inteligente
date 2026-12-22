@@ -22,7 +22,7 @@ class UserModel extends Model
     public function lojaAtual(): ?array
     {
         return $this->db->query(
-            'SELECT l.id, l.usuario_id, l.status FROM lojistas l
+            'SELECT l.id, l.usuario_id, l.status, l.suspenso_regua FROM lojistas l
              WHERE l.id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)'
         )->fetch(PDO::FETCH_ASSOC) ?: null;
     }
@@ -43,7 +43,8 @@ class UserModel extends Model
         $lojaId = 0;
         if ($conta['perfil'] !== 'admin') {
             $loja = $this->lojaAtual();
-            if (!$loja || !in_array($loja['status'], ['ativo', 'trial'], true)) {
+            $conta['somente_plano'] = $conta['perfil']==='dono' && !empty($loja['suspenso_regua']) && $loja['status']==='suspenso';
+            if (!$loja || (!$conta['somente_plano'] && !in_array($loja['status'], ['ativo', 'trial'], true))) {
                 return null;
             }
             $lojaId = (int) $loja['id'];

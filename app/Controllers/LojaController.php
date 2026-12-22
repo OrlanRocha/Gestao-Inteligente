@@ -344,6 +344,9 @@ class LojaController extends Controller
 
     public function pedir(): void
     {
+        if (!empty((new \App\Models\UserModel())->lojaAtual()['suspenso_regua'])) {
+            throw new InvalidArgumentException('Loja temporariamente indisponível para novos pedidos.');
+        }
         $empCheck = $this->empresa->empresa();
         $statusLoja = MeuPlanoModel::lojaEstaAberta($empCheck);
         if (!$statusLoja['aberta']) {

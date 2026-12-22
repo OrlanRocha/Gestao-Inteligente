@@ -35,7 +35,12 @@ $licIlimitado = !empty($licencas['ilimitado']);
     </button>
 </div>
 
-<!-- 1. Resumo do Plano Ativo + Vencimento + Custo + Pagar Agora -->
+<?php if (!empty(\App\Core\Auth::user()['somente_plano'])): ?>
+<section class="gein-card">
+    <h2>Plano suspenso por atraso</h2>
+    <p>Confira a renovação abaixo. O acesso volta automaticamente quando o GEIN confirmar o pagamento da mensalidade.</p>
+</section>
+<?php endif ?>
 <section class="gein-card gein-tab-panel active" id="mp-tab-resumo">
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
         <div>

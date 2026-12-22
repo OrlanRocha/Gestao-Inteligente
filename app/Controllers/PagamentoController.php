@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\{Auth,Controller,Database,Session};
-use App\Pagamentos\{Cobrancas,Configuracao};
+use App\Pagamentos\{Cobrancas,Configuracao,Regua};
 use DomainException;
 
 final class PagamentoController extends Controller
@@ -37,6 +37,13 @@ final class PagamentoController extends Controller
         return 'loja_'.$this->loja();
     }
 
+    public function regua(): void
+    {
+        if (!Auth::isSuperAdmin()) throw new DomainException('Acesso restrito.');
+        (new Regua(Database::connection()))->configurar($this->entrada());
+        $this->redirect('/pagamentos/central?escopo=plataforma','success','Régua de cobrança atualizada.');
+    }
+
     public function central(): void
     {
         $db = Database::connection();
@@ -45,6 +52,7 @@ final class PagamentoController extends Controller
         $inicio = (string)($_GET['inicio'] ?? date('Y-m-01'));
         $fim = (string)($_GET['fim'] ?? date('Y-m-d'));
         $dados = (new Cobrancas($db))->central($conta,$ambiente,$inicio,$fim);
+        if ($conta==='plataforma') $dados+=(new Regua($db))->painel();
         $this->render('pagamentos/central',$dados+compact('conta','ambiente','inicio','fim')+['title'=>'Central financeira']);
     }
 

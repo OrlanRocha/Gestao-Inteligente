@@ -52,6 +52,12 @@ class Router
                     return;
                 }
 
+                if ($route['auth'] && !empty(Auth::user()['somente_plano'])
+                    && !in_array($path,['/meu-plano','/meu-plano/pagar','/meu-plano/recorrencia'],true)) {
+                    header('Location: /meu-plano',true,303);
+                    return;
+                }
+
                 if (!empty($route['roles']) && !Auth::hasRole($route['roles'])) {
                     $this->handleForbidden();
                     return;

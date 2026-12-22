@@ -74,7 +74,7 @@ class AssinaturaModel extends Model
             throw new DomainException('Status de assinatura inválido.');
         }
 
-        $stmt = $this->db->prepare('UPDATE assinaturas SET status = :status, updated_at = NOW() WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE assinaturas SET suspensa_regua = 0, status = :status, updated_at = NOW() WHERE id = :id');
         $stmt->bindValue(':status', $status);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();

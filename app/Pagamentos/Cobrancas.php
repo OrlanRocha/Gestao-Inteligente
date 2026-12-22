@@ -82,7 +82,7 @@ final class Cobrancas
                 $conta = 'plataforma';
                 if ($id===(int)$emp['lojista_id']) {
                     $a = $this->linha('SELECT * FROM assinaturas WHERE id=? FOR UPDATE',[$emp['assinatura_id']]);
-                    if (!$a || $a['status']==='cancelada') {
+                    if (!$a || $a['status']==='cancelada' || ($a['status']==='suspensa' && !$a['suspensa_regua'])) {
                         throw new DomainException('Confira a assinatura vinculada à instalação.');
                     }
                     $assinatura = $a['id'];
@@ -345,23 +345,23 @@ final class Cobrancas
     {
         $l = $this->linha('SELECT * FROM lojistas WHERE id=? FOR UPDATE',[$c['lojista_id']]);
         $pl = $this->linha('SELECT * FROM planos WHERE id=? AND ativo=1',[$c['plano_id']]);
-        if (!$l || !$pl || $l['status']==='cancelado') {
+        if (!$l || !$pl || $l['status']==='cancelado' || ($l['status']==='suspenso' && !$l['suspenso_regua'])) {
             return false;
         }
         $intervalo = $c['recorrencia'] ? '1 MONTH' : '30 DAY';
         if ($c['assinatura_id']) {
             $a = $this->linha('SELECT a.* FROM assinaturas a JOIN empresa e ON e.assinatura_id=a.id
                 WHERE a.id=? AND e.lojista_id=? FOR UPDATE',[$c['assinatura_id'],$c['lojista_id']]);
-            if (!$a || $a['status']==='cancelada') {
+            if (!$a || $a['status']==='cancelada' || ($a['status']==='suspensa' && !$a['suspensa_regua'])) {
                 return false;
             }
             $this->executar("INSERT INTO pagamentos_plano(assinatura_id,valor,forma_pagamento,status,referencia,pago_em)
                 VALUES (?,?,?,'pago',?,NOW())",[$a['id'],$c['valor'],$p['meio'],$c['chave']]);
-            $this->executar("UPDATE assinaturas SET status='ativa',plano_id=?,plano=?,valor_mensal=?,
+            $this->executar("UPDATE assinaturas SET status='ativa',suspensa_regua=0,plano_id=?,plano=?,valor_mensal=?,
                 fim_vigencia=DATE_ADD(GREATEST(COALESCE(fim_vigencia,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
                 [$pl['id'],$pl['nome'],$c['valor'],$a['id']]);
         }
-        $this->executar("UPDATE lojistas SET status='ativo',plano_id=?,limite_usuarios=?,
+        $this->executar("UPDATE lojistas SET status='ativo',suspenso_regua=0,plano_id=?,limite_usuarios=?,
             vencimento=DATE_ADD(GREATEST(COALESCE(vencimento,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
             [$pl['id'],$pl['limite_usuarios'],$l['id']]);
         if (!$c['assinatura_id'] || (int)$a['plano_id']===(int)$pl['id']) {
@@ -405,6 +405,6 @@ final class Cobrancas
                 $falhas++;
             }
         }
-        return $falhas;
+        return $falhas + (new Regua($this->db))->processar();
     }
 }

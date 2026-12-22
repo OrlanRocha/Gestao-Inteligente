@@ -39,6 +39,7 @@ $contrato['status']='authorized';
 $g->sincronizarContrato($ref);
 verificar($antes===$venc(),'autorização sem pagamento não renova');
 $valorMensal=$contrato['auto_recurring']['transaction_amount'];
+verificar((float)$regua->painel()['metricas']['mrr']==(float)$valorMensal,'MRR inclui contrato autorizado');
 $faturas[]=['id'=>555,'preapproval_id'=>'abc123','payment'=>['id'=>999,'status'=>'approved'],'transaction_amount'=>$valorMensal,'currency_id'=>'BRL'];
 $transacoes[999]=$dados(999,$ref,$valorMensal,222);
 $faturas[0]['payment']['status']='rejected';

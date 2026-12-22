@@ -140,7 +140,7 @@ class LojistaModel extends Model
                      telefone = :tel,
                      endereco = :end,
                      limite_usuarios = :lim,
-                     status = :status,
+                     suspenso_regua = IF(status = :novo_status, suspenso_regua, 0), status = :status,
                      vencimento = :venc,
                      updated_at = NOW()
                  WHERE id = :id'
@@ -157,6 +157,7 @@ class LojistaModel extends Model
             $stmt->bindValue(':status', $status);
             $stmt->bindValue(':venc', trim((string) ($data['vencimento'] ?? '')) ?: null);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
+            $stmt->bindValue(':novo_status', $status);
             $stmt->execute();
         } catch (PDOException $e) {
             if ((int) $e->getCode() === 23000) {

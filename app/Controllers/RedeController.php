@@ -74,8 +74,17 @@ final class RedeController extends Controller
 
     public function plataforma(): void
     {
+        header('Cache-Control: no-store');
         $db=Database::connection();
         $dados=['chamados'=>(new RedeModel())->chamados(true)];
+        if (\App\Core\Empresas::id()==='principal' && \App\Core\Empresas::ativa()) {
+            $painel=new \App\Services\PainelSaas($db,Auth::id());
+            $dados['acessosSaas']=$painel->acessos(Auth::isSuperAdmin());
+            if (Auth::isSuperAdmin()) {
+                $dados['fila']=$db->query('SELECT id,empresa,url,estado,atualizado FROM painel_fila ORDER BY id DESC LIMIT 20')->fetchAll();
+                $dados['eventos']=$db->query('SELECT e.*,u.nome FROM painel_eventos e LEFT JOIN usuarios u ON u.id=e.autor ORDER BY e.id DESC LIMIT 40')->fetchAll();
+            }
+        }
         if (Auth::isSuperAdmin()) {
             if (\App\Core\Empresas::id()==='principal' && \App\Core\Empresas::ativa()) {
                 $dados['empresas']=\App\Services\CarteiraEmpresas::resumo();
@@ -91,6 +100,25 @@ final class RedeController extends Controller
             return;
         }
         $this->render('rede/plataforma',$dados+['title'=>'Gestão da plataforma']);
+    }
+
+    public function saas(): void
+    {
+        if (\App\Core\Empresas::id()!=='principal' || !\App\Core\Empresas::ativa()) {
+            throw new LimitePlano('Gestão disponível somente no domínio principal.');
+        }
+        $d=$this->dados();
+        $painel=new \App\Services\PainelSaas(Database::connection(),Auth::id());
+        if (($d['acao'] ?? '')==='consultar' && Auth::role()==='suporte_gein') {
+            header('Cache-Control: no-store');
+            $dados=$painel->diagnostico((int)$d['acesso']);
+            $this->render('rede/diagnostico',['title'=>'Diagnóstico supervisionado','diagnostico'=>$dados]);
+            return;
+        }
+        if (!Auth::isSuperAdmin()) throw new LimitePlano('Ação restrita à administração central.');
+        $painel->administrar($d);
+        $this->redirect('/plataforma','success',in_array($d['acao'],['cadastrar','dominio'],true)
+            ? 'Solicitação enviada à fila de provisionamento.' : 'Alteração registrada.');
     }
 
     public function atender(): void

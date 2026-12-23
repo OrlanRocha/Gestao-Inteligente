@@ -50,6 +50,7 @@ try {
         && !$db->query('SELECT loja_pausada FROM empresa')->fetchColumn()
         && $db->query("SELECT status FROM assinaturas WHERE plano_id=2")->fetchColumn()==='ativa',
         'arquivos, filiais, faturamento, configurações e contrato isolados');
+    require __DIR__.'/painel.php';
     $lista['sul']['database']=$lista['norte']['database'];
     file_put_contents($tmp,json_encode($lista));
     try {

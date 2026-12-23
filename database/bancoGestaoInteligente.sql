@@ -1509,3 +1509,35 @@ ALTER TABLE assinaturas MODIFY cliente_id BIGINT UNSIGNED NULL,
 UPDATE assinaturas a JOIN empresa e ON e.assinatura_id=a.id
     SET a.lojista_id=e.lojista_id,a.cliente_id=NULL
     WHERE a.lojista_id IS NULL AND e.lojista_id IS NOT NULL;
+
+-- 032_painel_saas.sql
+CREATE TABLE IF NOT EXISTS painel_fila (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    empresa VARCHAR(32) NOT NULL,
+    url VARCHAR(255) NOT NULL,
+    dados TEXT NULL,
+    estado ENUM('pendente','processando','concluido','falhou') NOT NULL DEFAULT 'pendente',
+    autor BIGINT UNSIGNED NOT NULL,
+    criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX(estado,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS painel_suporte (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    empresa VARCHAR(32) NOT NULL,
+    atendente BIGINT UNSIGNED NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    motivo VARCHAR(240) NOT NULL,
+    expira DATETIME NOT NULL,
+    revogado DATETIME NULL,
+    INDEX(atendente,expira)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS painel_eventos (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    empresa VARCHAR(32) NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    evento VARCHAR(300) NOT NULL,
+    criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

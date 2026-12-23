@@ -8,7 +8,7 @@ use PDO;
 
 final class ProvisionarEmpresa
 {
-    public static function criar(PDO $db, array $d): void
+    public static function preparar(array $d): array
     {
         foreach (['empresa','documento','responsavel','email','senha','admin','senha_admin','plano'] as $campo) {
             if (trim((string)($d[$campo] ?? '')) === '') throw new DomainException("Informe $campo.");
@@ -16,6 +16,19 @@ final class ProvisionarEmpresa
         if (!filter_var($d['email'], FILTER_VALIDATE_EMAIL) || !filter_var($d['admin'], FILTER_VALIDATE_EMAIL)
             || strcasecmp($d['email'],$d['admin']) === 0 || min(strlen($d['senha']),strlen($d['senha_admin'])) < 12
             || $d['senha'] === $d['senha_admin']) throw new DomainException('Confira os e-mails e senhas.');
+        $d['hashAdmin'] = password_hash($d['senha_admin'], PASSWORD_DEFAULT);
+        $d['hashDono'] = password_hash($d['senha'], PASSWORD_DEFAULT);
+        unset($d['senha'], $d['senha_admin']);
+        return $d;
+    }
+
+    public static function criar(PDO $db, array $d): void
+    {
+        self::instalar($db,self::preparar($d));
+    }
+
+    public static function instalar(PDO $db, array $d): void
+    {
         if ($db->query('SHOW TABLES')->fetchColumn() !== false) throw new DomainException('Use uma base vazia.');
         $sql = file_get_contents(dirname(__DIR__,2).'/database/bancoGestaoInteligente.sql');
         foreach ((new InstallerService($db))->splitSqlStatements($sql) as $s) {
@@ -32,8 +45,8 @@ final class ProvisionarEmpresa
             $p=$q->fetch(PDO::FETCH_ASSOC);
             if (!$p) throw new DomainException('Plano desconhecido.');
             $q=$db->prepare('INSERT INTO usuarios(nome,email,senha,perfil,ativo) VALUES (?,?,?,?,1)');
-            $hashAdmin = password_hash($d['senha_admin'], PASSWORD_DEFAULT);
-            $hashDono = password_hash($d['senha'], PASSWORD_DEFAULT);
+            $hashAdmin = $d['hashAdmin'];
+            $hashDono = $d['hashDono'];
             $q->execute(['Administração GEIN', $d['admin'], $hashAdmin, 'admin']);
             $q->execute([$d['responsavel'], $d['email'], $hashDono, 'dono']);
             $uid=$db->lastInsertId();

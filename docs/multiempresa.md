@@ -4,7 +4,23 @@ O Apache atende todos os domínios com o mesmo DocumentRoot em public e mod_rewr
 
 Sem app/Config/empresas.local.json, o sistema mantém o funcionamento de uma empresa. Ao cadastrar a segunda, a base atual vira principal. O instalador web fica bloqueado e os usuários precisam entrar novamente. Domínios desconhecidos recebem 404. Cada domínio tem contas e permissões próprias. O administrador da principal vê em /plataforma um resumo de contratos, mensalidades, pagamentos de plano no mês e filiais. A gestão detalhada exige login no domínio correspondente.
 
-## Cadastrar uma empresa
+## Painel central
+
+Aplique database/migrations/032_painel_saas.sql na principal. Para a primeira instalação, crie app/Config/empresas.local.json com o domínio da principal e o nome da base existente. Preserve o arquivo se ele já existir.
+
+```json
+{"principal":{"database":"geinprincipal","url":"https://gestao.exemplo.com"}}
+```
+
+Em /plataforma, o administrador principal cadastra empresas, edita o plano e vencimento e suspende ou reativa lojas. A edição usa os planos da base selecionada, altera limites e preço imediatamente e não emite cobrança. Para contratos com recorrência ou cobrança em andamento use o fluxo financeiro da empresa. Suspender não cancela a recorrência. O modo de suporte permite somente consultas de diagnóstico, por pessoa e empresa, durante 15, 30 ou 60 minutos. O administrador consulta o histórico e revoga autorizações pelo painel.
+
+Agende `php bin/painel.php NOME_DA_BASE_PRINCIPAL` a cada minuto em uma conta técnica separada. Forneça DB_NAME, host e porta da principal, GEIN_DDL_USER e GEIN_DDL_PASSWORD somente ao processo de provisionamento. Ele precisa ler e atualizar painel_fila, publicar o catálogo, criar bases, tabelas, funções, gatilhos, views e usuários e conceder SELECT, INSERT, UPDATE, DELETE e EXECUTE nas bases geradas. Defina GEIN_APP_DB_ORIGIN para o host do aplicativo se for diferente de localhost. Proteja o código executado pela tarefa contra gravação pelo servidor web. Não use o usuário root em produção.
+
+Configure GEIN_DOMINIOS no Apache e no processo de provisionamento com a lista de domínios autorizados, separados por vírgula, sem protocolo. Verifique previamente propriedade, DNS, HTTPS e roteamento do domínio ao mesmo DocumentRoot. A troca remove a URL antiga. Atualize os webhooks e links públicos. No ambiente local com principal em 127.0.0.1 ou localhost com porta, use http://sul.localhost:8300 como exemplo.
+
+Os pedidos guardam apenas hashes das senhas iniciais, descartados após o processamento. Se houver falha, revise o log do processo, o domínio e eventuais bases e contas parcialmente criadas antes de repetir. Faça backup do catálogo e de todas as bases.
+
+## Cadastro alternativo por linha de comando
 
 1. Faça backup. Configure no CLI o mesmo DB_NAME, DB_HOST, DB_PORT e credenciais da instalação web. Crie uma base MariaDB vazia utf8mb4 no mesmo servidor. Crie um usuário exclusivo com SELECT, INSERT, UPDATE, DELETE e EXECUTE somente nessa base. Use nomes de banco sem curingas nas concessões.
 2. Forneça GEIN_DDL_USER e GEIN_DDL_PASSWORD ao processo de provisionamento com permissão para criar tabelas, índices, funções, views e gatilhos na nova base. Mantenha os definidores desses objetos válidos. Não grave credenciais administrativas no ambiente web.

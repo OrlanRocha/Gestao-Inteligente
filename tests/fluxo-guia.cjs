@@ -1,0 +1,122 @@
+const {chromium}=require('playwright-core');
+const {spawn}=require('node:child_process');
+const {once}=require('node:events');
+const assert=require('node:assert/strict');
+const {randomBytes}=require('node:crypto');
+const net=require('node:net');
+
+async function run(){
+    const env={...process.env,GEIN_TEST_DB:'gein_test_'+randomBytes(8).toString('hex')};
+    const fixture=spawn('php',['tests/fluxo-guia.php'],{env,stdio:['pipe','pipe','inherit']});
+    const encerrado=once(fixture,'exit');
+    let browser,server,ok=false;
+    try {
+        const senha=await Promise.race([once(fixture.stdout,'data').then(([line])=>line.toString().trim()),
+            encerrado.then(()=>{throw Error('Falha ao preparar o banco temporário');})]);
+        assert.match(senha,/^[a-f0-9]{32}$/);
+        fixture.stdout.pipe(process.stdout,{end:false});
+        const reserva=net.createServer().listen(0,'127.0.0.1');
+        await once(reserva,'listening');
+        const host='127.0.0.1:'+reserva.address().port;
+        reserva.close();
+        await once(reserva,'close');
+        server=spawn('php',['-S',host,'-t','public','tests/fluxo-guia.php'],{env});
+        server.stderr.on('data',line=>{if(/Fatal|Warning/.test(line)) console.error(line.toString());});
+        browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome',headless:true});
+        const login=async width=>{
+            const p=await browser.newPage({baseURL:'http://'+host,viewport:{width,height:860}});
+            p.setDefaultTimeout(6000);
+            p.on('pageerror',e=>console.error(e.message));
+            await p.goto('/login');
+            await p.fill('input[name=email]','dono@example.org');
+            await p.fill('input[name=senha]',senha);
+            await p.click('form.form-login button[type=submit]');
+            await p.waitForURL('**/dashboard');
+            return p;
+        };
+        const a=await login(1280);
+        const salvar=async(p,sel)=>{
+            const resposta=p.waitForResponse(r=>r.url().endsWith('/dashboard/guia'));
+            await p.click(sel);
+            assert.equal((await resposta).status(),200);
+            await p.waitForFunction(()=>!document.querySelector('#guia-sync').textContent);
+        };
+        const abrir=async(p,etapa)=>{
+            await p.goto('/dashboard');
+            const item=p.locator('[data-step="'+etapa+'"]');
+            if(!await item.evaluate(e=>e.open)) await item.locator('summary').click();
+            await item.locator('a').click();
+        };
+        assert.equal(await a.textContent('#op-progress'),'0 de 6');
+        const invalido=await a.request.post('/dashboard/guia',{data:{_uo:'0',alteracoes:{delivery:true}}});
+        assert.equal(invalido.status(),403);
+        await a.evaluate(()=>{
+            const guia=document.querySelector('#primeiros-passos');
+            localStorage.setItem(guia.dataset.key,JSON.stringify({delivery:true}));
+        });
+        const migrado=a.waitForResponse(r=>r.url().endsWith('/dashboard/guia'));
+        await a.reload();
+        assert.equal((await migrado).status(),200);
+        await a.waitForFunction(()=>document.querySelector('#op-progress').textContent==='1 de 6');
+        assert.ok(await a.evaluate(()=>!localStorage.getItem(document.querySelector('#primeiros-passos').dataset.key)));
+        console.log('OK proteção de sessão e importação das preferências antigas');
+        await salvar(a,'#op-close');
+        const b=await login(390);
+        assert.equal(await b.locator('#primeiros-passos').evaluate(e=>e.open),false);
+        assert.equal(await b.textContent('#op-progress'),'1 de 6');
+        await salvar(b,'.op-guide');
+        console.log('OK retomada em outra sessão');
+        await abrir(b,'estoque');
+        await b.fill('#np-sku','QA10');
+        await b.fill('#np-desc','Suco de laranja');
+        await b.fill('#np-qtd','5');
+        await b.fill('#np-preco','8.50');
+        await b.click('#gein-side-modal form button[type=submit]');
+        await b.waitForSelector('td code:text("QA10")');
+        console.log('OK estoque');
+        await abrir(a,'produtos');
+        const modal=a.locator('#gein-side-modal form');
+        await modal.locator('[name=sku]').fill('SUCO');
+        await modal.locator('[name=nome]').fill('Suco natural');
+        await modal.locator('[name=preco_venda]').fill('8.50');
+        await modal.locator('[name=estoque_id]').selectOption({index:1});
+        await modal.locator('button[type=submit]').click();
+        await a.waitForSelector('td strong:text("Suco natural")');
+        await a.goto('/dashboard');
+        assert.equal(await a.textContent('#op-progress'),'3 de 6');
+        const vitrine=a.waitForEvent('popup');
+        await a.click('[data-step=loja] a');
+        const menu=await vitrine;
+        await menu.waitForSelector('.if-prod-title:text("Suco natural")');
+        await menu.close();
+        await salvar(a,'[data-step=loja] button');
+        console.log('OK cadastro no cardápio e conferência da vitrine');
+        await abrir(b,'caixa');
+        assert.equal(await b.textContent('.op-heading h1'),'Caixa');
+        await b.fill('#caixa-abertura','50');
+        await b.click('form[action="/caixa/abrir"] button[type=submit]');
+        await b.waitForSelector('#fechamento-valor');
+        console.log('OK caixa aberto');
+        await abrir(a,'pos');
+        await a.click('.pos-product-card');
+        await a.click('[data-act=inc]');
+        await a.click('[data-pay=dinheiro]');
+        await a.click('#pos-finalizar-wrap');
+        assert.ok(await a.isChecked('#pos-finalizar'));
+        await a.click('#pos-submit-btn');
+        await a.waitForURL(/\/pos\?recibo=\d+/);
+        await b.goto('/dashboard');
+        assert.equal(await b.textContent('#op-progress'),'6 de 6');
+        await salvar(b,'#op-close');
+        await a.goto('/dashboard');
+        assert.equal(await a.locator('#primeiros-passos').evaluate(e=>e.open),false);
+        ok=true;
+    } finally {
+        await browser?.close();
+        server?.kill();
+        if (fixture.exitCode===null) fixture.stdin.end(ok?'verificar\n':'encerrar\n');
+        const [code]=await encerrado;
+        assert.equal(code,0);
+    }
+}
+run().catch(e=>{console.error(e);process.exitCode=1;});

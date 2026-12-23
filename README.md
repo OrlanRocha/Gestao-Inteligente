@@ -132,4 +132,8 @@ Meu Plano apresenta o consumo e sugere o plano mais barato acima do atual que co
 
 Entre como proprietário e abra /dashboard. O guia usa o saldo disponível, o catálogo ativo, o caixa do operador e os pedidos da unidade. As etapas de estoque e produtos abrem os respectivos cadastros. Confira o cardápio pelo link da unidade. Pule etapas opcionais quando a operação não usar entrega ou catálogo. Abertura de caixa e venda são operações reais.
 
-O navegador guarda etapas puladas, confirmação da vitrine e preferência de recolher o guia por usuário e unidade. O botão Guia da loja permite retomá-lo. Ao mudar de dispositivo essas preferências começam novamente. A venda pausada no PDV também fica no navegador, separada por usuário e unidade. Retome vendas pausadas antes de atualizar de uma versão que usava uma chave compartilhada.
+Aplique a migração [033_guia.sql](database/migrations/033_guia.sql) em cada base antes de atualizar o sistema. As etapas concluídas, as escolhas de pular e rever, a conferência da vitrine e a preferência de recolher o guia são salvas por usuário e unidade. O botão Guia da loja permite retomá-lo em outro dispositivo. Ao abrir o painel no navegador anterior, o sistema importa preferências locais que ainda não existem no banco. Recarregue o painel para buscar mudanças feitas em outra sessão.
+
+O teste de navegador usa Chrome, Node.js e playwright-core 1.66.1. Execute `node tests/fluxo-guia.cjs` a partir da raiz com TEST_USER e TEST_PASSWORD de um MariaDB de teste local, sem db.local.php. Ele provisiona uma empresa temporária, alterna entre duas sessões, valida o pedido pago, o saldo e a gaveta e remove a base ao final.
+
+A venda pausada no PDV continua no navegador, separada por usuário e unidade. Retome vendas pausadas antes de atualizar de uma versão que usava uma chave compartilhada.

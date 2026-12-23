@@ -41,6 +41,15 @@ function testarRede(PDO $db): void
     recusar(fn()=>$rede->ativar($gerente,0));
     $rede->ativar($dono,$norte);
     $guia=new \App\Models\DashboardModel($db);
+    $progresso=new \App\Models\GuiaModel($db);
+    $progresso->salvar(4,['loja'=>true,'delivery'=>true],true);
+    $progresso->salvar(4,['delivery'=>false]);
+    $salvo=$progresso->salvar(4,['delivery'=>true,'closed'=>true],true);
+    verificar($salvo['loja']==='conferido' && $salvo['delivery']==='pendente' && $salvo['closed']==='fechado',
+        'importação preserva decisões mais recentes do guia');
+    verificar(!isset($progresso->carregar($uid)['loja']),'preferências separadas por usuário');
+    recusar(fn()=>$progresso->salvar(4,['loja'=>'feito']));
+    recusar(fn()=>$progresso->salvar(4,['unidade'=>true]));
     $inicio=$guia->primeirosPassos($uid);
     verificar($inicio['estoque'] && !$inicio['caixa'] && !$inicio['pos'], 'guia detecta saldo da filial antes da primeira venda');
     $caixa->abrir(10,'Gerente Norte',$uid,null,$tn);
@@ -50,8 +59,11 @@ function testarRede(PDO $db): void
     recusar(fn()=>$pdv->criarVenda(['tipo'=>'balcao'],[['produto_id'=>$item,'quantidade'=>1]],$uid));
     $pedido=$pdv->criarVenda(['tipo'=>'balcao','forma_pagamento'=>'dinheiro','finalizar_imediato'=>1],
         [['produto_id'=>$produto,'quantidade'=>1]],$uid);
+    $progresso->carregar(4);
+    verificar($progresso->salvar(4,['pos'=>true])['pos']==='feito','venda confirmada prevalece sobre preferência antiga');
     verificar($guia->primeirosPassos($uid)['pos'] && !$guia->primeirosPassos($uid)['delivery'], 'guia distingue venda de balcão e entrega');
     $rede->ativar($dono,0);
+    verificar(!isset($progresso->carregar(4)['loja']),'progresso do guia separado por filial');
     verificar(!$guia->primeirosPassos($uid)['caixa'], 'guia separa o caixa de cada unidade');
     verificar(!$pdv->findWithItems($pedido) && (float)$estoque->find($item)['quantidade']===7.5,'venda da filial não altera saldo nem histórico da matriz');
     $res=$rede->relatorio(date('Y-m-01'),date('Y-m-d'));

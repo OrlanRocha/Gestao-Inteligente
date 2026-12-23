@@ -1,6 +1,6 @@
 <?php
 use App\Core\Auth;
-if (isset($passos)) require __DIR__.'/guia.php';
+if (isset($progresso)) require __DIR__.'/guia.php';
 $indicadores=[
     ['pos','Pedidos em aberto',$metrics['pedidosAbertos'],'/pos#abertos'],
     ['relatorios','Recebido hoje','R$ '.number_format((float)$metrics['faturamentoDia'],2,',','.'),'/relatorios'],

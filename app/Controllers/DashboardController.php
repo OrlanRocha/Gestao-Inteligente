@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
-use App\Core\Controller;
+use App\Core\{Auth,Controller,Session};
+use App\Models\GuiaModel;
 use App\Models\DashboardModel;
 use App\Models\EstoqueModel;
 use App\Models\PdvModel;
@@ -18,6 +19,18 @@ class DashboardController extends Controller
         private readonly PontoModel $ponto = new PontoModel(),
         private readonly PdvModel $pdv = new PdvModel()
     ) {
+    }
+
+    public function salvarGuia(): void
+    {
+        $d = $this->input();
+        if (!Session::verifyCsrf($d['csrf'] ?? null) || (string)($d['_uo'] ?? '') !== (string)Auth::unidade()) {
+            $this->json(['erro'=>'Atualize a página antes de continuar.'],403);
+            return;
+        }
+        $alteracoes = is_array($d['alteracoes'] ?? null) ? $d['alteracoes'] : [];
+        $estado = (new GuiaModel())->salvar(Auth::id(), $alteracoes, ($d['importar'] ?? false) === true);
+        $this->json(['estado'=>$estado]);
     }
 
     public function index(): void
@@ -47,14 +60,15 @@ class DashboardController extends Controller
             if (!\App\Core\Auth::can($perm)) $data[$key]=[];
         }
         if (!\App\Core\Auth::can('estoque')) $data['recentStock']=[];
+        if (Auth::isDono()) {
+            header('Cache-Control: no-store');
+            $data['progresso']=(new GuiaModel())->carregar(Auth::id());
+        }
         if ($this->wantsJson()) {
             $this->json(['data' => $data]);
             return;
         }
 
-        if (\App\Core\Auth::isDono()) {
-            $data['passos']=$this->dashboard->primeirosPassos(\App\Core\Auth::id());
-        }
         $this->render('dashboard/index', $data);
     }
 }

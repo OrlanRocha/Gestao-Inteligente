@@ -25,10 +25,10 @@ class IntegracaoController extends Controller
     {
         $isSuper = Auth::isSuperAdmin();
         $escopoReq = isset($_GET['escopo']) ? trim((string) $_GET['escopo']) : ($isSuper ? 'plataforma' : 'loja');
-        $escopo = ($isSuper && $escopoReq === 'plataforma') ? 'plataforma' : 'loja';
+        $escopo = $isSuper ? 'plataforma' : 'loja';
 
-        $cfgPlataforma = $this->integracoes->getByEscopo('plataforma');
-        $cfgLoja = $this->integracoes->getByEscopo('loja');
+        $cfgPlataforma = $isSuper ? $this->integracoes->getByEscopo('plataforma') : [];
+        $cfgLoja = $isSuper ? [] : $this->integracoes->getByEscopo('loja');
         $cfgAtual = $escopo === 'plataforma' ? $cfgPlataforma : $cfgLoja;
         $disparos = $this->integracoes->historicoDisparos(40);
 
@@ -57,7 +57,7 @@ class IntegracaoController extends Controller
         $input = $this->input();
         $isSuper = Auth::isSuperAdmin();
         $escopoReq = trim((string) ($input['escopo'] ?? ($isSuper ? 'plataforma' : 'loja')));
-        $escopo = ($isSuper && $escopoReq === 'plataforma') ? 'plataforma' : 'loja';
+        $escopo = $isSuper ? 'plataforma' : 'loja';
 
         $this->integracoes->salvar($escopo, $input);
         Audit::log('integracoes', 'salvar_config', "Atualizou configurações de E-mail/WhatsApp ({$escopo})");
@@ -75,7 +75,7 @@ class IntegracaoController extends Controller
         $input = $this->input();
         $isSuper = Auth::isSuperAdmin();
         $escopoReq = trim((string) ($input['escopo'] ?? ($isSuper ? 'plataforma' : 'loja')));
-        $escopo = ($isSuper && $escopoReq === 'plataforma') ? 'plataforma' : 'loja';
+        $escopo = $isSuper ? 'plataforma' : 'loja';
 
         $cfg = $this->integracoes->getByEscopo($escopo);
         $res = $this->evolution->testarConexao($cfg);
@@ -101,7 +101,7 @@ class IntegracaoController extends Controller
         $mensagem = trim((string) ($input['mensagem'] ?? ''));
         $isSuper = Auth::isSuperAdmin();
         $escopoReq = trim((string) ($input['escopo'] ?? ($isSuper ? 'plataforma' : 'loja')));
-        $escopo = ($isSuper && $escopoReq === 'plataforma') ? 'plataforma' : 'loja';
+        $escopo = $isSuper ? 'plataforma' : 'loja';
 
         if ($destinatario === '' || $mensagem === '') {
             throw new InvalidArgumentException('Informe o destinatário e a mensagem.');

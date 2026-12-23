@@ -33,12 +33,12 @@ $esc=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
     <?php endforeach ?>
 </details>
 <h3>Filiais</h3>
-<p class="gein-muted">Unidades adicionais da loja. O cadastro compartilha o caixa e o estoque desta instalação.</p>
+<p class="gein-muted">Cada filial tem estoque e caixas próprios. <a href="/rede">Gerenciar unidades e transferências</a></p>
 <?php foreach ($consumo['filiais'] as $filial): ?>
-    <form method="post" action="/meu-plano/filiais" class="gein-inline" data-confirm="Remover esta filial do cadastro?">
+    <form method="post" action="/meu-plano/filiais" class="gein-inline" data-confirm="Arquivar a unidade e preservar o histórico?">
         <input type="hidden" name="csrf" value="<?= $esc($csrfToken) ?>">
         <strong><?= $esc($filial['nome']) ?></strong> <?= $esc($filial['endereco']) ?>
-        <button class="gein-btn secondary" name="remover" value="<?= (int)$filial['id'] ?>">Remover</button>
+        <button class="gein-btn secondary" name="remover" value="<?= (int)$filial['id'] ?>">Arquivar</button>
     </form>
 <?php endforeach ?>
 <form method="post" action="/meu-plano/filiais" class="gein-inline">

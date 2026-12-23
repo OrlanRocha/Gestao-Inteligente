@@ -63,13 +63,49 @@ class Router
                     return;
                 }
 
-                if ($route['auth'] && Auth::check()) {
+                if ($route['auth'] && Auth::plataforma()) {
+                    $publico=preg_match('~^/(dashboard|painel|plataforma|perfil|notificacoes)(/|$)~D',$path);
+                    $gestao=Auth::isSuperAdmin() && preg_match('~^/(lojistas|perfis|assinaturas|configuracoes|planos/recursos|pagamentos|integracoes|logs)(/|$)~D',$path);
+                    if (!$publico && !$gestao) {
+                        $this->handleForbidden();
+                        return;
+                    }
+                    Database::connection()->exec('SET @gein_uo=4294967295');
+                } elseif ($route['auth'] && Auth::check()) {
+                    $rede=new \App\Models\RedeModel();
+                    $user=Auth::user();
+                    $unidades=$rede->permitidas($user);
+                    if (!$unidades) {
+                        $this->handleForbidden();
+                        return;
+                    }
+                    if (!isset($unidades[Auth::unidade()])) Session::set('uo',array_key_first($unidades));
+                    Auth::$ferramentas=$rede->ativar($user,Auth::unidade());
+                    Session::set('uo_nome',$unidades[Auth::unidade()]);
+                    $origem=$_SERVER['HTTP_X_GEIN_UO'] ?? $_POST['_uo'] ?? null;
+                    if ($origem!==null && (string)$origem!==(string)Auth::unidade()) {
+                        throw new \DomainException('A unidade mudou em outra aba. Atualize a tela antes de continuar.');
+                    }
                     $plano=(new \App\Models\RecursosModel())->plano();
                     Auth::definirPlano($plano);
                     $modulo=$route['permission'] ?? '';
                     if (!\App\Models\RecursosModel::permite($plano,$modulo)) {
                         (new \App\Models\RecursosModel())->exigirModulo($modulo);
                     }
+                }
+                if (preg_match('~^/loja(/|$)~',$path)) {
+                    $id=(int)($path==='/loja' ? ($_GET['uo'] ?? 0) : Session::get('cardapio_uo',0));
+                    $rede=new \App\Models\RedeModel();
+                    if (!isset($rede->unidades()[$id])) {
+                        $this->handleNotFound($path);
+                        return;
+                    }
+                    if ((int)Session::get('cardapio_uo',0)!==$id) {
+                        Session::remove('frete_confirmado');
+                        Session::remove('loja_otp');
+                    }
+                    Session::set('cardapio_uo',$id);
+                    Database::connection()->exec('SET @gein_uo='.$id);
                 }
                 if ($path==='/loja' || $path==='/loja/pedido' || str_starts_with($path,'/loja/cliente/')) {
                     (new \App\Models\RecursosModel())->exigirModulo('loja');

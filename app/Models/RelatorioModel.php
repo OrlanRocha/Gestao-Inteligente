@@ -19,7 +19,7 @@ class RelatorioModel extends Model
                 COALESCE(SUM(desconto), 0) AS descontos,
                 COALESCE(SUM(total-reembolsado), 0) AS faturamento_total,
                 COALESCE(AVG(total-reembolsado), 0) AS ticket_medio
-             FROM pedidoloja
+             FROM uo_pedidoloja
              WHERE DATE(pago_em) BETWEEN :inicio AND :fim
                AND pagamento_status = 'pago'"
         );
@@ -33,7 +33,7 @@ class RelatorioModel extends Model
     {
         $stmt = $this->db->prepare(
             "SELECT r.forma_pagamento, COUNT(DISTINCT r.pedido_id) AS quantidade, SUM(r.valor) AS total
-             FROM pedido_pagamentos r JOIN pedidoloja p ON p.id = r.pedido_id
+             FROM uo_pedido_pagamentos r JOIN uo_pedidoloja p ON p.id = r.pedido_id
              WHERE p.pagamento_status = 'pago' AND DATE(p.pago_em) BETWEEN :inicio AND :fim
              GROUP BY r.forma_pagamento ORDER BY total DESC"
         );
@@ -47,7 +47,7 @@ class RelatorioModel extends Model
     {
         $stmt = $this->db->prepare(
             "SELECT tipo, COUNT(*) AS quantidade, COALESCE(SUM(total-reembolsado), 0) AS total
-             FROM pedidoloja
+             FROM uo_pedidoloja
              WHERE DATE(pago_em) BETWEEN :inicio AND :fim
                AND pagamento_status = 'pago'
              GROUP BY tipo
@@ -63,8 +63,8 @@ class RelatorioModel extends Model
     {
         $stmt = $this->db->prepare(
             "SELECT i.descricao, SUM(i.quantidade) AS qtd_vendida, COALESCE(SUM(i.subtotal), 0) AS receita
-             FROM pedido_itens i
-             INNER JOIN pedidoloja p ON p.id = i.pedido_id
+             FROM uo_pedido_itens i
+             INNER JOIN uo_pedidoloja p ON p.id = i.pedido_id
              WHERE DATE(p.pago_em) BETWEEN :inicio AND :fim
                AND p.pagamento_status = 'pago'
              GROUP BY i.descricao
@@ -84,8 +84,8 @@ class RelatorioModel extends Model
                     COUNT(*) AS total_entregas,
                     COALESCE(SUM(p.taxa_entrega), 0) AS total_taxas,
                     COALESCE(SUM(p.total), 0) AS valor_entregue
-             FROM pedidoloja p
-             LEFT JOIN usuarios u ON u.id = p.motoboy_id
+             FROM uo_pedidoloja p
+             LEFT JOIN uo_usuarios u ON u.id = p.motoboy_id
              WHERE p.tipo = 'delivery'
                AND DATE(p.pago_em) BETWEEN :inicio AND :fim
                AND p.pagamento_status = 'pago'
@@ -104,8 +104,8 @@ class RelatorioModel extends Model
             "SELECT COALESCE(u.nome, CONCAT('Colaborador #', r.colaborador_id)) AS colaborador,
                     COUNT(*) AS turnos,
                     COALESCE(SUM(TIMESTAMPDIFF(MINUTE, r.inicio, COALESCE(r.fim, NOW()))), 0) AS minutos_totais
-             FROM registros_ponto r
-             LEFT JOIN usuarios u ON u.id = r.colaborador_id
+             FROM uo_registros_ponto r
+             LEFT JOIN uo_usuarios u ON u.id = r.colaborador_id
              WHERE DATE(r.inicio) BETWEEN :inicio AND :fim
              GROUP BY r.colaborador_id, u.nome
              ORDER BY minutos_totais DESC"
@@ -121,9 +121,9 @@ class RelatorioModel extends Model
         $stmt = $this->db->prepare(
             "SELECT numero_pedido, cliente_nome, tipo, mesa_comanda,
                     (SELECT GROUP_CONCAT(DISTINCT r.forma_pagamento ORDER BY r.forma_pagamento)
-                     FROM pedido_pagamentos r WHERE r.pedido_id = pedidoloja.id) AS forma_pagamento,
+                     FROM uo_pedido_pagamentos r WHERE r.pedido_id = uo_pedidoloja.id) AS forma_pagamento,
                     subtotal, taxa_entrega, desconto, total, status, created_at, pago_em
-             FROM pedidoloja
+             FROM uo_pedidoloja
              WHERE DATE(pago_em) BETWEEN :inicio AND :fim AND pagamento_status = 'pago'
              ORDER BY pago_em DESC"
         );
@@ -136,8 +136,8 @@ class RelatorioModel extends Model
     public function estoqueCsv(): array
     {
         return $this->db->query(
-            'SELECT sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, updated_at
-             FROM estoque ORDER BY descricao ASC'
+            'SELECT sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, updated_at
+             FROM uo_estoque ORDER BY descricao ASC'
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
 }

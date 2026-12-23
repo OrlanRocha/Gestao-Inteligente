@@ -402,7 +402,7 @@ class InstallerService
         $out[] = 'SET FOREIGN_KEY_CHECKS = 0;';
         $out[] = '';
 
-        $tables = $pdo->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) ?: [];
+        $tables = $pdo->query("SHOW FULL TABLES WHERE Table_type='BASE TABLE'")->fetchAll(PDO::FETCH_COLUMN) ?: [];
         foreach ($tables as $table) {
             $tName = (string) $table;
             $createRow = $pdo->query("SHOW CREATE TABLE `{$tName}`")->fetch(PDO::FETCH_ASSOC);
@@ -440,6 +440,10 @@ class InstallerService
             }
         }
 
+        // As tabelas contêm todas as unidades. Recriar as visões e gatilhos após a carga.
+        if (in_array('rede_acessos',$tables,true)) {
+            $out[] = (string)file_get_contents($this->rootDir.'/database/migrations/031_rede.sql');
+        }
         $out[] = 'SET FOREIGN_KEY_CHECKS = 1;';
         $out[] = '';
 
@@ -515,15 +519,15 @@ class InstallerService
         $ignorados = 0;
         $erros = [];
 
-        $checkEst = $pdo->prepare('SELECT id FROM estoque WHERE sku = :sku LIMIT 1');
+        $checkEst = $pdo->prepare('SELECT id FROM uo_estoque WHERE sku = :sku LIMIT 1');
         $estoque = new \App\Models\EstoqueModel($pdo);
-        $checkPrd = $pdo->prepare('SELECT id FROM produtos WHERE sku = :sku LIMIT 1');
+        $checkPrd = $pdo->prepare('SELECT id FROM uo_produtos WHERE sku = :sku LIMIT 1');
         $insPrd = $pdo->prepare(
-            'INSERT INTO produtos (sku, nome, descricao, categoria, preco_venda, estoque_id, permite_personalizar, ativo, created_at, updated_at)
+            'INSERT INTO uo_produtos (sku, nome, descricao, categoria, preco_venda, estoque_id, permite_personalizar, ativo, created_at, updated_at)
              VALUES (:sku, :nome, :desc, :cat, :venda, :est_id, 0, 1, NOW(), NOW())'
         );
         $updPrd = $pdo->prepare(
-            'UPDATE produtos
+            'UPDATE uo_produtos
              SET nome = :nome, descricao = :desc, categoria = :cat, preco_venda = :venda, estoque_id = :est_id, ativo = 1, updated_at = NOW()
              WHERE id = :id'
         );

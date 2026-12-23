@@ -28,7 +28,7 @@ final class PagamentoController extends Controller
         if (!in_array(Auth::role(),['admin','dono'],true)) {
             throw new DomainException('Acesso restrito ao responsável pela conta.');
         }
-        if (($_GET['escopo'] ?? '')==='plataforma') {
+        if (Auth::isSuperAdmin() || ($_GET['escopo'] ?? '')==='plataforma') {
             if (!Auth::isSuperAdmin()) {
                 throw new DomainException('Acesso restrito à administração da plataforma.');
             }

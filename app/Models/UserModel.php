@@ -31,7 +31,7 @@ class UserModel extends Model
     public function contaDaInstalacao(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT u.id, u.nome, u.email, u.perfil, u.lojista_id, u.senha, DATABASE() AS base
+            'SELECT u.id, u.nome, u.email, u.perfil, u.lojista_id, u.unidade_id, u.senha, DATABASE() AS base
              FROM usuarios u JOIN perfis_permissoes p ON p.codigo = u.perfil
              WHERE u.id = ? AND u.ativo = 1'
         );
@@ -41,7 +41,8 @@ class UserModel extends Model
             return null;
         }
         $lojaId = 0;
-        if ($conta['perfil'] !== 'admin') {
+        if ($conta['perfil']==='suporte_gein' && $conta['lojista_id']!==null) return null;
+        if (!in_array($conta['perfil'],['admin','suporte_gein'],true)) {
             $loja = $this->lojaAtual();
             $conta['somente_plano'] = $conta['perfil']==='dono' && !empty($loja['suspenso_regua']) && $loja['status']==='suspenso';
             if (!$loja || (!$conta['somente_plano'] && !in_array($loja['status'], ['ativo', 'trial'], true))) {
@@ -71,7 +72,7 @@ class UserModel extends Model
     public function all(): array
     {
         $sql = 'SELECT id, nome, cpf, email, perfil, ativo, lojista_id, created_at, updated_at
-                FROM usuarios
+                FROM uo_usuarios
                 ORDER BY nome ASC';
         return $this->db->query($sql)->fetchAll();
     }
@@ -79,7 +80,7 @@ class UserModel extends Model
     public function ativos(): array
     {
         $sql = 'SELECT id, nome, email, perfil
-                FROM usuarios
+                FROM uo_usuarios
                 WHERE ativo = 1 AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
                 ORDER BY nome ASC';
         return $this->db->query($sql)->fetchAll();
@@ -167,8 +168,8 @@ class UserModel extends Model
             throw new DomainException('Defina a loja desta instalação antes de cadastrar a equipe.');
         }
         $this->invalidarLinks($email);
-        $sql = 'INSERT INTO usuarios (lojista_id, nome, cpf, email, senha, perfil, ativo, created_at, updated_at)
-                VALUES (:loja, :nome, :cpf, :email, :senha, :perfil, :ativo, NOW(), NOW())';
+        $sql = 'INSERT INTO usuarios (unidade_id, lojista_id, nome, cpf, email, senha, perfil, ativo, created_at, updated_at)
+                VALUES (gein_unidade(), :loja, :nome, :cpf, :email, :senha, :perfil, :ativo, NOW(), NOW())';
 
         try {
             $stmt = $this->db->prepare($sql);

@@ -12,7 +12,7 @@ final class PixModel extends Model
     public function verificarLivre(int $pedido): void
     {
         $this->verificarGateway($pedido);
-        $stmt = $this->db->prepare('SELECT chave FROM pix_cobrancas WHERE ativo=? FOR UPDATE');
+        $stmt = $this->db->prepare('SELECT chave FROM uo_pix_cobrancas WHERE ativo=? FOR UPDATE');
         $stmt->execute([$pedido]);
         if ($stmt->fetchColumn()) {
             throw new DomainException('Há um Pix em andamento. Consulte a cobrança antes de alterar o pedido.');
@@ -32,7 +32,7 @@ final class PixModel extends Model
     {
         $this->db->beginTransaction();
         try {
-            $stmt = $this->db->prepare('SELECT *, total-valor_pago saldo FROM pedidoloja WHERE id=? FOR UPDATE');
+            $stmt = $this->db->prepare('SELECT *, total-valor_pago saldo FROM uo_pedidoloja WHERE id=? FOR UPDATE');
             $stmt->execute([$id]);
             $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
             if (!$pedido) {
@@ -72,7 +72,7 @@ final class PixModel extends Model
             }
             (new CaixaModel($this->db))->bloquearAberta($operador);
             $this->verificarGateway($id);
-            $stmt = $this->db->prepare('SELECT * FROM pix_cobrancas WHERE ativo=? FOR UPDATE');
+            $stmt = $this->db->prepare('SELECT * FROM uo_pix_cobrancas WHERE ativo=? FOR UPDATE');
             $stmt->execute([$id]);
             $atual = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($atual && $atual['provedor_id']) {
@@ -89,7 +89,7 @@ final class PixModel extends Model
                 return $atual;
             }
             $chave = bin2hex(random_bytes(16));
-            $this->db->prepare("INSERT INTO pix_cobrancas (chave,pedido_id,operador_id,email_hash,valor,estado)
+            $this->db->prepare("INSERT INTO uo_pix_cobrancas (chave,pedido_id,operador_id,email_hash,valor,estado)
                 VALUES (?,?,?,?,?,'criando')")->execute([$chave,$id,$operador,$hash,$p['saldo']]);
             return ['primeira'=>true,'chave'=>$chave,'pedido_id'=>$id,'provedor_id'=>null,'valor'=>$p['saldo']];
         });
@@ -97,7 +97,7 @@ final class PixModel extends Model
         // A chamada externa não mantém bloqueios no pedido nem no caixa.
         $r = $provedor($c,$email);
         if (isset($r['recusa_http']) && !empty($c['primeira'])) {
-            $this->db->prepare("UPDATE pix_cobrancas SET estado='cancelado' WHERE chave=? AND estado='criando'")
+            $this->db->prepare("UPDATE uo_pix_cobrancas SET estado='cancelado' WHERE chave=? AND estado='criando'")
                 ->execute([$c['chave']]);
             throw new DomainException('Criação recusada pelo provedor. Confira as credenciais e os dados do pagador. Atualize o PDV.');
         }
@@ -109,7 +109,7 @@ final class PixModel extends Model
             throw new DomainException('Dados divergentes no Pix. Confira a cobrança no provedor.');
         }
         return $this->transacao($id, function ($pedido) use ($c,$id,$externo,$r,$operador) {
-            $stmt = $this->db->prepare('SELECT * FROM pix_cobrancas WHERE chave=? FOR UPDATE');
+            $stmt = $this->db->prepare('SELECT * FROM uo_pix_cobrancas WHERE chave=? FOR UPDATE');
             $stmt->execute([$c['chave']]);
             $atual = $stmt->fetch(PDO::FETCH_ASSOC);
             if ($atual['provedor_id'] && $atual['provedor_id']!==$externo) {
@@ -123,7 +123,7 @@ final class PixModel extends Model
                 'cancelled','rejected' => 'cancelado',
                 default => 'pendente',
             };
-            $this->db->prepare('UPDATE pix_cobrancas SET estado=?,provedor_id=? WHERE chave=?')
+            $this->db->prepare('UPDATE uo_pix_cobrancas SET estado=?,provedor_id=? WHERE chave=?')
                 ->execute([$estado,$externo,$c['chave']]);
             if ($estado==='pago') {
                 if ($pedido['saldo'] !== $c['valor'] || (float)($r['transaction_amount_refunded'] ?? 0)>0) {

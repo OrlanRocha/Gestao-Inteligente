@@ -13,7 +13,7 @@ final class Audit
         try {
             $user = Auth::user();
             $stmt = Database::connection()->prepare(
-                'INSERT INTO logs_sistema (usuario_id, usuario_nome, acao, modulo, detalhes, ip, created_at)
+                'INSERT INTO uo_logs_sistema (usuario_id, usuario_nome, acao, modulo, detalhes, ip, created_at)
                  VALUES (:usuario_id, :usuario_nome, :acao, :modulo, :detalhes, :ip, NOW())'
             );
             $uid = $user ? (int) $user['id'] : null;

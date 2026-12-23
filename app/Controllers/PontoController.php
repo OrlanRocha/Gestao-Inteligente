@@ -46,7 +46,7 @@ class PontoController extends Controller
         $inicio = trim((string) ($input['inicio'] ?? '')) ?: date('Y-m-d H:i:s');
         $observacao = trim((string) ($input['observacao'] ?? ''));
 
-        if ($colaborador <= 0) {
+        if ($colaborador <= 0 || !in_array($colaborador,array_map('intval',array_column($this->users->ativos(),'id')),true)) {
             throw new InvalidArgumentException('Selecione um colaborador válido.');
         }
 

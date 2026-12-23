@@ -22,6 +22,10 @@ class DashboardController extends Controller
 
     public function index(): void
     {
+        if (\App\Core\Auth::plataforma()) {
+            $this->redirect('/plataforma');
+            return;
+        }
         $data = [
             'title' => 'Dashboard Operacional',
             'metrics' => $this->dashboard->overview(),
@@ -35,6 +39,14 @@ class DashboardController extends Controller
             'chartCanais' => $this->dashboard->vendasPorCanal(),
         ];
 
+        if (!\App\Core\Auth::can('financeiro') && !\App\Core\Auth::can('relatorios') && !\App\Core\Auth::isDono()) {
+            $data['metrics']['faturamentoDia']=0;
+            $data['chart7Days']=$data['chartCanais']=[];
+        }
+        foreach (['usuarios'=>'recentUsers','clientes'=>'recentClients','estoque'=>'lowStock','ponto'=>'openShifts','pos'=>'openOrders'] as $perm=>$key) {
+            if (!\App\Core\Auth::can($perm)) $data[$key]=[];
+        }
+        if (!\App\Core\Auth::can('estoque')) $data['recentStock']=[];
         if ($this->wantsJson()) {
             $this->json(['data' => $data]);
             return;

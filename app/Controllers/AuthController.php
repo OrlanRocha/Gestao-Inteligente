@@ -51,6 +51,11 @@ class AuthController extends Controller
             return;
         }
 
+        if (Auth::plataforma()) {
+            \App\Core\Database::connection()->exec('SET @gein_uo=4294967295');
+        } else {
+            (new \App\Models\RedeModel())->ativar(Auth::user(),Auth::unidade());
+        }
         Audit::log('autenticacao', 'login', 'Acesso realizado por ' . ($user['email'] ?? ''));
 
         if ($this->wantsJson()) {

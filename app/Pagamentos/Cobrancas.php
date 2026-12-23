@@ -63,7 +63,7 @@ final class Cobrancas
             $assinatura = null;
             if ($tipo==='venda') {
                 $loja = (int)$emp['lojista_id'];
-                $p = $this->linha('SELECT *,total-valor_pago saldo FROM pedidoloja WHERE id=? FOR UPDATE',[$id]);
+                $p = $this->linha('SELECT *,total-valor_pago saldo FROM uo_pedidoloja WHERE id=? FOR UPDATE',[$id]);
                 if (!$loja || !$p || $p['status']==='cancelado' || $p['saldo']<=0 || !in_array($p['pagamento_status'],['pendente','parcial'],true)) {
                     throw new DomainException('Pedido indisponível.');
                 }
@@ -125,6 +125,9 @@ final class Cobrancas
                 (chave,provedor,conta,ambiente,recebedor,finalidade,alvo,lojista_id,plano_id,assinatura_id,canal,valor,descricao,estado,criado,limite,vencimento,proxima)
                 VALUES (?,'mercadopago',?,?,?,?,?,?,?,?,?,?,?,'criando',?,?,?,?)",
                 [$chave,$conta,$o['ambiente'],$o['recebedor'],$tipo,$id,$loja,$plano ?: null,$assinatura,$canal,$valor,$descricao,$agora,$limite,$vence,$limite]);
+            if ($tipo==='venda') {
+                $this->executar('UPDATE gateway_cobrancas SET unidade_id=gein_unidade() WHERE chave=?',[$chave]);
+            }
             if ($tipo==='plano') {
                 $this->executar('UPDATE gateway_cobrancas SET mensalidade=?,proporcional_ate=?,plano_origem=?,promocao=?,desconto_plano=? WHERE chave=?',
                     [$mensal,$ate,$origem ?: null,$cupom ?: null,$desconto,$chave]);
@@ -235,6 +238,7 @@ final class Cobrancas
     {
         $this->transacao(function () use ($chave,$lista,$completa) {
             $c = $this->obter($chave,true);
+            if ($c['finalidade']==='venda') $this->executar('SET @gein_uo=?',[$c['unidade_id']]);
             $aprovados = [];
             $pendente = false;
             $revisao = function ($motivo) use ($chave,$c) {
@@ -330,20 +334,21 @@ final class Cobrancas
     private function liberar(array $c): void
     {
         if ($c['finalidade']==='venda') {
+            $this->executar('SET @gein_uo=?',[$c['unidade_id']]);
             (new PdvModel($this->db))->cancelarReservaOnline((int)$c['alvo']);
         }
     }
 
     private function venda(array $c, array $p): bool
     {
-        $v = $this->linha('SELECT *,total-valor_pago saldo FROM pedidoloja WHERE id=? FOR UPDATE',[$c['alvo']]);
+        $v = $this->linha('SELECT *,total-valor_pago saldo FROM uo_pedidoloja WHERE id=? FOR UPDATE',[$c['alvo']]);
         if (!$v || $v['status']==='cancelado' || $v['saldo']!==$c['valor']
             || (int)$this->linha('SELECT lojista_id FROM empresa ORDER BY id LIMIT 1')['lojista_id']!==(int)$c['lojista_id']) {
             return false;
         }
-        $this->executar('INSERT INTO pedido_pagamentos(pedido_id,forma_pagamento,valor,cobranca) VALUES (?,?,?,?)',
+        $this->executar('INSERT INTO uo_pedido_pagamentos(pedido_id,forma_pagamento,valor,cobranca) VALUES (?,?,?,?)',
             [$c['alvo'],$p['meio'],$c['valor'],$c['chave']]);
-        $this->executar("UPDATE pedidoloja SET pagamento_status='pago',valor_pago=total,pago_em=NOW(),forma_pagamento=?,
+        $this->executar("UPDATE uo_pedidoloja SET pagamento_status='pago',valor_pago=total,pago_em=NOW(),forma_pagamento=?,
             kds_status=IF(aguarda_gateway=1 AND ?=1,'pendente',kds_status),aguarda_gateway=0 WHERE id=?",
             [$p['meio'],(int)\App\Models\RecursosModel::permite((new \App\Models\RecursosModel($this->db))->plano(),'kds'),$c['alvo']]);
         return true;
@@ -405,6 +410,7 @@ final class Cobrancas
                 }
             }
         }
+        $this->executar('SET @gein_uo=0');
         $this->processarCiclos();
         $this->avisarAtrasos();
         $pendentes = $this->executar("SELECT chave FROM gateway_cobrancas WHERE estado='pago' AND pagamento IS NOT NULL

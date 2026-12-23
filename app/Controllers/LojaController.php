@@ -32,6 +32,11 @@ class LojaController extends Controller
     public function index(): void
     {
         $empresa = $this->empresa->empresa();
+        $filial=\App\Core\Database::connection()->query('SELECT nome,endereco FROM filiais WHERE id=gein_unidade() AND ativa=1 AND lojista_id=(SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)')->fetch();
+        if ($filial) {
+            $empresa['nome_fantasia'].=' · '.$filial['nome'];
+            $empresa['endereco']=$filial['endereco'];
+        }
         $produtosCardapio = $this->produtos->disponiveisParaLoja();
 
         // Fallback se ainda não houver produtos no cardápio (também ocultando itens com saldo <= 1)
@@ -517,6 +522,11 @@ class LojaController extends Controller
         $codigo = rawurldecode((string) ($params['codigo'] ?? ''));
         $pedido = $this->pdv->findByCodigoWithItems($codigo);
         $empresa = $this->empresa->empresa();
+        $filial=\App\Core\Database::connection()->query('SELECT nome,endereco FROM filiais WHERE id=gein_unidade() AND ativa=1 AND lojista_id=(SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)')->fetch();
+        if ($filial) {
+            $empresa['nome_fantasia'].=' · '.$filial['nome'];
+            $empresa['endereco']=$filial['endereco'];
+        }
 
         if ($pedido === null) {
             http_response_code(404);

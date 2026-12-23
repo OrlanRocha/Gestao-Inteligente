@@ -34,6 +34,7 @@ class App
         } catch (DomainException $exception) {
             $this->handleException($exception, 422);
         } catch (Throwable $exception) {
+            error_log('GEIN '.get_class($exception).' em '.basename($exception->getFile()).' linha '.$exception->getLine());
             $this->handleException($exception, 500);
         }
     }

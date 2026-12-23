@@ -18,6 +18,7 @@ final class Auth
             return false;
         }
         Session::regenerate();
+        Session::set('uo',(int)$conta['unidade_id']);
         Session::set(self::SESSION_KEY, $conta);
         return true;
     }
@@ -69,6 +70,18 @@ final class Auth
         return (string) ($user['perfil'] ?? '');
     }
 
+    public static function plataforma(): bool
+    {
+        return in_array(self::role(),['admin','suporte_gein'],true);
+    }
+
+    public static function unidade(): int
+    {
+        return (int)Session::get('uo',0);
+    }
+
+    public static ?array $ferramentas=null;
+
     public static function isSuperAdmin(): bool
     {
         return self::role() === 'admin';
@@ -110,10 +123,13 @@ final class Auth
         if (!self::check()) {
             return false;
         }
+        if (self::plataforma()) return in_array($permission,['dashboard','perfil'],true)
+            || (self::isSuperAdmin() && in_array($permission,['integracoes','logs'],true));
+        if (!self::isDono() && in_array($permission,['meu_plano','integracoes'],true)) return false;
+        if (self::$ferramentas!==null && isset(\App\Models\RecursosModel::MODULOS[$permission])
+            && !in_array($permission,self::$ferramentas,true)) return false;
         if (self::$plano && !\App\Models\RecursosModel::permite(self::$plano,$permission)) return false;
-        if (self::isSuperAdmin()) {
-            return true;
-        }
+        if (self::isDono()) return true;
 
         $perfil = PerfilModel::getByCodigoCached(self::role());
         if ($perfil === null) {

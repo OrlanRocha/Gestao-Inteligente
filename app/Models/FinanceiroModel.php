@@ -43,11 +43,11 @@ final class FinanceiroModel extends Model
     {
         $movimento = (int)$this->db->lastInsertId();
         $stmt = $this->db->prepare(
-            "INSERT INTO financeiro_contas (tipo,descricao,valor,vencimento,movimento_id,usuario_id)
+            "INSERT INTO uo_financeiro_contas (tipo,descricao,valor,vencimento,movimento_id,usuario_id)
              SELECT 'compra', CONCAT('Compra #',c.id,' · ',f.razao_social), ROUND(m.quantidade*m.valor_unitario,2),
                     CURDATE(),m.id,m.usuario_id
-             FROM estoque_movimentacoes m JOIN compra_itens i ON i.id=m.compra_item_id
-             JOIN compras c ON c.id=i.compra_id JOIN fornecedores f ON f.id=c.fornecedor_id
+             FROM uo_estoque_movimentacoes m JOIN uo_compra_itens i ON i.id=m.compra_item_id
+             JOIN uo_compras c ON c.id=i.compra_id JOIN uo_fornecedores f ON f.id=c.fornecedor_id
              WHERE m.id=? AND i.id=? AND m.tipo='entrada' AND ROUND(m.quantidade*m.valor_unitario,2)>0"
         );
         $stmt->execute([$movimento,$item]);
@@ -84,18 +84,18 @@ final class FinanceiroModel extends Model
         if (!in_array($tipo, ['receita','fixa','variavel'], true) || $descricao === '' || mb_strlen($descricao)>200) {
             throw new DomainException('Confira a descrição e a categoria da conta.');
         }
-        $this->db->prepare('INSERT INTO financeiro_contas (tipo,descricao,valor,vencimento,usuario_id) VALUES (?,?,?,?,?)')
+        $this->db->prepare('INSERT INTO uo_financeiro_contas (tipo,descricao,valor,vencimento,usuario_id) VALUES (?,?,?,?,?)')
             ->execute([$tipo,$descricao,self::centavos((string)($d['valor'] ?? ''))/100,self::data($d['vencimento'] ?? ''),$usuario]);
     }
 
     private function alterar(array $d, int $usuario): void
     {
         $id = (int)($d['id'] ?? 0);
-        $conta = $this->consultar('SELECT tipo,valor FROM financeiro_contas WHERE id=? AND cancelado_em IS NULL FOR UPDATE', [$id])[0] ?? null;
+        $conta = $this->consultar('SELECT tipo,valor FROM uo_financeiro_contas WHERE id=? AND cancelado_em IS NULL FOR UPDATE', [$id])[0] ?? null;
         if (!$conta) {
             throw new DomainException('Conta indisponível.');
         }
-        $pago = (int)$this->consultar('SELECT COALESCE(SUM(valor)*100,0) AS pago FROM financeiro_baixas WHERE conta_id=?', [$id])[0]['pago'];
+        $pago = (int)$this->consultar('SELECT COALESCE(SUM(valor)*100,0) AS pago FROM uo_financeiro_baixas WHERE conta_id=?', [$id])[0]['pago'];
         $saldo = self::centavos($conta['valor']) - $pago;
         if ($saldo <= 0) {
             throw new DomainException('Conta já quitada.');
@@ -104,15 +104,15 @@ final class FinanceiroModel extends Model
             if ($pago || $conta['tipo'] === 'compra') {
                 throw new DomainException('Somente contas manuais sem baixas podem ser canceladas.');
             }
-            $this->db->prepare('UPDATE financeiro_contas SET cancelado_em=NOW(),cancelado_por=? WHERE id=?')->execute([$usuario,$id]);
+            $this->db->prepare('UPDATE uo_financeiro_contas SET cancelado_em=NOW(),cancelado_por=? WHERE id=?')->execute([$usuario,$id]);
         } elseif ($d['acao'] === 'reagendar') {
-            $this->db->prepare('UPDATE financeiro_contas SET vencimento=? WHERE id=?')->execute([self::data($d['vencimento'] ?? ''),$id]);
+            $this->db->prepare('UPDATE uo_financeiro_contas SET vencimento=? WHERE id=?')->execute([self::data($d['vencimento'] ?? ''),$id]);
         } else {
             $valor = self::centavos((string)($d['valor'] ?? ''));
             if ($valor > $saldo || !in_array($d['forma'] ?? '', self::FORMAS, true)) {
                 throw new DomainException('Confira a forma e o saldo pendente.');
             }
-            $this->db->prepare('INSERT INTO financeiro_baixas (conta_id,valor,forma,usuario_id) VALUES (?,?,?,?)')
+            $this->db->prepare('INSERT INTO uo_financeiro_baixas (conta_id,valor,forma,usuario_id) VALUES (?,?,?,?)')
                 ->execute([$id,$valor/100,$d['forma'],$usuario]);
         }
     }
@@ -123,15 +123,15 @@ final class FinanceiroModel extends Model
         $id = (int)($d['id'] ?? 0);
         $ref = trim((string)($d['referencia'] ?? ''));
         $sql = match ($origem) {
-            'conta' => 'SELECT valor FROM financeiro_baixas WHERE id=?',
-            'pedido' => 'SELECT ABS(valor) AS valor FROM pedido_pagamentos WHERE id=?',
+            'conta' => 'SELECT valor FROM uo_financeiro_baixas WHERE id=?',
+            'pedido' => 'SELECT ABS(valor) AS valor FROM uo_pedido_pagamentos WHERE id=?',
             default => throw new DomainException('Origem inválida.'),
         };
         $valor = $this->consultar($sql,[$id])[0]['valor'] ?? null;
         if (!$valor || $ref === '' || mb_strlen($ref)>100 || self::centavos($valor) !== self::centavos((string)($d['valor'] ?? ''))) {
             throw new DomainException('Confira a referência e o valor absoluto do extrato.');
         }
-        $this->db->prepare('INSERT INTO financeiro_conciliacoes (origem,movimento_id,referencia,usuario_id) VALUES (?,?,?,?)')
+        $this->db->prepare('INSERT INTO uo_financeiro_conciliacoes (origem,movimento_id,referencia,usuario_id) VALUES (?,?,?,?)')
             ->execute([$origem,$id,$ref,$usuario]);
     }
 
@@ -154,19 +154,19 @@ final class FinanceiroModel extends Model
     private function resumo(string $inicio, string $fim): array
     {
         $contas = $this->consultar(
-            "SELECT a.*, a.valor-COALESCE(b.pago,0) AS saldo FROM financeiro_contas a
-             LEFT JOIN (SELECT conta_id,SUM(valor) pago FROM financeiro_baixas GROUP BY conta_id) b ON b.conta_id=a.id
+            "SELECT a.*, a.valor-COALESCE(b.pago,0) AS saldo FROM uo_financeiro_contas a
+             LEFT JOIN (SELECT conta_id,SUM(valor) pago FROM uo_financeiro_baixas GROUP BY conta_id) b ON b.conta_id=a.id
              WHERE a.cancelado_em IS NULL HAVING saldo>0 ORDER BY a.vencimento,a.id"
         );
         $pedidos = (new RecebimentoModel($this->db))->pendentes();
         $extrato = $this->consultar(
             "SELECT x.*,c.referencia FROM (
                 SELECT 'pedido' origem,r.id,r.criado_em,CONVERT(r.forma_pagamento USING utf8mb4) COLLATE utf8mb4_unicode_ci forma,r.valor,CONVERT(CONCAT('Pedido ',p.numero_pedido) USING utf8mb4) COLLATE utf8mb4_unicode_ci descricao
-                FROM pedido_pagamentos r JOIN pedidoloja p ON p.id=r.pedido_id WHERE DATE(r.criado_em) BETWEEN ? AND ?
+                FROM uo_pedido_pagamentos r JOIN uo_pedidoloja p ON p.id=r.pedido_id WHERE DATE(r.criado_em) BETWEEN ? AND ?
                 UNION ALL
                 SELECT 'conta',b.id,b.criado_em,b.forma,IF(a.tipo='receita',b.valor,-b.valor),a.descricao
-                FROM financeiro_baixas b JOIN financeiro_contas a ON a.id=b.conta_id WHERE DATE(b.criado_em) BETWEEN ? AND ?
-             ) x LEFT JOIN financeiro_conciliacoes c ON c.origem=x.origem AND c.movimento_id=x.id
+                FROM uo_financeiro_baixas b JOIN uo_financeiro_contas a ON a.id=b.conta_id WHERE DATE(b.criado_em) BETWEEN ? AND ?
+             ) x LEFT JOIN uo_financeiro_conciliacoes c ON c.origem=x.origem AND c.movimento_id=x.id
              ORDER BY x.criado_em DESC,x.id DESC", [$inicio,$fim,$inicio,$fim]
         );
         $entradas = $saidas = $pagar = $receber = 0;
@@ -195,19 +195,19 @@ final class FinanceiroModel extends Model
         }
         $receber += $semData;
         $vendas = $this->consultar(
-            "SELECT COALESCE(SUM(total-reembolsado)*100,0) total FROM pedidoloja WHERE pagamento_status='pago' AND DATE(pago_em) BETWEEN ? AND ?", [$inicio,$fim]
+            "SELECT COALESCE(SUM(total-reembolsado)*100,0) total FROM uo_pedidoloja WHERE pagamento_status='pago' AND DATE(pago_em) BETWEEN ? AND ?", [$inicio,$fim]
         )[0]['total'];
         $custos = $this->consultar(
             "SELECT ROUND(COALESCE(SUM(m.quantidade*m.valor_unitario),0)*100) total
-             FROM estoque_movimentacoes m JOIN pedido_itens i ON i.id=m.pedido_item_id
-             JOIN pedidoloja p ON p.id=i.pedido_id WHERE m.tipo='saida' AND p.pagamento_status='pago' AND DATE(p.pago_em) BETWEEN ? AND ?", [$inicio,$fim]
+             FROM uo_estoque_movimentacoes m JOIN uo_pedido_itens i ON i.id=m.pedido_item_id
+             JOIN uo_pedidoloja p ON p.id=i.pedido_id WHERE m.tipo='saida' AND p.pagamento_status='pago' AND DATE(p.pago_em) BETWEEN ? AND ?", [$inicio,$fim]
         )[0]['total'];
         $perdas = $this->consultar(
-            "SELECT ROUND(COALESCE(SUM(quantidade*valor_unitario),0)*100) total FROM estoque_movimentacoes
+            "SELECT ROUND(COALESCE(SUM(quantidade*valor_unitario),0)*100) total FROM uo_estoque_movimentacoes
              WHERE tipo='perda' AND DATE(created_at) BETWEEN ? AND ?", [$inicio,$fim]
         )[0]['total'];
         $despesas = $this->consultar(
-            "SELECT a.tipo,SUM(b.valor)*100 total FROM financeiro_baixas b JOIN financeiro_contas a ON a.id=b.conta_id
+            "SELECT a.tipo,SUM(b.valor)*100 total FROM uo_financeiro_baixas b JOIN uo_financeiro_contas a ON a.id=b.conta_id
              WHERE DATE(b.criado_em) BETWEEN ? AND ? GROUP BY a.tipo", [$inicio,$fim]
         );
         $totais = array_column($despesas,'total','tipo');

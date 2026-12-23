@@ -6,7 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Models\AssinaturaModel;
-use App\Models\ClienteModel;
+use App\Models\LojistaModel;
 use App\Models\PlanoModel;
 use InvalidArgumentException;
 
@@ -14,7 +14,7 @@ class AssinaturaController extends Controller
 {
     public function __construct(
         private readonly AssinaturaModel $assinaturas = new AssinaturaModel(),
-        private readonly ClienteModel $clientes = new ClienteModel(),
+        private readonly LojistaModel $clientes = new LojistaModel(),
         private readonly PlanoModel $planos = new PlanoModel()
     ) {
     }
@@ -99,7 +99,7 @@ class AssinaturaController extends Controller
         $fim = trim((string) ($input['fim_vigencia'] ?? '')) ?: null;
 
         if ($clienteId <= 0 || ($planoId === null && $plano === '')) {
-            throw new InvalidArgumentException('Selecione um cliente e um plano válidos.');
+            throw new InvalidArgumentException('Selecione um lojista e um plano válidos.');
         }
 
         return [

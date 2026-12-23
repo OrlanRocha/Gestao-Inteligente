@@ -1,0 +1,59 @@
+<?php
+use App\Core\Auth;
+$e=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
+$csrf='<input type="hidden" name="csrf" value="'.$e($csrfToken).'">';
+?>
+<?php if (Auth::isSuperAdmin()): ?>
+<section class="gein-card">
+    <h2>Contratos e licenças</h2>
+    <div class="gein-inline">
+        <a class="gein-btn" href="/lojistas">Gerenciar lojistas</a>
+        <a class="gein-btn secondary" href="/assinaturas">Assinaturas</a>
+        <a class="gein-btn secondary" href="/planos/recursos">Recursos por plano</a>
+        <a class="gein-btn secondary" href="/pagamentos/central?escopo=plataforma">Receita e cobranças</a>
+    </div>
+    <div class="gein-table-wrap"><table class="gein-table">
+        <thead><tr><th>Lojista</th><th>Estado</th><th>Plano</th><th>Preço de tabela</th><th>Vencimento</th><th>Licenças</th><th>Filiais</th></tr></thead>
+        <tbody><?php foreach ($contratos as $l): ?>
+        <tr><td>#<?= $l['id'] ?> · <?= $e($l['nome_fantasia']) ?></td><td><?= $e($l['status']) ?></td><td><?= $e($l['nome']) ?></td>
+        <td>R$ <?= number_format((float)$l['valor_mensal'],2,',','.') ?></td><td><?= $e($l['vencimento'] ?? '—') ?></td>
+        <td><?= $l['licencas'] ?> / <?= $l['limite_usuarios']>=999?'∞':(int)$l['limite_usuarios'] ?></td><td><?= $l['filiais'] ?></td></tr>
+        <?php endforeach ?></tbody>
+    </table></div>
+</section>
+<?php endif ?>
+<section class="gein-card">
+    <h2>Chamados dos lojistas</h2>
+    <?php if (!$chamados): ?><p>Não há chamados registrados.</p><?php endif ?>
+    <?php foreach ($chamados as $c): ?>
+        <h3>#<?= $c['id'] ?> · <?= $e($c['nome_fantasia']) ?> · <?= $c['unidade']?'Unidade '.(int)$c['unidade']:'Matriz' ?></h3>
+        <p><?= $e($c['criado']) ?> · <?= $e($c['texto']) ?></p>
+        <?php if ($c['respondido']): ?><p>Resposta · <?= $e($c['resposta']) ?></p>
+        <?php else: ?>
+        <form method="post" action="/plataforma" class="gein-inline">
+            <?= $csrf ?><input type="hidden" name="id" value="<?= $c['id'] ?>">
+            <textarea name="texto" aria-label="Resposta ao chamado" required maxlength="1200"></textarea>
+            <button class="gein-btn" name="acao" value="responder">Responder e encerrar</button>
+        </form>
+        <?php endif ?>
+    <?php endforeach ?>
+</section>
+<?php if (Auth::isSuperAdmin()): ?>
+<section class="gein-card">
+    <h3>Equipe de suporte</h3>
+    <p>Atendentes podem visualizar e responder chamados. Os dados operacionais das lojas e a gestão de contratos permanecem restritos.</p>
+    <form method="post" action="/plataforma" class="gein-inline">
+        <?= $csrf ?><label>Nome <input name="nome" required maxlength="150"></label>
+        <label>E-mail <input type="email" required name="email"></label>
+        <label>Senha inicial <input type="password" autocomplete="new-password" required minlength="12" name="senha"></label>
+        <button class="gein-btn" name="acao" value="suporte">Criar atendente</button>
+    </form>
+    <?php foreach ($suporte as $p): ?>
+    <form method="post" action="/plataforma" class="gein-inline">
+        <?= $csrf ?><input type="hidden" name="id" value="<?= $p['id'] ?>">
+        <?= $e($p['nome'].' · '.$p['email']) ?>
+        <button class="gein-btn secondary" name="acao" value="alternar"><?= $p['ativo']?'Desativar':'Reativar' ?></button>
+    </form>
+    <?php endforeach ?>
+</section>
+<?php endif ?>

@@ -32,10 +32,10 @@ class PdvModel extends Model
     {
         try {
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
-                           (SELECT r.cobranca FROM pedido_pagamentos r WHERE r.pedido_id=pedidoloja.id AND r.cobranca IS NOT NULL
-                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
+                           (SELECT r.cobranca FROM uo_pedido_pagamentos r WHERE r.pedido_id=uo_pedidoloja.id AND r.cobranca IS NOT NULL
+                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM uo_pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE aguarda_gateway=0 AND status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')
                     ORDER BY created_at DESC
                     LIMIT :limit";
@@ -53,7 +53,7 @@ class PdvModel extends Model
         try {
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, forma_pagamento,
                            subtotal, desconto, total, observacao, status, kds_status, created_at
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE tipo IN ('mesa', 'comanda')
                       AND status IN ('aberto', 'em_andamento')
                     ORDER BY created_at DESC";
@@ -70,7 +70,7 @@ class PdvModel extends Model
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega,
                            observacao, status, kds_status, created_at, updated_at,
                            TIMESTAMPDIFF(MINUTE, created_at, NOW()) AS minutos_espera
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE kds_status IN ('pendente', 'em_preparo', 'pronto')
                       AND status <> 'cancelado'
                     ORDER BY created_at ASC";
@@ -85,10 +85,10 @@ class PdvModel extends Model
     {
         try {
             $sql = "SELECT id, numero_pedido, cliente_nome, tipo, mesa_comanda, endereco_entrega, forma_pagamento, pagamento_status, valor_pago,
-                           (SELECT r.cobranca FROM pedido_pagamentos r WHERE r.pedido_id=pedidoloja.id AND r.cobranca IS NOT NULL
-                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
+                           (SELECT r.cobranca FROM uo_pedido_pagamentos r WHERE r.pedido_id=uo_pedidoloja.id AND r.cobranca IS NOT NULL
+                            AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM uo_pedido_pagamentos e WHERE e.estorno_de=r.id) LIMIT 1) AS online,
                            subtotal, taxa_entrega, desconto, total, observacao, status, kds_status, created_at, updated_at
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE status IN ('concluido', 'cancelado')
                     ORDER BY updated_at DESC
                     LIMIT :limit";
@@ -103,7 +103,7 @@ class PdvModel extends Model
 
     public function findWithItems(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM pedidoloja WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_pedidoloja WHERE id = :id LIMIT 1');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         $pedido = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -113,7 +113,7 @@ class PdvModel extends Model
 
         $itensStmt = $this->db->prepare(
             'SELECT id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
-             FROM pedido_itens
+             FROM uo_pedido_itens
              WHERE pedido_id = :pedido_id'
         );
         $itensStmt->bindValue(':pedido_id', $id, PDO::PARAM_INT);
@@ -134,7 +134,7 @@ class PdvModel extends Model
             return $this->findWithItems((int) $cod);
         }
 
-        $stmt = $this->db->prepare('SELECT id FROM pedidoloja WHERE numero_pedido = :num LIMIT 1');
+        $stmt = $this->db->prepare('SELECT id FROM uo_pedidoloja WHERE numero_pedido = :num LIMIT 1');
         $stmt->bindValue(':num', $cod);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -156,7 +156,7 @@ class PdvModel extends Model
         $digits = preg_replace('/\D+/', '', $raw) ?: '';
         try {
             $sql = 'SELECT id, numero_pedido, cliente_nome, tipo, total, status, kds_status, delivery_status, created_at, updated_at
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE UPPER(numero_pedido) = UPPER(:cod)
                        OR (:digits1 <> "" AND (
                             REPLACE(REPLACE(REPLACE(REPLACE(COALESCE(cliente_telefone, ""), "(", ""), ")", ""), "-", ""), " ", "") LIKE :tel1
@@ -255,10 +255,11 @@ class PdvModel extends Model
             $clienteTelefone = null;
 
             if ($clienteId !== null) {
-                $cStmt = $this->db->prepare('SELECT razao_social, telefone FROM clientes WHERE id = :id LIMIT 1');
+                $cStmt = $this->db->prepare('SELECT razao_social, telefone FROM uo_clientes WHERE id = :id LIMIT 1');
                 $cStmt->bindValue(':id', $clienteId, PDO::PARAM_INT);
                 $cStmt->execute();
                 $cli = $cStmt->fetch(PDO::FETCH_ASSOC);
+                if (!$cli) throw new DomainException('Cliente indisponível nesta unidade.');
                 if ($cli) {
                     if ($clienteNome === '') {
                         $clienteNome = (string) $cli['razao_social'];
@@ -276,7 +277,7 @@ class PdvModel extends Model
                 : 'aberto';
 
             $insertPedido = $this->db->prepare(
-                'INSERT INTO pedidoloja
+                'INSERT INTO uo_pedidoloja
                  (numero_pedido, cliente_id, usuario_id, cliente_nome, cliente_telefone, tipo, mesa_comanda,
                   endereco_entrega, forma_pagamento, subtotal, taxa_entrega, desconto, total, observacao,
                   status, kds_status, created_at, updated_at)
@@ -305,12 +306,12 @@ class PdvModel extends Model
 
             $pedidoId = (int) $this->db->lastInsertId();
             $numeroPedido = sprintf('PDV-%04d', $pedidoId);
-            $this->db->prepare('UPDATE pedidoloja SET numero_pedido = ?, cupom_id = ?, caixa_id = ? WHERE id = ?')
+            $this->db->prepare('UPDATE uo_pedidoloja SET numero_pedido = ?, cupom_id = ?, caixa_id = ? WHERE id = ?')
                 ->execute([$numeroPedido, $cupomId, $caixa['id'] ?? null, $pedidoId]);
             $this->inserirItensEBaixarEstoque($pedidoId, $numeroPedido, $itensResolvidos, $usuarioId);
 
             if ($usuarioId === null && !empty($dados['gateway'])) {
-                $this->db->prepare("UPDATE pedidoloja SET aguarda_gateway=1,kds_status='nao_enviado' WHERE id=?")->execute([$pedidoId]);
+                $this->db->prepare("UPDATE uo_pedidoloja SET aguarda_gateway=1,kds_status='nao_enviado' WHERE id=?")->execute([$pedidoId]);
                 (new \App\Pagamentos\Cobrancas($this->db))->reservar('venda',$pedidoId,$dados['gateway']);
             }
             if ($statusInicial === 'concluido') {
@@ -364,7 +365,7 @@ class PdvModel extends Model
             $novoKds = $enviarKds ? 'pendente' : (string) ($pedido['kds_status'] ?? 'nao_enviado');
 
             $upd = $this->db->prepare(
-                'UPDATE pedidoloja
+                'UPDATE uo_pedidoloja
                  SET subtotal = :subtotal,
                      total = :total,
                      kds_status = :kds_status,
@@ -424,7 +425,7 @@ class PdvModel extends Model
                 throw new DomainException('Pedido cancelado não pode ser reaberto.');
             }
 
-            $stmt = $this->db->prepare('UPDATE pedidoloja SET status = :status, updated_at = NOW() WHERE id = :id');
+            $stmt = $this->db->prepare('UPDATE uo_pedidoloja SET status = :status, updated_at = NOW() WHERE id = :id');
             $stmt->bindValue(':status', $novoStatus);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
             $stmt->execute();
@@ -446,10 +447,10 @@ class PdvModel extends Model
     {
         $id = $pedido['id'];
         if ($pedido['cupom_id'] !== null) {
-            $this->db->prepare('UPDATE cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
+            $this->db->prepare('UPDATE uo_cupons_desconto SET usos_atuais = GREATEST(usos_atuais - 1, 0) WHERE id = ?')
                 ->execute([$pedido['cupom_id']]);
         }
-        $itens = $this->db->prepare('SELECT id, produto_id, quantidade, preco_unitario, consumo_json FROM pedido_itens WHERE pedido_id = ?');
+        $itens = $this->db->prepare('SELECT id, produto_id, quantidade, preco_unitario, consumo_json FROM uo_pedido_itens WHERE pedido_id = ?');
         $itens->execute([$id]);
         foreach ($itens->fetchAll(PDO::FETCH_ASSOC) as $item) {
             $consumo = $item['consumo_json'] !== null
@@ -468,15 +469,15 @@ class PdvModel extends Model
         if (!$p || $p['status']==='cancelado' || $p['valor_pago']<$valor) {
             throw new DomainException('Confira os recebimentos do pedido.');
         }
-        $s = $this->db->prepare('INSERT INTO pedido_pagamentos(pedido_id,usuario_id,forma_pagamento,valor,estorno_de,reembolso)
-            SELECT pedido_id,?,forma_pagamento,-?,id,? FROM pedido_pagamentos WHERE pedido_id=? AND cobranca=? AND valor=?');
+        $s = $this->db->prepare('INSERT INTO uo_pedido_pagamentos(pedido_id,usuario_id,forma_pagamento,valor,estorno_de,reembolso)
+            SELECT pedido_id,?,forma_pagamento,-?,id,? FROM uo_pedido_pagamentos WHERE pedido_id=? AND cobranca=? AND valor=?');
         $s->execute([$usuario,$valor,$op,$p['id'],$c['chave'],$c['valor']]);
         if (!$s->rowCount()) throw new DomainException('Pagamento original não encontrado.');
         $saldo = round($p['valor_pago']-$valor,2);
-        $this->db->prepare('UPDATE pedidoloja SET valor_pago=?,reembolsado=reembolsado+? WHERE id=?')
+        $this->db->prepare('UPDATE uo_pedidoloja SET valor_pago=?,reembolsado=reembolsado+? WHERE id=?')
             ->execute([$saldo,$valor,$p['id']]);
         if (!$integral) return;
-        $this->db->prepare("UPDATE pedidoloja SET valor_pago=?,pagamento_status=?,pago_em=NULL,status=? WHERE id=?")
+        $this->db->prepare("UPDATE uo_pedidoloja SET valor_pago=?,pagamento_status=?,pago_em=NULL,status=? WHERE id=?")
             ->execute([$saldo,$saldo>0?'parcial':'estornado',$saldo>0?$p['status']:'cancelado',$p['id']]);
         if ($saldo===0.0) $this->devolverEstoque($p,$usuario);
     }
@@ -488,7 +489,7 @@ class PdvModel extends Model
         }
         $p = $this->bloquearPedido($id);
         if ($p && $p['aguarda_gateway'] && $p['status']!=='cancelado' && (float)$p['valor_pago']===0.0) {
-            $this->db->prepare("UPDATE pedidoloja SET status='cancelado',aguarda_gateway=0 WHERE id=?")->execute([$id]);
+            $this->db->prepare("UPDATE uo_pedidoloja SET status='cancelado',aguarda_gateway=0 WHERE id=?")->execute([$id]);
             $this->devolverEstoque($p,null);
         }
     }
@@ -499,7 +500,7 @@ class PdvModel extends Model
             throw new DomainException('Status KDS inválido.');
         }
 
-        $stmt = $this->db->prepare('UPDATE pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id AND aguarda_gateway=0 AND kds_status <> :novo AND status <> \'cancelado\'');
+        $stmt = $this->db->prepare('UPDATE uo_pedidoloja SET kds_status = :kds_status, updated_at = NOW() WHERE id = :id AND aguarda_gateway=0 AND kds_status <> :novo AND status <> \'cancelado\'');
         $stmt->bindValue(':novo', $kdsStatus);
         $stmt->bindValue(':kds_status', $kdsStatus);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
@@ -516,7 +517,7 @@ class PdvModel extends Model
                         SUM(CASE WHEN tipo = 'delivery' THEN 1 ELSE 0 END) AS delivery,
                         SUM(CASE WHEN tipo IN ('mesa', 'comanda') THEN 1 ELSE 0 END) AS mesa_comanda,
                         SUM(CASE WHEN tipo = 'balcao' THEN 1 ELSE 0 END) AS balcao
-                    FROM pedidoloja
+                    FROM uo_pedidoloja
                     WHERE DATE(pago_em) = CURDATE() AND pagamento_status = 'pago'";
             $row = $this->db->query($sql)->fetch(PDO::FETCH_ASSOC) ?: [];
             return [
@@ -539,7 +540,7 @@ class PdvModel extends Model
 
     private function bloquearPedido(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM pedidoloja WHERE id = ? FOR UPDATE');
+        $stmt = $this->db->prepare('SELECT * FROM uo_pedidoloja WHERE id = ? FOR UPDATE');
         $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
@@ -646,7 +647,7 @@ class PdvModel extends Model
             }
         }
         ksort($necessario);
-        $reservar = $this->db->prepare('SELECT quantidade FROM estoque WHERE id = ? AND ativo = 1 FOR UPDATE');
+        $reservar = $this->db->prepare('SELECT quantidade FROM uo_estoque WHERE id = ? AND ativo = 1 FOR UPDATE');
         foreach ($necessario as $id => $qtd) {
             $reservar->execute([$id]);
             if ((float) $reservar->fetchColumn() < round($qtd, 6)) {
@@ -655,7 +656,7 @@ class PdvModel extends Model
         }
 
         $insert = $this->db->prepare(
-            'INSERT INTO pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal, consumo_json)
+            'INSERT INTO uo_pedido_itens (pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal, consumo_json)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
         foreach ($itensResolvidos as $item) {
@@ -693,7 +694,7 @@ class PdvModel extends Model
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare(
             "SELECT id, pedido_id, produto_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
-             FROM pedido_itens
+             FROM uo_pedido_itens
              WHERE pedido_id IN ({$placeholders})"
         );
         $stmt->execute($ids);

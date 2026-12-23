@@ -27,7 +27,7 @@ $temSmtpPass = !empty($c['smtp_senha']);
     <div class="gein-inline" style="flex-wrap:wrap;">
         <?php if ($isSuper): ?>
             <a href="/integracoes?escopo=plataforma" class="gein-btn sm <?= $escopoAtual === 'plataforma' ? '' : 'secondary'; ?>">Plataforma (Global)</a>
-            <a href="/integracoes?escopo=loja" class="gein-btn sm <?= $escopoAtual === 'loja' ? '' : 'secondary'; ?>">Loja (Individual)</a>
+
         <?php endif; ?>
         <button type="button" class="gein-btn sm secondary" id="btn-disparo-manual">
             <?= Icon::svg('chat'); ?> Enviar Mensagem / Teste

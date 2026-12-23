@@ -36,7 +36,7 @@ final class LoteModel extends Model
     {
         return $this->db->query(
             'SELECT l.*, e.descricao, e.unidade, DATEDIFF(l.validade,CURDATE()) AS dias
-             FROM estoque_lotes l JOIN estoque e ON e.id = l.produto_id
+             FROM uo_estoque_lotes l JOIN uo_estoque e ON e.id = l.produto_id
              WHERE l.quantidade > 0 ORDER BY l.validade IS NULL, l.validade, l.id'
         )->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -46,7 +46,7 @@ final class LoteModel extends Model
         if (!$this->db->inTransaction()) {
             throw new \LogicException('A movimentação deve ocorrer em uma transação.');
         }
-        $stmt = $this->db->prepare('SELECT quantidade, custo_medio FROM estoque WHERE id=? FOR UPDATE');
+        $stmt = $this->db->prepare('SELECT quantidade, custo_medio FROM uo_estoque WHERE id=? FOR UPDATE');
         $stmt->execute([$id]);
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: throw new DomainException('Produto inexistente.');
     }
@@ -54,7 +54,7 @@ final class LoteModel extends Model
     private function lotes(int $id): array
     {
         $stmt = $this->db->prepare(
-            'SELECT *, validade < CURDATE() AS vencido FROM estoque_lotes WHERE produto_id=?
+            'SELECT *, validade < CURDATE() AS vencido FROM uo_estoque_lotes WHERE produto_id=?
              ORDER BY validade IS NULL, validade, id FOR UPDATE'
         );
         $stmt->execute([$id]);
@@ -73,7 +73,7 @@ final class LoteModel extends Model
             || !checkdate((int) substr($validade,5,2), (int) substr($validade,8,2), (int) substr($validade,0,4))))) {
             throw new DomainException('Código de lote ou validade inválida.');
         }
-        $stmt = $this->db->prepare('SELECT id, validade FROM estoque_lotes WHERE produto_id=? AND codigo=? FOR UPDATE');
+        $stmt = $this->db->prepare('SELECT id, validade FROM uo_estoque_lotes WHERE produto_id=? AND codigo=? FOR UPDATE');
         $stmt->execute([$id, $codigo]);
         $lote = $stmt->fetch(PDO::FETCH_ASSOC);
         if ($lote) {
@@ -85,7 +85,7 @@ final class LoteModel extends Model
         if (!$criar) {
             throw new DomainException('Lote não encontrado para este produto.');
         }
-        $this->db->prepare('INSERT INTO estoque_lotes (produto_id,codigo,validade) VALUES (?,?,?)')
+        $this->db->prepare('INSERT INTO uo_estoque_lotes (produto_id,codigo,validade) VALUES (?,?,?)')
             ->execute([$id, $codigo, $validade]);
         return (int) $this->db->lastInsertId();
     }
@@ -141,7 +141,7 @@ final class LoteModel extends Model
     {
         $produto = $this->bloquear($id);
         $stmt = $this->db->prepare(
-            "SELECT lote_id,quantidade,valor_unitario FROM estoque_movimentacoes
+            "SELECT lote_id,quantidade,valor_unitario FROM uo_estoque_movimentacoes
              WHERE pedido_item_id=? AND produto_id=? AND tipo='saida' FOR UPDATE"
         );
         $stmt->execute([$item, $id]);
@@ -171,16 +171,16 @@ final class LoteModel extends Model
             $medio = round(($antes * $medio + $delta * $valor) / $depois, 6);
         }
         if ($lote !== null && $delta != 0) {
-            $stmt = $this->db->prepare('UPDATE estoque_lotes SET quantidade=quantidade+? WHERE id=? AND produto_id=?');
+            $stmt = $this->db->prepare('UPDATE uo_estoque_lotes SET quantidade=quantidade+? WHERE id=? AND produto_id=?');
             $stmt->execute([$delta, $lote, $id]);
             if (!$stmt->rowCount()) {
                 throw new DomainException('Não foi possível movimentar o lote.');
             }
         }
-        $this->db->prepare('UPDATE estoque SET quantidade=?, custo_medio=?, updated_at=NOW() WHERE id=?')
+        $this->db->prepare('UPDATE uo_estoque SET quantidade=?, custo_medio=?, updated_at=NOW() WHERE id=?')
             ->execute([$depois, $medio, $id]);
         $this->db->prepare(
-            'INSERT INTO estoque_movimentacoes
+            'INSERT INTO uo_estoque_movimentacoes
              (produto_id,usuario_id,fornecedor_id,tipo,quantidade,valor_unitario,observacao,lote_id,pedido_item_id,compra_item_id,saldo_anterior,saldo_final,created_at)
              VALUES (?,?,?,?,?,?,?,?,?,?,?,?,NOW())'
         )->execute([$id,$usuario,$fornecedor,$tipo,abs($delta),$valor,$motivo,$lote,$pedidoItem,$compraItem,$antes,$depois]);

@@ -109,6 +109,21 @@ Gestao-Inteligente/
 
 Aplique a migração 030 após backup. Em Meu Plano → Configurar recursos (/planos/recursos), o administrador define as cotas e os módulos de cada plano. A instalação usa a assinatura vinculada à empresa. Permissões de usuário continuam obrigatórias. Os módulos operacionais podem ser desativados, enquanto administração, acesso à conta e renovação continuam disponíveis.
 
-O limite de usuários mantém o valor do plano e a convenção de 999 para ilimitado. As novas cotas começam em branco, sem limite. Zero bloqueia inclusões e a redução preserva os registros anteriores. São contados usuários ativos da loja sem administradores da plataforma, produtos ativos, pedidos criados no mês civil inclusive cancelados, filiais adicionais e arquivos em public/assets/uploads em MiB. O armazenamento considera também arquivos antigos que permanecem no disco. A instalação opera uma loja e as filiais são cadastros vinculados a ela, com caixa e estoque compartilhados.
+O limite de usuários mantém o valor do plano e a convenção de 999 para ilimitado. As novas cotas começam em branco, sem limite. Zero bloqueia inclusões e a redução preserva os registros anteriores. São contados usuários ativos da loja sem administradores da plataforma, produtos ativos, pedidos criados no mês civil inclusive cancelados, filiais adicionais e arquivos em public/assets/uploads em MiB. O armazenamento considera também arquivos antigos que permanecem no disco. As cotas abrangem a rede inteira.
+
+### Rede e plataforma
+
+Cada banco atende um lojista com matriz e filiais. O contrato e as credenciais de pagamento são da rede. Para empresas independentes use instalações separadas.
+
+- O administrador acessa /plataforma para gerir contratos, licenças, cobranças e suporte. O perfil suporte_gein atende chamados. Restrinja o instalador e os backups a administradores técnicos de confiança.
+- O dono cadastra filiais em /meu-plano e usa /rede para trocar de unidade, atribuir equipe, transferir estoque e consultar o consolidado por período. Os saldos e caixas abertos representam a situação atual.
+- Gerentes e funcionários têm uma unidade principal e podem receber vínculos adicionais. As ferramentas selecionadas respeitam perfil e plano. O cardápio público de cada unidade usa /loja?uo=ID.
+- Os dados anteriores ficam na matriz (0). Transfira saldo por SKU para abastecer as filiais. Confira o cadastro do cardápio de cada unidade antes de divulgar o link.
+
+Antes de atualizar, faça backup com rotinas e gatilhos. Aplique database/migrations/031_rede.sql com privilégios de DDL no MariaDB. A aplicação precisa executar a função de contexto das views. Após a migração ou restauração, ajuste os nomes e confira a concessão abaixo.
+
+```sql
+GRANT EXECUTE ON FUNCTION banco.gein_unidade TO 'usuario_app'@'localhost';
+```
 
 Meu Plano apresenta o consumo e sugere o plano mais barato acima do atual que comporte a próxima inclusão. Um upload bloqueado considera o tamanho real do arquivo. O bloqueio retorna HTTP 403. A loja pública recebe uma mensagem sem dados comerciais do plano.

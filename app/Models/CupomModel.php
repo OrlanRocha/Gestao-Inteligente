@@ -15,7 +15,7 @@ class CupomModel extends Model
     {
         try {
             return $this->db->query(
-                'SELECT * FROM cupons_desconto ORDER BY ativo DESC, id DESC'
+                'SELECT * FROM uo_cupons_desconto ORDER BY ativo DESC, id DESC'
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (PDOException) {
             return [];
@@ -24,7 +24,7 @@ class CupomModel extends Model
 
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM cupons_desconto WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_cupons_desconto WHERE id = :id LIMIT 1');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -38,7 +38,7 @@ class CupomModel extends Model
             return null;
         }
         try {
-            $stmt = $this->db->prepare('SELECT * FROM cupons_desconto WHERE codigo = :cod LIMIT 1' . ($this->db->inTransaction() ? ' FOR UPDATE' : ''));
+            $stmt = $this->db->prepare('SELECT * FROM uo_cupons_desconto WHERE codigo = :cod LIMIT 1' . ($this->db->inTransaction() ? ' FOR UPDATE' : ''));
             $stmt->bindValue(':cod', $cod);
             $stmt->execute();
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -68,7 +68,7 @@ class CupomModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO cupons_desconto (codigo, descricao, tipo, valor, pedido_minimo, limite_usos, validade, ativo, created_at, updated_at)
+                'INSERT INTO uo_cupons_desconto (codigo, descricao, tipo, valor, pedido_minimo, limite_usos, validade, ativo, created_at, updated_at)
                  VALUES (:codigo, :descricao, :tipo, :valor, :pedido_minimo, :limite_usos, :validade, :ativo, NOW(), NOW())'
             );
             $stmt->bindValue(':codigo', $codigo);
@@ -117,7 +117,7 @@ class CupomModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'UPDATE cupons_desconto
+                'UPDATE uo_cupons_desconto
                  SET codigo = :codigo,
                      descricao = :descricao,
                      tipo = :tipo,
@@ -149,14 +149,14 @@ class CupomModel extends Model
 
     public function toggleAtivo(int $id): void
     {
-        $stmt = $this->db->prepare('UPDATE cupons_desconto SET ativo = IF(ativo = 1, 0, 1), updated_at = NOW() WHERE id = :id');
+        $stmt = $this->db->prepare('UPDATE uo_cupons_desconto SET ativo = IF(ativo = 1, 0, 1), updated_at = NOW() WHERE id = :id');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }
 
     public function delete(int $id): void
     {
-        $stmt = $this->db->prepare('DELETE FROM cupons_desconto WHERE id = :id');
+        $stmt = $this->db->prepare('DELETE FROM uo_cupons_desconto WHERE id = :id');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }
@@ -164,7 +164,7 @@ class CupomModel extends Model
     public function registrarUso(int $id): void
     {
         $stmt = $this->db->prepare(
-            'UPDATE cupons_desconto SET usos_atuais = usos_atuais + 1
+            'UPDATE uo_cupons_desconto SET usos_atuais = usos_atuais + 1
              WHERE id = ? AND ativo = 1 AND (limite_usos = 0 OR usos_atuais < limite_usos)'
         );
         $stmt->execute([$id]);

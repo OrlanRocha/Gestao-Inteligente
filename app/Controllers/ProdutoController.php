@@ -141,7 +141,7 @@ class ProdutoController extends Controller
         }
         $nome = 'prd_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
         $destino = $dir . '/' . $nome;
-        if (!move_uploaded_file((string) $file['tmp_name'], $destino)) {
+        if (!(new \App\Models\RecursosModel())->upload((string) $file['tmp_name'], $destino)) {
             throw new InvalidArgumentException('Não foi possível salvar a imagem do produto.');
         }
         return '/assets/uploads/produtos/' . $nome;

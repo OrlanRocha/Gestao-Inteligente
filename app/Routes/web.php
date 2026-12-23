@@ -22,6 +22,9 @@ return static function (Router $router): void {
     // Rotas públicas amigáveis
     $router->add('GET', '/', 'HomeController@index');
     $router->add('GET', '/inicio', 'HomeController@index');
+    $router->add('POST', '/meu-plano/filiais', 'PlanoController@filial', auth: true, roles: ['admin','dono'], permission: 'meu_plano');
+    $router->add('GET', '/planos/recursos', 'PlanoController@recursos', auth: true, roles: ['admin']);
+    $router->add('POST', '/planos/recursos', 'PlanoController@salvar', auth: true, roles: ['admin']);
     $router->add('GET', '/planos', 'PlanoController@index');
     $router->add('GET', '/loja', 'LojaController@index');
     $router->add('POST', '/loja/cliente/verificar', 'LojaController@verificarTelefone');

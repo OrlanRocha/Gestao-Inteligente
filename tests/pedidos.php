@@ -129,6 +129,8 @@ try {
     testarAutomacao($db);
     require __DIR__ . '/pagamentos.php';
     testarPagamentos($db);
+    require __DIR__.'/recursos.php';
+    testarRecursos($db);
     $backup = $installer->gerarBackupSql();
     $db->exec('UPDATE estoque SET quantidade=99 WHERE id=1');
     $restore = $installer->restaurarBackupSql($backup);

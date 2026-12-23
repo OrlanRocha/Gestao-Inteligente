@@ -1,0 +1,36 @@
+<?php
+use App\Models\RecursosModel;
+$esc=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
+?>
+<style>
+form[action="/planos/recursos"] input[type=number]{box-sizing:border-box;display:block;padding:.65rem .8rem;margin-top:.35rem;border-radius:9px;border:1px solid #91aba9;color:inherit;background:transparent;font:inherit}
+form[action="/planos/recursos"] input[type=checkbox]{accent-color:#087563;width:18px;height:18px;vertical-align:middle}
+form[action="/planos/recursos"] label{cursor:pointer}
+</style>
+<section class="gein-card">
+    <h2>Recursos por plano</h2>
+    <p>As alterações valem para todas as assinaturas deste plano. Reduzir uma cota preserva os registros existentes e bloqueia novas inclusões acima do limite.</p>
+    <p>Deixe em branco para não limitar. Zero bloqueia novas inclusões. Para usuários, informe de 1 a 998 ou use 999 para acesso ilimitado.</p>
+    <a href="/meu-plano">Ver consumo da instalação</a>
+</section>
+<?php foreach ($opcoes as $p): ?>
+<section class="gein-card">
+    <form method="post" action="/planos/recursos" data-confirm="Aplicar estas cotas e módulos às lojas deste plano?">
+        <input type="hidden" name="csrf" value="<?= $esc($csrfToken) ?>">
+        <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+        <h3><?= $esc($p['nome']) ?> · R$ <?= number_format($p['valor_mensal'],2,',','.') ?>/mês</h3>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:1rem">
+            <?php foreach (RecursosModel::NOMES as $tipo=>$nome): ?>
+                <label><?= $nome ?><input style="width:100%" type="number" name="<?= $tipo ?>" <?= $tipo==='usuarios'?'min="1" max="999" required':'min="0" max="100000000"' ?> value="<?= $esc($p['limite_'.$tipo]) ?>" placeholder="Sem limite"></label>
+            <?php endforeach ?>
+        </div>
+        <h4>Módulos disponíveis</h4>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:.75rem;margin-bottom:1.25rem">
+        <?php foreach (RecursosModel::MODULOS as $tipo=>$nome): ?>
+            <label><input type="checkbox" name="modulos[]" value="<?= $tipo ?>" <?= RecursosModel::permite($p,$tipo)?'checked':'' ?>> <?= $nome ?></label>
+        <?php endforeach ?>
+        </div>
+        <button class="gein-btn">Salvar <?= $esc($p['nome']) ?></button>
+    </form>
+</section>
+<?php endforeach ?>

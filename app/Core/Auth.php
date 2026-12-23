@@ -98,11 +98,19 @@ final class Auth
         return (int) ($perfil['nivel'] ?? 10);
     }
 
+    private static ?array $plano=null;
+
+    public static function definirPlano(array $plano): void
+    {
+        self::$plano=$plano;
+    }
+
     public static function can(string $permission, string $action = 'ver'): bool
     {
         if (!self::check()) {
             return false;
         }
+        if (self::$plano && !\App\Models\RecursosModel::permite(self::$plano,$permission)) return false;
         if (self::isSuperAdmin()) {
             return true;
         }

@@ -86,20 +86,6 @@ class UserController extends Controller
             throw new DomainException('Perfil não permitido para atribuição.');
         }
 
-        // Valida limite de licenças do plano para funcionários
-        if ($perfil !== 'admin') {
-            $licencas = $this->meuPlano->resumoLicencas();
-            if (!$licencas['ilimitado'] && $licencas['usadas'] >= $licencas['limite']) {
-                throw new DomainException(
-                    sprintf(
-                        'Limite de %d licenças do plano %s atingido. Faça upgrade em Meu Plano para adicionar mais funcionários.',
-                        $licencas['limite'],
-                        $licencas['plano']
-                    )
-                );
-            }
-        }
-
         $id = $this->users->create([
             'nome' => $nome,
             'cpf' => $cpf,
@@ -144,13 +130,6 @@ class UserController extends Controller
         } elseif (isset($input['perfil']) && !$regra->atribuivel((string) $input['perfil'])) {
             throw new DomainException('Perfil não permitido para atribuição.');
         }
-        if (!$alvo['ativo'] && !empty($input['ativo']) && ($input['perfil'] ?? $alvo['perfil']) !== 'admin') {
-            $licencas = $this->meuPlano->resumoLicencas();
-            if (!$licencas['ilimitado'] && $licencas['usadas'] >= $licencas['limite']) {
-                throw new DomainException('Limite de licenças atingido.');
-            }
-        }
-
         $this->users->update($id, $input);
         Audit::log('usuarios', 'atualizar_usuario', "Usuário #{$id} atualizado");
 

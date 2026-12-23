@@ -63,6 +63,17 @@ class Router
                     return;
                 }
 
+                if ($route['auth'] && Auth::check()) {
+                    $plano=(new \App\Models\RecursosModel())->plano();
+                    Auth::definirPlano($plano);
+                    $modulo=$route['permission'] ?? '';
+                    if (!\App\Models\RecursosModel::permite($plano,$modulo)) {
+                        (new \App\Models\RecursosModel())->exigirModulo($modulo);
+                    }
+                }
+                if ($path==='/loja' || $path==='/loja/pedido' || str_starts_with($path,'/loja/cliente/')) {
+                    (new \App\Models\RecursosModel())->exigirModulo('loja');
+                }
                 if ($route['permission'] !== null) {
                     $requiredAction = match ($method) {
                         'DELETE' => 'excluir',
@@ -172,8 +183,10 @@ class Router
             return;
         }
 
-        Session::flash('warning', $msg);
-        header('Location: /dashboard', true, 302);
+        http_response_code(403);
+        $errorStatus=403;
+        $errorMessage=$msg;
+        require __DIR__.'/../Views/errors/error.php';
     }
 
     private function handleNotFound(string $path): void
@@ -190,18 +203,6 @@ class Router
             return;
         }
 
-        $notFoundView = __DIR__ . '/../Views/errors/404.php';
-        $layoutFile = __DIR__ . '/../Views/layouts/main.php';
-        if (is_file($notFoundView) && is_file($layoutFile)) {
-            $title = 'Página não encontrada';
-            $requestedPath = $path;
-            ob_start();
-            require $notFoundView;
-            $content = (string) ob_get_clean();
-            require $layoutFile;
-            return;
-        }
-
-        echo 'Página não encontrada';
+        require __DIR__.'/../Views/errors/404.php';
     }
 }

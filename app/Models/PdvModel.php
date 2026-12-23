@@ -210,6 +210,10 @@ class PdvModel extends Model
 
         $this->db->beginTransaction();
         try {
+            $recursos=new RecursosModel($this->db);
+            $recursos->exigirCapacidade('pedidos');
+            if ($tipo==='delivery') $recursos->exigirModulo('delivery');
+            if ($enviarKds && !RecursosModel::permite($recursos->plano(),'kds')) $kdsStatus='nao_enviado';
             $recebimentos = new RecebimentoModel($this->db);
             if (isset($dados['operacao'])) {
                 $recebimentos->reservarOperacao((string) $dados['operacao']);
@@ -356,6 +360,7 @@ class PdvModel extends Model
 
             $novoSubtotal = round((float) $pedido['subtotal'] + $adicionalSubtotal, 2);
             $novoTotal = max(0.0, round($novoSubtotal + (float) $pedido['taxa_entrega'] - (float) $pedido['desconto'], 2));
+            $enviarKds=$enviarKds && RecursosModel::permite((new RecursosModel($this->db))->plano(),'kds');
             $novoKds = $enviarKds ? 'pendente' : (string) ($pedido['kds_status'] ?? 'nao_enviado');
 
             $upd = $this->db->prepare(

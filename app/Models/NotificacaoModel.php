@@ -14,7 +14,7 @@ class NotificacaoModel extends Model
     {
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO notificacoes (usuario_id, tipo, titulo, mensagem, link, lida, created_at)
+                'INSERT INTO uo_notificacoes (usuario_id, tipo, titulo, mensagem, link, lida, created_at)
                  VALUES (:uid, :tipo, :titulo, :mensagem, :link, 0, NOW())'
             );
             $stmt->bindValue(':uid', $usuarioId, $usuarioId ? PDO::PARAM_INT : PDO::PARAM_NULL);
@@ -30,7 +30,7 @@ class NotificacaoModel extends Model
     }
 
     private const string VISIVEIS = '
-        FROM notificacoes n LEFT JOIN notificacao_usuario nu
+        FROM uo_notificacoes n LEFT JOIN uo_notificacao_usuario nu
           ON nu.notificacao_id = n.id AND nu.usuario_id = ?
         WHERE (n.usuario_id IS NULL OR n.usuario_id = ?) AND COALESCE(nu.removida, 0) = 0';
 
@@ -70,18 +70,18 @@ class NotificacaoModel extends Model
 
     private function registrarLeitura(int $usuarioId, ?int $id): void
     {
-        $sql = 'INSERT INTO notificacao_usuario (notificacao_id, usuario_id, lida_em)
-                SELECT id, ?, NOW() FROM notificacoes WHERE (usuario_id IS NULL OR usuario_id = ?) AND lida = 0'
+        $sql = 'INSERT INTO uo_notificacao_usuario (notificacao_id, usuario_id, lida_em)
+                SELECT id, ?, NOW() FROM uo_notificacoes WHERE (usuario_id IS NULL OR usuario_id = ?) AND lida = 0'
             . ($id === null ? '' : ' AND id = ?')
-            . ' ON DUPLICATE KEY UPDATE lida_em = COALESCE(notificacao_usuario.lida_em, NOW())';
+            . ' ON DUPLICATE KEY UPDATE lida_em = COALESCE(uo_notificacao_usuario.lida_em, NOW())';
         $this->db->prepare($sql)->execute($id === null ? [$usuarioId, $usuarioId] : [$usuarioId, $usuarioId, $id]);
     }
 
     public function excluir(int $id, int $usuarioId): void
     {
         $this->db->prepare(
-            'INSERT INTO notificacao_usuario (notificacao_id, usuario_id, removida)
-             SELECT id, ?, 1 FROM notificacoes WHERE id = ? AND (usuario_id IS NULL OR usuario_id = ?)
+            'INSERT INTO uo_notificacao_usuario (notificacao_id, usuario_id, removida)
+             SELECT id, ?, 1 FROM uo_notificacoes WHERE id = ? AND (usuario_id IS NULL OR usuario_id = ?)
              ON DUPLICATE KEY UPDATE removida = 1'
         )->execute([$usuarioId, $id, $usuarioId]);
     }

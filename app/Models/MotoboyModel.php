@@ -28,10 +28,10 @@ class MotoboyModel extends Model
     {
         try {
             $base = "SELECT m.*, u.email AS usuario_email, u.ativo AS usuario_ativo,
-                            (SELECT COUNT(*) FROM pedidoloja p WHERE p.motoboy_id = m.usuario_id AND DATE(p.created_at) = CURDATE() AND p.status <> 'cancelado') AS entregas_hoje,
-                            (SELECT COUNT(*) FROM pedidoloja p WHERE p.motoboy_id = m.usuario_id AND p.status IN ('aberto','em_andamento','em_retirada','saiu_entrega')) AS entregas_abertas
-                     FROM motoboys m
-                     LEFT JOIN usuarios u ON u.id = m.usuario_id
+                            (SELECT COUNT(*) FROM uo_pedidoloja p WHERE p.motoboy_id = m.usuario_id AND DATE(p.created_at) = CURDATE() AND p.status <> 'cancelado') AS entregas_hoje,
+                            (SELECT COUNT(*) FROM uo_pedidoloja p WHERE p.motoboy_id = m.usuario_id AND p.status IN ('aberto','em_andamento','em_retirada','saiu_entrega')) AS entregas_abertas
+                     FROM uo_motoboys m
+                     LEFT JOIN uo_usuarios u ON u.id = m.usuario_id
                      WHERE m.lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)";
 
             if ($search !== null && trim($search) !== '') {
@@ -54,7 +54,7 @@ class MotoboyModel extends Model
 
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM motoboys WHERE lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1) AND id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_motoboys WHERE lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1) AND id = :id LIMIT 1');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -63,7 +63,7 @@ class MotoboyModel extends Model
 
     public function findByUsuarioId(int $usuarioId): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM motoboys WHERE lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1) AND usuario_id = :uid LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_motoboys WHERE lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1) AND usuario_id = :uid LIMIT 1');
         $stmt->bindValue(':uid', $usuarioId, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -86,7 +86,7 @@ class MotoboyModel extends Model
         }
         if ($usuarioId) {
             $conta = $usuarios->contaDaInstalacao($usuarioId);
-            if (!$conta || $conta['perfil'] !== 'entregador') {
+            if (!$conta || $conta['perfil'] !== 'entregador' || !in_array($usuarioId,array_map('intval',array_column($usuarios->ativos(),'id')),true)) {
                 throw new DomainException('Selecione um entregador ativo desta loja.');
             }
         }
@@ -110,7 +110,7 @@ class MotoboyModel extends Model
             : 'disponivel';
 
         $stmt = $this->db->prepare(
-            'INSERT INTO motoboys
+            'INSERT INTO uo_motoboys
                 (lojista_id, usuario_id, nome, cpf, telefone, whatsapp, veiculo, placa, cnh, status_disponibilidade, taxa_padrao, ativo, created_at, updated_at)
              VALUES
                 (:loja, :uid, :nome, :cpf, :tel, :wa, :veiculo, :placa, :cnh, :disp, :taxa, 1, NOW(), NOW())'
@@ -146,7 +146,7 @@ class MotoboyModel extends Model
             : (string) $existing['status_disponibilidade'];
 
         $stmt = $this->db->prepare(
-            'UPDATE motoboys
+            'UPDATE uo_motoboys
              SET nome = :nome,
                  cpf = :cpf,
                  telefone = :tel,
@@ -179,7 +179,7 @@ class MotoboyModel extends Model
         if (!array_key_exists($status, self::DISPONIBILIDADE)) {
             return;
         }
-        $stmt = $this->db->prepare('UPDATE motoboys SET status_disponibilidade = :st, updated_at = NOW() WHERE usuario_id = :uid AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)');
+        $stmt = $this->db->prepare('UPDATE uo_motoboys SET status_disponibilidade = :st, updated_at = NOW() WHERE usuario_id = :uid AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)');
         $stmt->bindValue(':st', $status);
         $stmt->bindValue(':uid', $usuarioId, PDO::PARAM_INT);
         $stmt->execute();
@@ -192,7 +192,7 @@ class MotoboyModel extends Model
         try {
             if ($etapa === 'inicio') {
                 $stmt = $this->db->prepare(
-                    'UPDATE pedidoloja
+                    'UPDATE uo_pedidoloja
                      SET inicio_rota_lat = :lat,
                          inicio_rota_lng = :lng,
                          inicio_rota_em = NOW()
@@ -200,7 +200,7 @@ class MotoboyModel extends Model
                 );
             } else {
                 $stmt = $this->db->prepare(
-                    'UPDATE pedidoloja
+                    'UPDATE uo_pedidoloja
                      SET entrega_lat = :lat,
                          entrega_lng = :lng,
                          entrega_em = NOW()
@@ -215,7 +215,7 @@ class MotoboyModel extends Model
 
             if ($temCoords && $usuarioId !== null && $usuarioId > 0) {
                 $mStmt = $this->db->prepare(
-                    'UPDATE motoboys
+                    'UPDATE uo_motoboys
                      SET ultima_lat = :lat,
                          ultima_lng = :lng,
                          ultima_loc_em = NOW()
@@ -233,7 +233,7 @@ class MotoboyModel extends Model
 
     public function delete(int $id): void
     {
-        $stmt = $this->db->prepare('DELETE FROM motoboys WHERE id = :id AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)');
+        $stmt = $this->db->prepare('DELETE FROM uo_motoboys WHERE id = :id AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }
@@ -254,9 +254,9 @@ class MotoboyModel extends Model
                            p.entrega_lat, p.entrega_lng, p.entrega_em,
                            c.telefone AS cliente_telefone, c.email AS cliente_email,
                            u.nome AS motoboy_nome
-                    FROM pedidoloja p
-                    LEFT JOIN clientes c ON c.id = p.cliente_id
-                    LEFT JOIN usuarios u ON u.id = p.motoboy_id
+                    FROM uo_pedidoloja p
+                    LEFT JOIN uo_clientes c ON c.id = p.cliente_id
+                    LEFT JOIN uo_usuarios u ON u.id = p.motoboy_id
                     WHERE p.aguarda_gateway=0 AND p.tipo = 'delivery'
                       AND (DATE(p.created_at) = CURDATE() OR p.status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega'))
                     " . ($verTodos ? '' : 'AND (p.motoboy_id IS NULL OR p.motoboy_id = ?)') . "
@@ -311,7 +311,7 @@ class MotoboyModel extends Model
         $in = implode(',', $ids);
         $itens = $this->db->query(
             "SELECT pedido_id, descricao, quantidade, preco_unitario, acrescimo, observacao, subtotal
-             FROM pedido_itens
+             FROM uo_pedido_itens
              WHERE pedido_id IN ({$in})"
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
 

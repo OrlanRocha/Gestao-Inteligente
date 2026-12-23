@@ -113,6 +113,7 @@ trait Reembolsos
         }
         $motivo = $integral ? 'Reembolso integral confirmado' : null;
         if ($c['finalidade']==='venda') {
+            $this->executar('SET @gein_uo=?',[$c['unidade_id']]);
             (new PdvModel($this->db))->reembolsarOnline($c,$r['usuario_id']===null ? null : (int)$r['usuario_id'],$delta/100,$r['operacao'],$integral);
         } elseif ($integral) {
             $this->executar("UPDATE pagamentos_plano SET status='cancelado' WHERE referencia=?",[$c['chave']]);

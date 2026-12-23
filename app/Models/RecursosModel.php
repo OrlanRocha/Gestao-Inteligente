@@ -78,7 +78,7 @@ final class RecursosModel extends Model
             'produtos'=>'produtos WHERE ativo=1',
             'pedidos'=>"pedidoloja WHERE created_at>=DATE_FORMAT(CURDATE(),'%Y-%m-01')
                 AND created_at<DATE_ADD(DATE_FORMAT(CURDATE(),'%Y-%m-01'),INTERVAL 1 MONTH)",
-            'filiais'=>'filiais WHERE lojista_id=(SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)',
+            'filiais'=>'filiais WHERE ativa=1 AND lojista_id=(SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)',
         };
         return (int)$this->db->query('SELECT COUNT(*) FROM '.$sql.($lock?' FOR UPDATE':''))->fetchColumn();
     }
@@ -156,7 +156,14 @@ final class RecursosModel extends Model
 
     public function remover(int $id): void
     {
-        $this->db->prepare('DELETE FROM filiais WHERE id=? AND lojista_id=?')->execute([$id,$this->plano()['lojista_id']]);
+        if ($id<=0 || $id===(int)$this->db->query('SELECT gein_unidade()')->fetchColumn()) throw new DomainException('Selecione outra unidade antes de arquivar.');
+        $q=$this->db->prepare("UPDATE filiais SET ativa=0 WHERE id=? AND lojista_id=?
+            AND NOT EXISTS(SELECT 1 FROM estoque WHERE unidade_id=? AND quantidade<>0)
+            AND NOT EXISTS(SELECT 1 FROM caixa_sessoes WHERE unidade_id=? AND status='aberto')
+            AND NOT EXISTS(SELECT 1 FROM usuarios WHERE unidade_id=? AND ativo=1)
+            AND NOT EXISTS(SELECT 1 FROM pedidoloja WHERE unidade_id=? AND status NOT IN ('concluido','cancelado'))");
+        $q->execute([$id,$this->plano()['lojista_id'],$id,$id,$id,$id]);
+        if (!$q->rowCount()) throw new DomainException('Confira estoque, caixas, equipe e pedidos em aberto antes de arquivar.');
     }
 
     public function resumo(): array
@@ -169,7 +176,7 @@ final class RecursosModel extends Model
             $sugestao=$max!==null && $uso>=$max ? $this->sugestao($p,$tipo,$uso+1) : null;
             $itens[$tipo]=compact('nome','uso','max','sugestao');
         }
-        $q=$this->db->prepare('SELECT id,nome,endereco FROM filiais WHERE lojista_id=? ORDER BY nome');
+        $q=$this->db->prepare('SELECT id,nome,endereco FROM filiais WHERE ativa=1 AND lojista_id=? ORDER BY nome');
         $q->execute([$p['lojista_id']]);
         return ['plano'=>$p,'itens'=>$itens,'filiais'=>$q->fetchAll(PDO::FETCH_ASSOC)];
     }

@@ -67,6 +67,10 @@ return static function (Router $router): void {
     $router->add('POST', '/redefinir-senha', 'AuthController@resetPassword');
 
     // Dashboard (permissão: dashboard)
+    $router->add('GET','/rede','RedeController@index',auth:true);
+    $router->add('POST','/rede','RedeController@salvar',auth:true);
+    $router->add('GET','/plataforma','RedeController@plataforma',auth:true,roles:['admin','suporte_gein']);
+    $router->add('POST','/plataforma','RedeController@atender',auth:true,roles:['admin','suporte_gein']);
     $router->add('GET', '/dashboard', 'DashboardController@index', auth: true, permission: 'dashboard');
     $router->add('GET', '/painel', 'DashboardController@index', auth: true, permission: 'dashboard');
 

@@ -14,7 +14,7 @@ final class HierarquiaEquipe
 
     private function inferior(string $codigo): bool
     {
-        return !in_array($codigo, ['admin', 'dono'], true)
+        return !in_array($codigo, ['admin', 'dono','suporte_gein'], true)
             && isset($this->perfis[$codigo], $this->perfis[$this->perfil])
             && (int) $this->perfis[$codigo]['nivel'] < min(80, (int) $this->perfis[$this->perfil]['nivel']);
     }

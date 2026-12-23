@@ -11,7 +11,7 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
 <section class="gein-card">
     <div class="gein-inline">
         <a class="gein-btn secondary" href="/pagamentos/central<?= $central?'?escopo=plataforma':'' ?>">Central financeira</a>
-        <a class="gein-btn <?= $central?'secondary':'' ?>" href="/pagamentos">Vendas da loja</a>
+        <?php if (!Auth::isSuperAdmin()): ?><a class="gein-btn" href="/pagamentos">Vendas da loja</a><?php endif ?>
         <?php if (Auth::isSuperAdmin()): ?><a class="gein-btn <?= $central?'':'secondary' ?>" href="/pagamentos?escopo=plataforma">Assinaturas do GEIN</a><?php endif ?>
     </div>
     <h2>Mercado Pago · <?= $central?'Cobrança dos planos':'Recebimentos da loja' ?></h2>

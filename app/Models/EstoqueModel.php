@@ -16,8 +16,8 @@ class EstoqueModel extends Model
         if ($search !== null && trim($search) !== '') {
             $term = '%' . trim($search) . '%';
             $stmt = $this->db->prepare(
-                'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
-                 FROM estoque
+                'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
+                 FROM uo_estoque
                  WHERE sku LIKE :term1 OR descricao LIKE :term2 OR categoria LIKE :term3
                  ORDER BY descricao ASC'
             );
@@ -28,16 +28,16 @@ class EstoqueModel extends Model
             return $stmt->fetchAll();
         }
 
-        $sql = 'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
-                FROM estoque
+        $sql = 'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
+                FROM uo_estoque
                 ORDER BY descricao ASC';
         return $this->db->query($sql)->fetchAll();
     }
 
     public function disponiveisParaVenda(): array
     {
-        $sql = 'SELECT id, sku, descricao, categoria, unidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS saldo, preco_venda
-                FROM estoque
+        $sql = 'SELECT id, sku, descricao, categoria, unidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS saldo, preco_venda
+                FROM uo_estoque
                 WHERE ativo = 1 AND quantidade > 0 AND preco_venda > 0 AND venda_direta = 1
                   AND LOWER(TRIM(categoria)) NOT IN (\'insumo\', \'insumos\')
                 HAVING saldo >= 1 ORDER BY descricao ASC';
@@ -51,8 +51,8 @@ class EstoqueModel extends Model
     public function find(int $id): ?array
     {
         $stmt = $this->db->prepare(
-            'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
-             FROM estoque
+            'SELECT id, sku, descricao, categoria, unidade, quantidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS disponivel, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, updated_at
+             FROM uo_estoque
              WHERE id = :id
              LIMIT 1'
         );
@@ -69,7 +69,7 @@ class EstoqueModel extends Model
             throw new DomainException('Unidade de estoque inválida.');
         }
         $quantidade = LoteModel::decimal($data['quantidade'] ?? 0);
-        $sql = 'INSERT INTO estoque (sku, descricao, categoria, unidade, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, created_at, updated_at)
+        $sql = 'INSERT INTO uo_estoque (sku, descricao, categoria, unidade, quantidade, estoque_minimo, custo_medio, preco_venda, venda_direta, ativo, created_at, updated_at)
                 VALUES (:sku, :descricao, :categoria, :unidade, :quantidade, :estoque_minimo, :custo_medio, :preco_venda, :direta, 1, NOW(), NOW())';
 
         $this->db->beginTransaction();
@@ -114,7 +114,7 @@ class EstoqueModel extends Model
         // A edição cadastral nunca sobrescreve o saldo ou o custo de uma entrada concorrente.
         $this->db->beginTransaction();
         try {
-            $sql = 'UPDATE estoque
+            $sql = 'UPDATE uo_estoque
                     SET sku = :sku,
                         descricao = :descricao,
                         categoria = :categoria,
@@ -167,9 +167,9 @@ class EstoqueModel extends Model
     public function delete(int $id): void
     {
         $stmt = $this->db->prepare(
-            'DELETE FROM estoque WHERE id=? AND quantidade=0
-             AND NOT EXISTS (SELECT 1 FROM estoque_movimentacoes WHERE produto_id=?)
-             AND NOT EXISTS (SELECT 1 FROM compra_itens WHERE produto_id=?)'
+            'DELETE FROM uo_estoque WHERE id=? AND quantidade=0
+             AND NOT EXISTS (SELECT 1 FROM uo_estoque_movimentacoes WHERE produto_id=?)
+             AND NOT EXISTS (SELECT 1 FROM uo_compra_itens WHERE produto_id=?)'
         );
         $stmt->execute([$id, $id, $id]);
         if (!$stmt->rowCount()) {
@@ -183,10 +183,10 @@ class EstoqueModel extends Model
             $sql = 'SELECT m.id, m.produto_id, e.sku, e.descricao AS produto_descricao,
                            m.fornecedor_id, COALESCE(f.nome_fantasia, f.razao_social) AS fornecedor_nome,
                            e.unidade, l.codigo AS lote, m.saldo_anterior, m.saldo_final, m.tipo, m.quantidade, m.valor_unitario, m.observacao, m.created_at
-                    FROM estoque_movimentacoes m
-                    LEFT JOIN estoque e ON e.id = m.produto_id
-                    LEFT JOIN estoque_lotes l ON l.id=m.lote_id
-                    LEFT JOIN fornecedores f ON f.id = m.fornecedor_id
+                    FROM uo_estoque_movimentacoes m
+                    LEFT JOIN uo_estoque e ON e.id = m.produto_id
+                    LEFT JOIN uo_estoque_lotes l ON l.id=m.lote_id
+                    LEFT JOIN uo_fornecedores f ON f.id = m.fornecedor_id
                     ORDER BY m.created_at DESC, m.id DESC
                     LIMIT :limit';
             $stmt = $this->db->prepare($sql);

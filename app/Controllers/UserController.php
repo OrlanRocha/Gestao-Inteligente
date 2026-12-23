@@ -114,7 +114,7 @@ class UserController extends Controller
             throw new InvalidArgumentException('Usuário inválido.');
         }
 
-        $alvo = $this->users->find($id);
+        $alvo = array_column($this->users->all(),null,'id')[$id] ?? null;
         if ($alvo === null) {
             throw new DomainException('Usuário não encontrado.');
         }
@@ -152,7 +152,7 @@ class UserController extends Controller
             throw new InvalidArgumentException('Você não pode excluir o próprio usuário logado.');
         }
 
-        $alvo = $this->users->find($id);
+        $alvo = array_column($this->users->all(),null,'id')[$id] ?? null;
         if (!$alvo || !$this->hierarquia()->visivel($alvo)) {
             throw new DomainException('Usuário indisponível para exclusão.');
         }

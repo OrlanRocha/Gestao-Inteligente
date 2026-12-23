@@ -139,6 +139,8 @@ try {
     verificar($acessos['ok'], 'reaplicação da migração 019');
     require __DIR__ . '/acessos.php';
     testarAcessos($db);
+    require __DIR__.'/rede.php';
+    testarRede($db);
 } finally {
     $db->exec("DROP DATABASE `$base`");
 }

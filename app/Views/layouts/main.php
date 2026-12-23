@@ -14,6 +14,25 @@ use App\Models\PerfilModel;
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
     <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
+<?php if (Auth::check() && !Auth::plataforma()): ?>
+    <script>
+        (() => {
+            const unidade = '<?= Auth::unidade() ?>';
+            document.addEventListener('formdata', event => {
+                if (event.target.method==='post' && new URL(event.target.action).origin===location.origin)
+                    event.formData.set('_uo',unidade);
+            });
+            const enviar=window.fetch.bind(window);
+            window.fetch=(alvo,opcoes={})=>{
+                const url=new URL(alvo instanceof Request ? alvo.url : alvo,location.href);
+                if (url.origin!==location.origin) return enviar(alvo,opcoes);
+                const headers=new Headers(opcoes.headers ?? (alvo instanceof Request ? alvo.headers : undefined));
+                headers.set('X-GEIN-UO',unidade);
+                return enviar(alvo,{...opcoes,headers});
+            };
+        })();
+    </script>
+<?php endif ?>
 </head>
 <body>
     <?php
@@ -27,6 +46,8 @@ use App\Models\PerfilModel;
         $perfilInfo = PerfilModel::getByCodigoCached($perfilCode);
         $perfilUser = (string) ($perfilInfo['nome'] ?? ucfirst($perfilCode));
         $isSuperAdmin = Auth::isSuperAdmin();
+        $plataforma=Auth::plataforma();
+        $unidadeAtual=htmlspecialchars((string)\App\Core\Session::get('uo_nome','Matriz'),ENT_QUOTES,'UTF-8');
         $isLojista = Auth::isLojista();
         $lojaNome = (string) ($empresaInfo['nome_fantasia'] ?? $empresaInfo['razao_social'] ?? 'Gestão Inteligente');
         $lojaLogo = (string) ($empresaInfo['logo'] ?? '/assets/images/defaultLoja.png');
@@ -54,7 +75,8 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('estoque')): ?><a href="/produtos"><li class="btn-nav <?= $path === '/produtos' ? 'ativo' : ''; ?>">Produtos (Cardápio)</li></a><?php endif; ?>
             <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque (Insumos)</li></a><?php endif; ?>
             <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
-            <a href="/loja" target="_blank"><li class="btn-nav">Cardápio Online</li></a>
+            <?php if (!$plataforma): ?><a href="/rede"><li class="btn-nav">Unidade · <?= $unidadeAtual ?></li></a>
+            <a href="/loja?uo=<?= Auth::unidade() ?>" target="_blank"><li class="btn-nav">Cardápio Online</li></a><?php endif ?>
             <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
             <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
             <?php if (Auth::can('financeiro')): ?><a href="/financeiro"><li class="btn-nav <?= $path === '/financeiro' ? 'ativo' : ''; ?>">Financeiro</li></a><?php endif; ?>
@@ -86,6 +108,7 @@ use App\Models\PerfilModel;
                 <?php elseif (Auth::can('meu_plano')): ?>
                     <a href="/meu-plano" title="Meu Plano"><span class="btn-nav p-3 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</span></a>
                 <?php endif; ?>
+                <?php if (Auth::check() && !$plataforma): ?><a class="btn-nav" href="/rede" title="Trocar unidade"><?= $unidadeAtual ?></a><?php endif ?>
                 <a href="/dashboard" title="Painel"><span class="btn-nav p-3 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Painel</span></a>
 
                 <div class="header-right">
@@ -162,7 +185,7 @@ use App\Models\PerfilModel;
                             </div>
 
                             <div class="gein-side-brand">
-                                <?= htmlspecialchars($isSuperAdmin ? 'GEIN Plataforma' : $lojaNome, ENT_QUOTES, 'UTF-8'); ?>
+                                <?= htmlspecialchars($plataforma ? 'GEIN Plataforma' : $lojaNome, ENT_QUOTES, 'UTF-8'); ?>
                             </div>
                             <div class="gein-side-greeting">
                                 Olá, <strong><?= htmlspecialchars($primeiroNome, ENT_QUOTES, 'UTF-8'); ?></strong>
@@ -174,8 +197,8 @@ use App\Models\PerfilModel;
                                     <span class="gein-side-meta-pill <?= $isSuperAdmin ? 'is-super' : ''; ?>"><?= htmlspecialchars((string) $perfilCurto, ENT_QUOTES, 'UTF-8'); ?></span>
                                 </div>
                                 <div class="gein-side-meta-row">
-                                    <span class="gein-side-meta-label"><?= $isSuperAdmin ? 'Acesso' : 'Plano'; ?></span>
-                                    <span class="gein-side-meta-val"><?= htmlspecialchars($isSuperAdmin ? 'Controle Total' : $planoNome, ENT_QUOTES, 'UTF-8'); ?></span>
+                                    <span class="gein-side-meta-label"><?= $plataforma ? 'Acesso' : 'Plano'; ?></span>
+                                    <span class="gein-side-meta-val"><?= htmlspecialchars($plataforma ? $perfilUser : $planoNome, ENT_QUOTES, 'UTF-8'); ?></span>
                                 </div>
                             </div>
                         </div>
@@ -235,6 +258,20 @@ use App\Models\PerfilModel;
                                 $navGroups['gestao'] = ['label' => $isLojista ? 'Gestão da Loja' : 'Gestão', 'icon' => 'settings', 'items' => $gestaoItems];
                             }
 
+                            if ($plataforma) {
+                                $itensPlataforma=$navGroups['super_admin']['items'] ?? [];
+                                array_unshift($itensPlataforma,['href'=>'/plataforma','label'=>'Gestão e suporte','icon'=>'shield','active'=>$path==='/plataforma']);
+                                if ($isSuperAdmin) {
+                                    foreach (['/planos/recursos'=>'Licenças e módulos','/pagamentos'=>'Cobranças SaaS','/pagamentos/central?escopo=plataforma'=>'Receita e churn','/integracoes'=>'Integrações','/logs'=>'Auditoria'] as $href=>$rotulo) {
+                                        $itensPlataforma[]=['href'=>$href,'label'=>$rotulo,'icon'=>'settings','active'=>$path===parse_url($href,PHP_URL_PATH)];
+                                    }
+                                }
+                                $navGroups=['super_admin'=>['label'=>'Plataforma','icon'=>'shield','super'=>true,'items'=>$itensPlataforma]];
+                            } else {
+                                $navGroups['vendas']['items']=array_filter($navGroups['vendas']['items'],fn($i)=>$i['href']!=='/loja');
+                                $navGroups['vendas']['items'][]=['href'=>'/loja?uo='.Auth::unidade(),'label'=>'Cardápio da unidade','icon'=>'store','active'=>false,'blank'=>true];
+                                array_unshift($navGroups['vendas']['items'],['href'=>'/rede','label'=>'Unidades da rede','icon'=>'store','active'=>$path==='/rede']);
+                            }
                             $activeGroupKey = null;
                             foreach ($navGroups as $gKey => $grp) {
                                 foreach ($grp['items'] as $it) {

@@ -18,7 +18,7 @@ class FornecedorModel extends Model
                 $term = '%' . trim($search) . '%';
                 $stmt = $this->db->prepare(
                     'SELECT id, razao_social, nome_fantasia, cnpj, categoria, telefone, email, endereco, observacoes, ativo, created_at, updated_at
-                     FROM fornecedores
+                     FROM uo_fornecedores
                      WHERE razao_social LIKE :t1 OR nome_fantasia LIKE :t2 OR cnpj LIKE :t3 OR categoria LIKE :t4
                      ORDER BY razao_social ASC'
                 );
@@ -32,7 +32,7 @@ class FornecedorModel extends Model
 
             return $this->db->query(
                 'SELECT id, razao_social, nome_fantasia, cnpj, categoria, telefone, email, endereco, observacoes, ativo, created_at, updated_at
-                 FROM fornecedores
+                 FROM uo_fornecedores
                  ORDER BY razao_social ASC'
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
         } catch (PDOException) {
@@ -45,7 +45,7 @@ class FornecedorModel extends Model
         try {
             return $this->db->query(
                 'SELECT id, razao_social, nome_fantasia, cnpj, categoria
-                 FROM fornecedores
+                 FROM uo_fornecedores
                  WHERE ativo = 1
                  ORDER BY razao_social ASC'
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -56,7 +56,7 @@ class FornecedorModel extends Model
 
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM fornecedores WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_fornecedores WHERE id = :id LIMIT 1');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -73,7 +73,7 @@ class FornecedorModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO fornecedores (razao_social, nome_fantasia, cnpj, categoria, telefone, email, endereco, observacoes, ativo, created_at, updated_at)
+                'INSERT INTO uo_fornecedores (razao_social, nome_fantasia, cnpj, categoria, telefone, email, endereco, observacoes, ativo, created_at, updated_at)
                  VALUES (:razao, :fantasia, :cnpj, :categoria, :telefone, :email, :endereco, :obs, 1, NOW(), NOW())'
             );
             $stmt->bindValue(':razao', $razao);
@@ -110,7 +110,7 @@ class FornecedorModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'UPDATE fornecedores
+                'UPDATE uo_fornecedores
                  SET razao_social = :razao,
                      nome_fantasia = :fantasia,
                      cnpj = :cnpj,
@@ -144,7 +144,7 @@ class FornecedorModel extends Model
 
     public function delete(int $id): void
     {
-        $stmt = $this->db->prepare('DELETE FROM fornecedores WHERE id = :id');
+        $stmt = $this->db->prepare('DELETE FROM uo_fornecedores WHERE id = :id');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }

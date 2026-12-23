@@ -162,7 +162,7 @@ class IntegracaoModel extends Model
     ): void {
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO notificacao_disparos (canal, escopo, evento, destinatario, assunto, conteudo, status, resposta_api, created_at)
+                'INSERT INTO uo_notificacao_disparos (canal, escopo, evento, destinatario, assunto, conteudo, status, resposta_api, created_at)
                  VALUES (:canal, :escopo, :evento, :dest, :assunto, :conteudo, :status, :resp, NOW())'
             );
             $stmt->bindValue(':canal', $canal === 'email' ? 'email' : 'whatsapp');
@@ -183,7 +183,7 @@ class IntegracaoModel extends Model
     {
         try {
             $stmt = $this->db->prepare(
-                'SELECT * FROM notificacao_disparos ORDER BY id DESC LIMIT :limit'
+                'SELECT * FROM uo_notificacao_disparos ORDER BY id DESC LIMIT :limit'
             );
             $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
             $stmt->execute();

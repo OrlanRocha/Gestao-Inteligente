@@ -2,7 +2,7 @@
 <section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
         <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Gestão de Assinaturas', ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="gein-muted" style="margin:0;">Vincule planos recorrentes aos clientes e controle a vigência e o status de cada contrato.</p>
+        <p class="gein-muted" style="margin:0;">Vincule planos recorrentes aos lojistas e controle a vigência e o status de cada contrato.</p>
     </div>
     <button type="button" class="gein-btn sm" id="btn-nova-assinatura"><?= Icon::svg('plus'); ?> Nova Assinatura</button>
 </section>
@@ -16,7 +16,7 @@
             <table class="gein-table">
                 <thead>
                     <tr>
-                        <th>Cliente</th>
+                        <th>Lojista</th>
                         <th>Plano</th>
                         <th>Valor Mensal</th>
                         <th>Vigência</th>
@@ -34,7 +34,7 @@
                         };
                     ?>
                     <tr>
-                        <td><strong><?= htmlspecialchars($assinatura['cliente_nome'] ?? ('Cliente #' . $assinatura['cliente_id']), ENT_QUOTES, 'UTF-8'); ?></strong></td>
+                        <td><strong><?= htmlspecialchars($assinatura['cliente_nome'] ?? 'Contrato legado sem vínculo', ENT_QUOTES, 'UTF-8'); ?></strong></td>
                         <td><?= htmlspecialchars($assinatura['plano'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>R$ <?= number_format((float) ($assinatura['valor_mensal'] ?? 0), 2, ',', '.'); ?></td>
                         <td>
@@ -80,11 +80,11 @@
         const planOpts = planos.map((p) => `<option value="${p.id}">${esc(p.nome)} — R$ ${esc(p.valor)}/mês</option>`).join('');
         window.GeinSideModal.open({
             title: 'Nova Assinatura',
-            subtitle: 'Vincule um plano recorrente a um cliente',
+            subtitle: 'Vincule um plano recorrente a um lojista',
             html: `
                 <form method="post" action="/assinaturas" class="gein-form-stack">
                     <div>
-                        <label for="na-cli">Cliente *</label>
+                        <label for="na-cli">Lojista *</label>
                         <select id="na-cli" name="cliente_id" required><option value="">Selecione...</option>${cliOpts}</select>
                     </div>
                     <div>

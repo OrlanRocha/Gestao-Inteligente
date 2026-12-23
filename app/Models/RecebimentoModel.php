@@ -19,7 +19,7 @@ final class RecebimentoModel extends Model
     {
         $stmt = $this->db->prepare(
             'SELECT forma_pagamento, valor, criado_em, caixa_id, usuario_id
-             FROM pedido_pagamentos WHERE pedido_id = ? ORDER BY id'
+             FROM uo_pedido_pagamentos WHERE pedido_id = ? ORDER BY id'
         );
         $stmt->execute([$pedido]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -29,7 +29,7 @@ final class RecebimentoModel extends Model
     {
         $stmt = $this->db->prepare(
             'SELECT p.numero_pedido, r.pedido_id, r.criado_em, r.forma_pagamento, r.valor
-             FROM pedido_pagamentos r JOIN pedidoloja p ON p.id = r.pedido_id
+             FROM uo_pedido_pagamentos r JOIN uo_pedidoloja p ON p.id = r.pedido_id
              WHERE r.caixa_id = ? ORDER BY r.id DESC'
         );
         $stmt->execute([$caixa]);
@@ -40,9 +40,9 @@ final class RecebimentoModel extends Model
     {
         return $this->db->query(
             "SELECT id, numero_pedido, tipo, cliente_nome, mesa_comanda, total, valor_pago, status, forma_pagamento,
-                    (SELECT chave FROM gateway_cobrancas WHERE reserva=CONCAT('venda-',pedidoloja.id)) gateway,
-                    (SELECT estado FROM pix_cobrancas WHERE ativo=pedidoloja.id) pix_estado
-             FROM pedidoloja WHERE pagamento_status IN ('pendente','parcial')
+                    (SELECT chave FROM gateway_cobrancas WHERE reserva=CONCAT('venda-',uo_pedidoloja.id)) gateway,
+                    (SELECT estado FROM uo_pix_cobrancas WHERE ativo=uo_pedidoloja.id) pix_estado
+             FROM uo_pedidoloja WHERE pagamento_status IN ('pendente','parcial')
              AND status <> 'cancelado' AND total > 0 ORDER BY id DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -95,7 +95,7 @@ final class RecebimentoModel extends Model
         if (!$this->db->inTransaction()) {
             throw new \LogicException('Recebimento exige transação.');
         }
-        $stmt = $this->db->prepare('SELECT * FROM pedidoloja WHERE id = ? FOR UPDATE');
+        $stmt = $this->db->prepare('SELECT * FROM uo_pedidoloja WHERE id = ? FOR UPDATE');
         $stmt->execute([$pedido]);
         $venda = $stmt->fetch(PDO::FETCH_ASSOC);
         if (!$venda || $venda['status'] === 'cancelado' || !in_array($venda['pagamento_status'], ['pendente', 'parcial'], true)) {
@@ -123,13 +123,13 @@ final class RecebimentoModel extends Model
             throw new DomainException('Para concluir, receba o saldo integral ou desmarque a conclusão.');
         }
         $inserir = $this->db->prepare(
-            'INSERT INTO pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor) VALUES (?, ?, ?, ?, ?)'
+            'INSERT INTO uo_pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor) VALUES (?, ?, ?, ?, ?)'
         );
         foreach ($parcelas as $forma => $centavos) {
             $inserir->execute([$pedido, $caixa['id'], $operador, $forma, $centavos / 100]);
         }
         $this->db->prepare(
-            "UPDATE pedidoloja SET valor_pago = ?, pagamento_status = ?, pago_em = IF(?, NOW(), NULL),
+            "UPDATE uo_pedidoloja SET valor_pago = ?, pagamento_status = ?, pago_em = IF(?, NOW(), NULL),
              forma_pagamento = ?, caixa_id = COALESCE(caixa_id, ?), status = IF(?, 'concluido', status), updated_at = NOW()
              WHERE id = ?"
         )->execute([$pago / 100, $quitado ? 'pago' : 'parcial', (int) $quitado,
@@ -140,21 +140,21 @@ final class RecebimentoModel extends Model
     public function estornar(int $pedido, int $operador): void
     {
         $caixa = (new CaixaModel($this->db))->bloquearAberta($operador);
-        $online = $this->db->prepare('SELECT r.id FROM pedido_pagamentos r WHERE pedido_id=? AND cobranca IS NOT NULL AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM pedido_pagamentos e WHERE e.estorno_de=r.id)');
+        $online = $this->db->prepare('SELECT r.id FROM uo_pedido_pagamentos r WHERE pedido_id=? AND cobranca IS NOT NULL AND r.valor > (SELECT COALESCE(-SUM(e.valor),0) FROM uo_pedido_pagamentos e WHERE e.estorno_de=r.id)');
         $online->execute([$pedido]);
         if ($online->fetchColumn()) {
             throw new DomainException('Venda online. Confira a devolução no provedor e concilie o pagamento.');
         }
         $stmt = $this->db->prepare(
-            'INSERT INTO pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor, estorno_de)
-             SELECT pedido_id, ?, ?, forma_pagamento, -valor, id FROM pedido_pagamentos
+            'INSERT INTO uo_pedido_pagamentos (pedido_id, caixa_id, usuario_id, forma_pagamento, valor, estorno_de)
+             SELECT pedido_id, ?, ?, forma_pagamento, -valor, id FROM uo_pedido_pagamentos
              WHERE pedido_id = ? AND valor > 0 AND cobranca IS NULL'
         );
         $stmt->execute([$caixa['id'], $operador, $pedido]);
         if (!$stmt->rowCount()) {
             throw new DomainException('Recebimento de origem não encontrado.');
         }
-        $this->db->prepare("UPDATE pedidoloja SET pagamento_status = 'estornado', valor_pago = 0 WHERE id = ?")
+        $this->db->prepare("UPDATE uo_pedidoloja SET pagamento_status = 'estornado', valor_pago = 0 WHERE id = ?")
             ->execute([$pedido]);
     }
 }

@@ -36,9 +36,9 @@ class DeliveryModel extends Model
                        p.observacao, p.status,
                        p.motoboy_id, u.nome AS motoboy_nome, p.status_motoboy,
                        p.created_at, p.updated_at
-                FROM pedidoloja p
-                LEFT JOIN clientes c ON c.id = p.cliente_id
-                LEFT JOIN usuarios u ON u.id = p.motoboy_id
+                FROM uo_pedidoloja p
+                LEFT JOIN uo_clientes c ON c.id = p.cliente_id
+                LEFT JOIN uo_usuarios u ON u.id = p.motoboy_id
                 WHERE p.aguarda_gateway=0 AND p.tipo = 'delivery' AND p.status <> 'cancelado'
                 ORDER BY p.created_at DESC, p.id DESC";
         $pedidos = $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -55,9 +55,9 @@ class DeliveryModel extends Model
                        p.observacao, p.status,
                        p.motoboy_id, u.nome AS motoboy_nome, p.status_motoboy,
                        p.created_at, p.updated_at
-                FROM pedidoloja p
-                LEFT JOIN clientes c ON c.id = p.cliente_id
-                LEFT JOIN usuarios u ON u.id = p.motoboy_id
+                FROM uo_pedidoloja p
+                LEFT JOIN uo_clientes c ON c.id = p.cliente_id
+                LEFT JOIN uo_usuarios u ON u.id = p.motoboy_id
                 WHERE p.aguarda_gateway=0 AND p.id = :id
                 LIMIT 1";
         $stmt = $this->db->prepare($sql);
@@ -70,7 +70,7 @@ class DeliveryModel extends Model
 
         $itensStmt = $this->db->prepare(
             'SELECT id, produto_id, descricao, quantidade, preco_unitario, subtotal
-             FROM pedido_itens
+             FROM uo_pedido_itens
              WHERE pedido_id = :pedido_id'
         );
         $itensStmt->bindValue(':pedido_id', $id, PDO::PARAM_INT);
@@ -89,7 +89,7 @@ class DeliveryModel extends Model
             default => throw new DomainException('Etapa inválida.'),
         };
         $stmt = $this->db->prepare(
-            "UPDATE pedidoloja SET status = ?, status_motoboy = ?, motoboy_id = ?, updated_at = NOW()
+            "UPDATE uo_pedidoloja SET status = ?, status_motoboy = ?, motoboy_id = ?, updated_at = NOW()
              WHERE id = ? AND aguarda_gateway=0 AND tipo = 'delivery' AND {$condicao}"
         );
         $params = [$status, $motoboy, $usuario, $pedido];
@@ -124,7 +124,7 @@ class DeliveryModel extends Model
         }
 
         $stmt = $this->db->prepare(
-            'UPDATE pedidoloja
+            'UPDATE uo_pedidoloja
              SET motoboy_id = :motoboy_id,
                  status_motoboy = :status_motoboy,
                  updated_at = NOW()
@@ -139,10 +139,10 @@ class DeliveryModel extends Model
     public function motoboysDisponiveis(): array
     {
         $sql = "SELECT id, nome, email, perfil
-                FROM usuarios
+                FROM uo_usuarios
                 WHERE ativo = 1 AND perfil = 'entregador'
                   AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
-                  AND NOT EXISTS (SELECT 1 FROM motoboys m WHERE m.usuario_id = usuarios.id AND m.ativo = 0)
+                  AND NOT EXISTS (SELECT 1 FROM uo_motoboys m WHERE m.usuario_id = uo_usuarios.id AND m.ativo = 0)
                 ORDER BY nome ASC";
         return $this->db->query($sql)->fetchAll(PDO::FETCH_ASSOC) ?: [];
     }
@@ -157,7 +157,7 @@ class DeliveryModel extends Model
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->db->prepare(
             "SELECT pedido_id, produto_id, descricao, quantidade, preco_unitario, subtotal
-             FROM pedido_itens
+             FROM uo_pedido_itens
              WHERE pedido_id IN ({$placeholders})"
         );
         $stmt->execute($ids);

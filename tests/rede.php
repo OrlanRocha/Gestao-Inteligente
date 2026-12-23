@@ -1,0 +1,68 @@
+<?php
+declare(strict_types=1);
+
+use App\Models\{RedeModel,EstoqueModel,RecursosModel,UserModel,CaixaModel,PdvModel};
+use App\Core\Auth;
+
+function testarRede(PDO $db): void
+{
+    $rede=new RedeModel($db);
+    $users=new UserModel($db);
+    $estoque=new EstoqueModel($db);
+    $caixa=new CaixaModel($db);
+    $dono=$users->contaDaInstalacao(4);
+    $operador=$users->contaDaInstalacao(2);
+    $rede->ativar($dono,0);
+    (new RecursosModel($db))->filial('Loja Norte','Rua das Palmeiras');
+    $norte=array_search('Loja Norte',$rede->unidades(),true);
+    recusar(fn()=>$rede->ativar($operador,$norte));
+    verificar(!isset($rede->permitidas($operador)[$norte]),'filial fechada sem vínculo');
+    $item=$estoque->create(['sku'=>'REDE-A','descricao'=>'Teste de rede','quantidade'=>10,'unidade'=>'kg','custo_medio'=>7,
+        'lote'=>'N1','validade'=>date('Y-m-d',strtotime('+3 months'))],4);
+    $op=bin2hex(random_bytes(16));
+    $rede->transferir($norte,$item,'2,5',$op,4);
+    recusar(fn()=>$rede->transferir($norte,$item,'2,5',$op,4));
+    recusar(fn()=>$rede->transferir($norte,$item,'9',bin2hex(random_bytes(16)),4));
+    verificar((float)$estoque->find($item)['quantidade']===7.5,'transferência atômica sem duplicação ou saldo negativo');
+    $terminal=$caixa->criarTerminal('UO1','Caixa da matriz');
+    $rede->ativar($dono,$norte);
+    verificar(!$estoque->find($item) && !$caixa->listarTerminais(),'filial não consulta saldo nem terminal da matriz');
+    $saldo=$db->query("SELECT e.quantidade,e.custo_medio,l.codigo,l.validade FROM uo_estoque e JOIN uo_estoque_lotes l ON l.produto_id=e.id WHERE e.sku='REDE-A'")->fetch();
+    verificar((float)$saldo['quantidade']===2.5 && (float)$saldo['custo_medio']===7.0 && $saldo['codigo']==='N1'
+        && $saldo['validade']===date('Y-m-d',strtotime('+3 months')),'destino mantém custo, lote e validade');
+    recusar(fn()=>$caixa->abrir(0,'Teste',4,null,$terminal));
+    $tn=$caixa->criarTerminal('UO1','Caixa do Norte');
+    $uid=$users->create(['nome'=>'Gerente Norte','email'=>'norte@example.org','senha'=>'teste','perfil'=>'gerente']);
+    $gerente=$users->contaDaInstalacao($uid);
+    verificar(array_keys($rede->permitidas($gerente))===[$norte],'novo gerente pertence apenas à UO selecionada');
+    $rede->acesso($uid,0,'adicional',['estoque']);
+    verificar($rede->ativar($gerente,0)===['estoque'],'permissões adicionais por unidade');
+    $rede->acesso($uid,0,'revogar',[]);
+    recusar(fn()=>$rede->ativar($gerente,0));
+    $rede->ativar($dono,$norte);
+    $caixa->abrir(10,'Gerente Norte',$uid,null,$tn);
+    $pdv=new PdvModel($db);
+    $produto=(int)$db->query("SELECT id FROM uo_estoque WHERE sku='REDE-A'")->fetchColumn();
+    recusar(fn()=>$pdv->criarVenda(['tipo'=>'balcao'],[['produto_id'=>$item,'quantidade'=>1]],$uid));
+    $pedido=$pdv->criarVenda(['tipo'=>'balcao','forma_pagamento'=>'dinheiro','finalizar_imediato'=>1],
+        [['produto_id'=>$produto,'quantidade'=>1]],$uid);
+    $rede->ativar($dono,0);
+    verificar(!$pdv->findWithItems($pedido) && (float)$estoque->find($item)['quantidade']===7.5,'venda da filial não altera saldo nem histórico da matriz');
+    $res=$rede->relatorio(date('Y-m-01'),date('Y-m-d'));
+    verificar((int)$res[$norte]['caixas']===1 && (float)$res[$norte]['estoque']===10.5 && (float)$res[$norte]['receita']===7.0 && (int)$res[$norte]['pedidos']===1,'rede consolida estoque e caixas individuais');
+    verificar(!in_array($uid,array_column($users->all(),'id')),'equipe de outra unidade não aparece na matriz');
+    recusar(fn()=>(new RecursosModel($db))->remover($norte));
+    $rede->chamado('Pedido de suporte da matriz');
+    $chamado=$rede->chamados(true)[0];
+    $rede->chamado('Resolvido',1,(int)$chamado['id']);
+    verificar($rede->chamados(false)[0]['resposta']==='Resolvido','suporte vinculado à loja');
+
+    verificar(Auth::login($users->find(1), $users) && Auth::isSuperAdmin()
+        && !Auth::can('pos') && !Auth::can('estoque'), 'admin sem operação da loja');
+    $db->exec("INSERT INTO usuarios(nome,email,senha,perfil,ativo)
+        VALUES ('Equipe','suporteqa@example.org','teste','suporte_gein',1)");
+    verificar(Auth::login($users->find((int)$db->lastInsertId()), $users)
+        && Auth::plataforma() && !Auth::isSuperAdmin() && !Auth::can('integracoes')
+        && !Auth::can('caixa'), 'suporte sem acesso administrativo ou comercial');
+    Auth::logout();
+}

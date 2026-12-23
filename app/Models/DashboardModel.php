@@ -13,15 +13,15 @@ class DashboardModel extends Model
     public function overview(): array
     {
         return [
-            'usuarios' => $this->count('usuarios', 'ativo = 1'),
-            'clientes' => $this->count('clientes', 'ativo = 1'),
-            'produtos' => $this->count('estoque', 'ativo = 1'),
-            'estoqueBaixo' => $this->count('estoque', 'ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo'),
-            'assinaturasAtivas' => $this->count('assinaturas', "status = 'ativa'"),
-            'mensagensNaoLidas' => $this->count('mensagens', 'lida = 0'),
-            'pedidosAbertos' => $this->count('pedidoloja', "status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')"),
+            'usuarios' => $this->count('uo_usuarios', 'ativo = 1'),
+            'clientes' => $this->count('uo_clientes', 'ativo = 1'),
+            'produtos' => $this->count('uo_estoque', 'ativo = 1'),
+            'estoqueBaixo' => $this->count('uo_estoque', 'ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo'),
+            'assinaturasAtivas' => $this->count('assinaturas', "status = 'ativa' AND id=(SELECT assinatura_id FROM empresa ORDER BY id LIMIT 1)"),
+            'mensagensNaoLidas' => $this->count('uo_mensagens', 'lida = 0'),
+            'pedidosAbertos' => $this->count('uo_pedidoloja', "status IN ('aberto', 'em_andamento', 'em_retirada', 'saiu_entrega')"),
             'faturamentoDia' => $this->sum(
-                'pedidoloja',
+                'uo_pedidoloja',
                 'total-reembolsado',
                 "DATE(pago_em) = CURDATE() AND pagamento_status = 'pago'"
             ),
@@ -30,21 +30,21 @@ class DashboardModel extends Model
 
     public function latestUsers(int $limit = 5): array
     {
-        return $this->fetchLatest('usuarios', ['id', 'nome', 'email', 'perfil', 'created_at'], $limit);
+        return $this->fetchLatest('uo_usuarios', ['id', 'nome', 'email', 'perfil', 'created_at'], $limit);
     }
 
     public function latestClients(int $limit = 5): array
     {
-        return $this->fetchLatest('clientes', ['id', 'razao_social', 'documento', 'email', 'created_at'], $limit);
+        return $this->fetchLatest('uo_clientes', ['id', 'razao_social', 'documento', 'email', 'created_at'], $limit);
     }
 
     public function lowStockProducts(int $limit = 5): array
     {
         try {
             $stmt = $this->db->prepare(
-                'SELECT id, sku, descricao, unidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) AS quantidade, estoque_minimo
-                 FROM estoque
-                 WHERE ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo
+                'SELECT id, sku, descricao, unidade, quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) AS quantidade, estoque_minimo
+                 FROM uo_estoque
+                 WHERE ativo = 1 AND quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0) <= estoque_minimo
                  ORDER BY quantidade ASC
                  LIMIT :limit'
             );
@@ -73,7 +73,7 @@ class DashboardModel extends Model
         try {
             $rows = $this->db->query(
                 "SELECT DATE(pago_em) AS dia, COALESCE(SUM(total-reembolsado), 0) AS total, COUNT(*) AS pedidos
-                 FROM pedidoloja
+                 FROM uo_pedidoloja
                  WHERE pagamento_status = 'pago'
                    AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 6 DAY)
                  GROUP BY DATE(pago_em)"
@@ -104,7 +104,7 @@ class DashboardModel extends Model
         try {
             $rows = $this->db->query(
                 "SELECT tipo, COALESCE(SUM(total-reembolsado), 0) AS total, COUNT(*) AS pedidos
-                 FROM pedidoloja
+                 FROM uo_pedidoloja
                  WHERE pagamento_status = 'pago'
                    AND DATE(pago_em) >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
                  GROUP BY tipo"

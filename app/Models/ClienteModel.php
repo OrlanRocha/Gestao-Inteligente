@@ -17,7 +17,7 @@ class ClienteModel extends Model
             $term = '%' . trim($search) . '%';
             $stmt = $this->db->prepare(
                 'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
-                 FROM clientes
+                 FROM uo_clientes
                  WHERE razao_social LIKE :t1 OR documento LIKE :t2 OR email LIKE :t3
                  ORDER BY razao_social ASC'
             );
@@ -29,7 +29,7 @@ class ClienteModel extends Model
         }
 
         $sql = 'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
-                FROM clientes
+                FROM uo_clientes
                 ORDER BY razao_social ASC';
         return $this->db->query($sql)->fetchAll();
     }
@@ -38,7 +38,7 @@ class ClienteModel extends Model
     {
         $stmt = $this->db->prepare(
             'SELECT id, razao_social, documento, email, telefone, endereco, ativo, created_at
-             FROM clientes
+             FROM uo_clientes
              WHERE id = :id
              LIMIT 1'
         );
@@ -58,7 +58,7 @@ class ClienteModel extends Model
 
         $rows = $this->db->query(
             'SELECT id, razao_social, documento, email, telefone, endereco, ativo
-             FROM clientes
+             FROM uo_clientes
              WHERE telefone IS NOT NULL AND telefone <> ""
              ORDER BY id DESC'
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];
@@ -78,7 +78,7 @@ class ClienteModel extends Model
         $existente = $this->findByTelefone($telefone);
         if ($existente !== null) {
             $stmt = $this->db->prepare(
-                'UPDATE clientes
+                'UPDATE uo_clientes
                  SET razao_social = :nome,
                      email = COALESCE(NULLIF(:email, ""), email),
                      endereco = COALESCE(NULLIF(:endereco, ""), endereco),
@@ -97,7 +97,7 @@ class ClienteModel extends Model
         $docPseudo = 'W' . ($digits ?: (string) time());
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
+                'INSERT INTO uo_clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
                  VALUES (:nome, :doc, :email, :tel, :end, 1, NOW(), NOW())'
             );
             $stmt->bindValue(':nome', trim($nome));
@@ -114,7 +114,7 @@ class ClienteModel extends Model
 
     public function create(array $dados): int
     {
-        $sql = 'INSERT INTO clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
+        $sql = 'INSERT INTO uo_clientes (razao_social, documento, email, telefone, endereco, ativo, created_at, updated_at)
                 VALUES (:razao_social, :documento, :email, :telefone, :endereco, 1, NOW(), NOW())';
 
         try {
@@ -142,7 +142,7 @@ class ClienteModel extends Model
             throw new DomainException('Cliente não encontrado.');
         }
 
-        $sql = 'UPDATE clientes
+        $sql = 'UPDATE uo_clientes
                 SET razao_social = :razao_social,
                     documento = :documento,
                     email = :email,
@@ -170,7 +170,7 @@ class ClienteModel extends Model
 
     public function delete(int $id): void
     {
-        $stmt = $this->db->prepare('DELETE FROM clientes WHERE id = :id');
+        $stmt = $this->db->prepare('DELETE FROM uo_clientes WHERE id = :id');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }

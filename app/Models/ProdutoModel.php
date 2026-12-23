@@ -27,9 +27,9 @@ class ProdutoModel extends Model
                 $params[':t3'] = $term;
             }
 
-            $sql = 'SELECT p.*, e.descricao AS estoque_nome, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS estoque_saldo, e.custo_medio AS estoque_custo
-                    FROM produtos p
-                    LEFT JOIN estoque e ON e.id = p.estoque_id';
+            $sql = 'SELECT p.*, e.descricao AS estoque_nome, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS estoque_saldo, e.custo_medio AS estoque_custo
+                    FROM uo_produtos p
+                    LEFT JOIN uo_estoque e ON e.id = p.estoque_id';
             if (!empty($where)) {
                 $sql .= ' WHERE ' . implode(' AND ', $where);
             }
@@ -50,7 +50,7 @@ class ProdutoModel extends Model
 
     public function find(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT * FROM produtos WHERE id = :id LIMIT 1');
+        $stmt = $this->db->prepare('SELECT * FROM uo_produtos WHERE id = :id LIMIT 1');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -71,7 +71,7 @@ class ProdutoModel extends Model
 
         try {
             $stmt = $this->db->prepare(
-                'INSERT INTO produtos (sku, nome, descricao, categoria, preco_venda, imagem, permite_personalizar, estoque_id, ativo, created_at, updated_at)
+                'INSERT INTO uo_produtos (sku, nome, descricao, categoria, preco_venda, imagem, permite_personalizar, estoque_id, ativo, created_at, updated_at)
                  VALUES (:sku, :nome, :desc, :cat, :preco, :img, :pers, :est_id, 1, NOW(), NOW())'
             );
             $estId = (int) ($data['estoque_id'] ?? 0);
@@ -114,7 +114,7 @@ class ProdutoModel extends Model
                 : ($existing['imagem'] ?? null);
 
             $stmt = $this->db->prepare(
-                'UPDATE produtos
+                'UPDATE uo_produtos
                  SET sku = :sku,
                      nome = :nome,
                      descricao = :desc,
@@ -153,7 +153,7 @@ class ProdutoModel extends Model
 
     public function delete(int $id): void
     {
-        $stmt = $this->db->prepare('DELETE FROM produtos WHERE id = :id');
+        $stmt = $this->db->prepare('DELETE FROM uo_produtos WHERE id = :id');
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
         $stmt->execute();
     }
@@ -167,7 +167,7 @@ class ProdutoModel extends Model
 
         $nomeExib = trim((string) ($data['nome_exibicao'] ?? ''));
         if ($nomeExib === '') {
-            $eStmt = $this->db->prepare('SELECT descricao FROM estoque WHERE id = :id LIMIT 1');
+            $eStmt = $this->db->prepare('SELECT descricao FROM uo_estoque WHERE id = :id LIMIT 1');
             $eStmt->bindValue(':id', $insumoId, PDO::PARAM_INT);
             $eStmt->execute();
             $nomeExib = (string) ($eStmt->fetchColumn() ?: 'Insumo #' . $insumoId);
@@ -186,7 +186,7 @@ class ProdutoModel extends Model
         $precoAdd = max(0.0, (float) str_replace(',', '.', (string) ($data['preco_adicional'] ?? 0)));
 
         $stmt = $this->db->prepare(
-            'INSERT INTO produto_componentes
+            'INSERT INTO uo_produto_componentes
                 (produto_id, insumo_id, nome_exibicao, quantidade_consumo, unidade, removivel, adicionavel, preco_adicional)
              VALUES
                 (:pid, :iid, :nome, :qtd, :un, :rem, :add, :preco)'
@@ -204,7 +204,7 @@ class ProdutoModel extends Model
 
     public function removerComponente(int $componenteId): void
     {
-        $stmt = $this->db->prepare('DELETE FROM produto_componentes WHERE id = :id');
+        $stmt = $this->db->prepare('DELETE FROM uo_produto_componentes WHERE id = :id');
         $stmt->bindValue(':id', $componenteId, PDO::PARAM_INT);
         $stmt->execute();
     }
@@ -218,9 +218,9 @@ class ProdutoModel extends Model
         $in = implode(',', $ids);
 
         $rows = $this->db->query(
-            "SELECT pc.*, e.sku AS insumo_sku, e.descricao AS insumo_descricao, e.custo_medio AS insumo_custo, e.unidade AS unidade_base, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS insumo_saldo
-             FROM produto_componentes pc
-             LEFT JOIN estoque e ON e.id = pc.insumo_id
+            "SELECT pc.*, e.sku AS insumo_sku, e.descricao AS insumo_descricao, e.custo_medio AS insumo_custo, e.unidade AS unidade_base, IF(e.ativo=1, e.quantidade - COALESCE((SELECT SUM(l.quantidade) FROM uo_estoque_lotes l WHERE l.produto_id=e.id AND l.validade<CURDATE()),0),0) AS insumo_saldo
+             FROM uo_produto_componentes pc
+             LEFT JOIN uo_estoque e ON e.id = pc.insumo_id
              WHERE pc.produto_id IN ({$in})
              ORDER BY pc.id ASC"
         )->fetchAll(PDO::FETCH_ASSOC) ?: [];

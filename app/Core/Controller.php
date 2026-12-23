@@ -19,7 +19,7 @@ abstract class Controller
         }
 
         $empresaInfo = null;
-        if (Auth::check()) {
+        if (Auth::check() && !Auth::plataforma()) {
             try {
                 $stmt = Database::connection()->query(
                     'SELECT e.nome_fantasia, e.razao_social, e.logo, a.plano AS plano_nome

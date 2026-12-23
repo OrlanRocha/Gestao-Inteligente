@@ -18,7 +18,7 @@ class LogController extends Controller
         if ($modulo !== '') {
             $stmt = $db->prepare(
                 'SELECT id, usuario_id, usuario_nome, acao, modulo, detalhes, ip, created_at
-                 FROM logs_sistema
+                 FROM uo_logs_sistema
                  WHERE modulo = :modulo
                  ORDER BY created_at DESC, id DESC
                  LIMIT 100'
@@ -29,13 +29,13 @@ class LogController extends Controller
         } else {
             $logs = $db->query(
                 'SELECT id, usuario_id, usuario_nome, acao, modulo, detalhes, ip, created_at
-                 FROM logs_sistema
+                 FROM uo_logs_sistema
                  ORDER BY created_at DESC, id DESC
                  LIMIT 100'
             )->fetchAll(PDO::FETCH_ASSOC) ?: [];
         }
 
-        $modulos = $db->query('SELECT DISTINCT modulo FROM logs_sistema ORDER BY modulo ASC')
+        $modulos = $db->query('SELECT DISTINCT modulo FROM uo_logs_sistema ORDER BY modulo ASC')
             ->fetchAll(PDO::FETCH_COLUMN) ?: [];
 
         if ($this->wantsJson()) {

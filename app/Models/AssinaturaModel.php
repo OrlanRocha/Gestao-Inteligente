@@ -12,11 +12,11 @@ class AssinaturaModel extends Model
 {
     public function all(): array
     {
-        $sql = 'SELECT a.id, a.cliente_id, c.razao_social AS cliente_nome,
+        $sql = 'SELECT a.id, a.lojista_id AS cliente_id, c.nome_fantasia AS cliente_nome,
                        a.plano_id, a.plano, a.valor_mensal, a.status,
                        a.inicio_vigencia, a.fim_vigencia, a.created_at
                 FROM assinaturas a
-                LEFT JOIN clientes c ON c.id = a.cliente_id
+                LEFT JOIN lojistas c ON c.id = a.lojista_id
                 ORDER BY a.inicio_vigencia DESC, a.id DESC';
         return $this->db->query($sql)->fetchAll();
     }
@@ -50,8 +50,11 @@ class AssinaturaModel extends Model
             throw new DomainException('Selecione um plano válido.');
         }
 
+        $cliente=$this->db->prepare('SELECT id FROM lojistas WHERE id=?');
+        $cliente->execute([(int)$dados['cliente_id']]);
+        if (!$cliente->fetchColumn()) throw new DomainException('Selecione um lojista existente.');
         $sql = 'INSERT INTO assinaturas
-                (cliente_id, plano_id, plano, valor_mensal, status, inicio_vigencia, fim_vigencia, created_at, updated_at)
+                (lojista_id, plano_id, plano, valor_mensal, status, inicio_vigencia, fim_vigencia, created_at, updated_at)
                 VALUES
                 (:cliente_id, :plano_id, :plano, :valor_mensal, :status, :inicio_vigencia, :fim_vigencia, NOW(), NOW())';
         $stmt = $this->db->prepare($sql);

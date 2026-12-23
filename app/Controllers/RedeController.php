@@ -1,0 +1,117 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controllers;
+
+use App\Core\{Auth,Controller,Database,Session,LimitePlano};
+use App\Models\{EstoqueModel,RedeModel};
+use DomainException;
+
+final class RedeController extends Controller
+{
+    private function dados(): array
+    {
+        $d=$this->input();
+        if (!Session::verifyCsrf($d['csrf'] ?? null)) throw new DomainException('Atualize a página e tente novamente.');
+        return $d;
+    }
+
+    public function index(): void
+    {
+        $rede=new RedeModel();
+        $inicio=(string)($_GET['inicio'] ?? date('Y-m-01'));
+        $fim=(string)($_GET['fim'] ?? date('Y-m-d'));
+        $uo=Auth::unidade();
+        $unidades=$rede->permitidas(Auth::user());
+        $dados=compact('inicio','fim','uo','unidades');
+        if (Auth::isDono()) {
+            $dados['equipe']=$rede->equipe();
+            $dados['acessos']=$rede->acessos();
+            $dados['historico']=$rede->unidades(true);
+            $dados['resumo']=Auth::can('relatorios') ? $rede->relatorio($inicio,$fim) : [];
+            $dados['itens']=Auth::canEdit('estoque') ? (new EstoqueModel())->all() : [];
+            $dados['movimentos']=Auth::can('estoque') ? $rede->transferencias() : [];
+            $dados['chamados']=$rede->chamados(false);
+        }
+        if ($this->wantsJson()) {
+            $this->json(['data'=>$dados]);
+            return;
+        }
+        $this->render('rede/index',$dados+['title'=>'Unidades da rede']);
+    }
+
+    public function salvar(): void
+    {
+        $d=$this->dados();
+        $rede=new RedeModel();
+        $acao=$d['acao'] ?? '';
+        if ($acao==='trocar') {
+            $uo=(int)($d['uo'] ?? -1);
+            $rede->ativar(Auth::user(),$uo);
+            Session::set('uo',$uo);
+            $this->redirect('/rede','success','Unidade selecionada.');
+            return;
+        }
+        if (!Auth::isDono()) throw new LimitePlano('Somente o dono pode administrar a rede.');
+        switch ($acao) {
+            case 'transferir':
+                if (!Auth::canEdit('estoque') || (int)($d['origem'] ?? -1)!==Auth::unidade()) {
+                    throw new DomainException('Confira a unidade selecionada e o acesso ao estoque.');
+                }
+                $rede->transferir((int)($d['destino'] ?? -1),(int)($d['item'] ?? 0),(string)($d['quantidade'] ?? ''),
+                    (string)($d['operacao'] ?? ''),Auth::id());
+                break;
+            case 'acesso':
+                $rede->acesso((int)($d['usuario'] ?? 0),(int)($d['uo'] ?? -1),(string)($d['tipo'] ?? ''),$d['modulos'] ?? []);
+                break;
+            case 'chamado':
+                $rede->chamado((string)($d['texto'] ?? ''));
+                break;
+            default: throw new DomainException('Operação inválida.');
+        }
+        $this->redirect('/rede','success','Alterações registradas.');
+    }
+
+    public function plataforma(): void
+    {
+        $db=Database::connection();
+        $dados=['chamados'=>(new RedeModel())->chamados(true)];
+        if (Auth::isSuperAdmin()) {
+            $dados['contratos']=$db->query("SELECT l.id,l.nome_fantasia,l.status,l.vencimento,p.nome,p.valor_mensal,
+                p.limite_usuarios,(SELECT COUNT(*) FROM usuarios u WHERE u.lojista_id=l.id AND u.ativo=1) licencas,
+                (SELECT COUNT(*) FROM filiais f WHERE f.lojista_id=l.id AND f.ativa=1) filiais
+                FROM lojistas l LEFT JOIN planos p ON p.id=l.plano_id ORDER BY l.nome_fantasia")->fetchAll(\PDO::FETCH_ASSOC);
+            $dados['suporte']=$db->query("SELECT id,nome,email,ativo FROM usuarios WHERE perfil='suporte_gein'")->fetchAll(\PDO::FETCH_ASSOC);
+        }
+        if ($this->wantsJson()) {
+            $this->json(['data'=>$dados]);
+            return;
+        }
+        $this->render('rede/plataforma',$dados+['title'=>'Gestão da plataforma']);
+    }
+
+    public function atender(): void
+    {
+        $d=$this->dados();
+        $acao=$d['acao'] ?? '';
+        $db=Database::connection();
+        if ($acao==='responder') {
+            (new RedeModel())->chamado((string)($d['texto'] ?? ''),Auth::id(),(int)($d['id'] ?? 0));
+        } elseif (!Auth::isSuperAdmin()) {
+            throw new LimitePlano('Ação restrita à administração da plataforma.');
+        } elseif ($acao==='suporte') {
+            $email=trim((string)($d['email'] ?? ''));
+            $nome=trim((string)($d['nome'] ?? ''));
+            $senha=(string)($d['senha'] ?? '');
+            if (!$nome || !filter_var($email,FILTER_VALIDATE_EMAIL) || strlen($senha)<12) {
+                throw new DomainException('Informe nome, e-mail e senha com pelo menos 12 caracteres.');
+            }
+            $q=$db->prepare("INSERT IGNORE INTO usuarios(nome,email,senha,perfil,ativo) VALUES (?,?,?,'suporte_gein',1)");
+            $q->execute([$nome,$email,password_hash($senha,PASSWORD_DEFAULT)]);
+            if (!$q->rowCount()) throw new DomainException('E-mail já utilizado.');
+        } elseif ($acao==='alternar') {
+            $db->prepare("UPDATE usuarios SET ativo=1-ativo WHERE id=? AND perfil='suporte_gein'")->execute([(int)$d['id']]);
+        } else throw new DomainException('Operação inválida.');
+        $this->redirect('/plataforma','success','Atualização registrada.');
+    }
+}

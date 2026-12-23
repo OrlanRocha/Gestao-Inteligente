@@ -18,7 +18,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
         <?= Icon::svg('card'); ?> Meu Plano
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-upgrade">
-        <?= Icon::svg('chart-line'); ?> Planos &amp; Upgrade
+        <?= Icon::svg('chart-line'); ?> Alterar plano
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="mp-tab-empresa">
         <?= Icon::svg('building'); ?> Empresa &amp; Logo
@@ -53,12 +53,13 @@ $licIlimitado = !empty($licencas['ilimitado']);
         <div class="gein-inline">
             <?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
                 <a href="/pagamentos" class="gein-btn secondary">Pagamentos da loja</a>
-                <?php if ($contrato): ?><span>Mensalidade com recorrência</span><?php elseif ($canais): ?>
+                <?php if ($contrato): ?><span>Mensalidade com recorrência</span><?php elseif ($canais && empty($ciclo['acao'])): ?>
                     <form method="post" action="/meu-plano/pagar" class="gein-inline">
                         <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                         <select aria-label="Canal de pagamento" name="canal">
                             <?php foreach ($canais as $id=>$nome): ?><option value="<?= $id ?>"><?= $nome ?></option><?php endforeach ?>
                         </select>
+                        <label>Cupom opcional <input name="cupom" maxlength="32"></label>
                         <button class="gein-btn">Pagar mensalidade</button>
                     </form>
                 <?php else: ?><span class="gein-muted">Cobrança de planos desativada.</span><?php endif ?>
@@ -103,9 +104,37 @@ $licIlimitado = !empty($licencas['ilimitado']);
     <?php endif; ?>
 </section>
 
-<!-- 2. Opções de Upgrade disponíveis -->
+<?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
+<section class="gein-card">
+    <h3>Próximo ciclo</h3>
+    <?php if (!empty($ciclo['teste_ate']) && $ciclo['teste_ate']>=date('Y-m-d') && $assinatura['fim_vigencia']===$ciclo['teste_ate']): ?>
+        <p>Período gratuito até <?= htmlspecialchars($ciclo['teste_ate']) ?>.</p>
+    <?php endif ?>
+    <?php if ($contrato): ?>
+        <p>Para trocar de plano, cancele primeiro a recorrência acima. Após a troca, autorize a nova mensalidade no Mercado Pago.</p>
+        <?php if ($contrato['ambiente']==='producao' && $contrato['contrato']): ?>
+            <form method="post" action="/meu-plano/ciclo" data-confirm="Interromper os próximos débitos agora e encerrar o acesso depois dos dias pagos? Desfazer o agendamento não restaura o débito automático.">
+                <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+                <input type="hidden" name="contrato" value="<?= htmlspecialchars($contrato['chave']) ?>">
+                <button name="acao" value="cancelar" class="gein-btn danger">Parar débitos e encerrar ao fim da vigência</button>
+            </form>
+        <?php endif ?>
+    <?php else: ?>
+        <form method="post" action="/meu-plano/ciclo" class="gein-inline">
+            <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
+            <?php if (!empty($ciclo['acao'])): ?>
+                <strong><?= $ciclo['acao']==='cancelar'?'Encerramento':'Mudança para '.htmlspecialchars($ciclo['nome'] ?? '') ?> em <?= htmlspecialchars($ciclo['efetivar']) ?></strong>
+                <button name="acao" value="desfazer" class="gein-btn secondary">Desfazer agendamento</button>
+            <?php else: ?>
+                <button name="acao" value="cancelar" class="gein-btn danger" onclick="return confirm('Encerrar o acesso após a vigência atual?')">Cancelar ao fim da vigência</button>
+            <?php endif ?>
+        </form>
+    <?php endif ?>
+</section>
+<?php endif ?>
 <section class="gein-card gein-tab-panel" id="mp-tab-upgrade">
-    <h3>Opções de Upgrade e Planos Disponíveis</h3>
+    <h3>Alterar plano</h3>
+    <p>Durante a vigência paga, o upgrade cobra a diferença mensal por dia restante, incluindo hoje, com base em 30 dias. Confira o total antes de pagar. O downgrade entra em vigor após o vencimento.</p>
     <div class="grid-3">
         <?php foreach (($planos ?? []) as $pl): ?>
             <?php
@@ -139,11 +168,13 @@ $licIlimitado = !empty($licencas['ilimitado']);
                 <?php if ($isCurrent): ?>
                     <button type="button" class="gein-btn secondary" disabled style="width:100%; opacity:0.65;">Seu plano atual</button>
                 <?php else: ?>
-                    <form method="post" action="/meu-plano/upgrade" class="upgrade-form" data-plan-name="<?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?>" data-plan-price="R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?>">
+                    <form method="post" action="<?= $isUpgrade?'/meu-plano/upgrade':'/meu-plano/ciclo' ?>" class="<?= $isUpgrade?'upgrade-form':'downgrade-form' ?>" data-plan-name="<?= htmlspecialchars((string) $pl['nome'], ENT_QUOTES, 'UTF-8'); ?>" data-plan-price="R$ <?= number_format((float) $pl['valor_mensal'], 2, ',', '.'); ?>">
                         <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                         <input type="hidden" name="plano_id" value="<?= (int) $pl['id']; ?>">
-                        <button type="submit" class="gein-btn" style="width:100%;" <?= (!$canais || $contrato)?'disabled':'' ?>>
-                            <?= $isUpgrade ? 'Fazer Upgrade' : 'Alterar para este plano'; ?>
+                        <?php if ($isUpgrade): ?><label>Cupom opcional <input name="cupom" maxlength="32"></label>
+                        <?php else: ?><input type="hidden" name="acao" value="downgrade"><?php endif ?>
+                        <button type="submit" class="gein-btn" style="width:100%;" <?= (($isUpgrade && !$canais) || $contrato || !empty($ciclo['acao']))?'disabled':'' ?>>
+                            <?= $isUpgrade ? 'Fazer Upgrade' : 'Agendar downgrade'; ?>
                         </button>
                     </form>
                 <?php endif; ?>

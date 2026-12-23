@@ -35,7 +35,7 @@ trait Recorrencias
             if (!$l || !$a || $l['status']==='cancelado' || $a['status']==='cancelada' || !$a['plano_id'] || $a['valor_mensal']<=0) {
                 throw new DomainException('Confira a loja e seu plano atual.');
             }
-            if ($this->recorrencia($loja) || $this->linha('SELECT chave FROM gateway_cobrancas WHERE reserva=? FOR UPDATE',['plano-'.$loja])) {
+            if (!empty($this->ciclo($loja)['acao']) || $this->recorrencia($loja) || $this->linha('SELECT chave FROM gateway_cobrancas WHERE reserva=? FOR UPDATE',['plano-'.$loja])) {
                 throw new DomainException('Já existe uma assinatura ou mensalidade em andamento.');
             }
             $chave = bin2hex(random_bytes(16));

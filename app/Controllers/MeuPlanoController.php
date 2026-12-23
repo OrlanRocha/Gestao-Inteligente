@@ -44,6 +44,7 @@ class MeuPlanoController extends Controller
         $this->render('meuplano/index', [
             'recorrente' => $cfg['ativo'] && $cfg['recorrencia'] && $cfg['pronto'],
             'ambiente' => $cfg['ambiente'],
+            'ciclo' => (new \App\Pagamentos\Cobrancas($db))->ciclo((int)($empresa['lojista_id'] ?? 0)),
             'contrato' => (new \App\Pagamentos\Cobrancas($db))->recorrencia((int)($empresa['lojista_id'] ?? 0)),
             'canais' => \App\Pagamentos\Configuracao::canais(\App\Core\Database::connection(),'plataforma'),
             'title' => 'Meu Plano e Empresa',

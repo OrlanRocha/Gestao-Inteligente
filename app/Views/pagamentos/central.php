@@ -28,7 +28,10 @@ $plataforma = $conta==='plataforma';
     <p class="gein-muted">O líquido reflete o último valor informado pelo provedor. Confira devoluções e contestações no extrato antes de calcular o saldo disponível.</p>
 </section>
 <?php
-if ($plataforma) require __DIR__.'/regua.php';
+if ($plataforma) {
+    require __DIR__.'/regua.php';
+    require __DIR__.'/saas.php';
+}
 $secoes = [
     'Pagamentos do período'=>[$pagamentos,['liquidado_em'=>'Liquidação','pagamento'=>'Pagamento','descricao'=>'Descrição','situacao_mp'=>'Estado','valor'=>'Bruto','taxas'=>'Taxas','liquido'=>'Líquido']],
     'Contestações e chargebacks'=>[$casos,['pagamento'=>'Pagamento','tipo'=>'Tipo','caso'=>'Caso','situacao_mp'=>'Pagamento no MP','situacao'=>'Caso no MP','motivo'=>'Motivo','prazo'=>'Prazo de defesa','valor'=>'Compra original']],

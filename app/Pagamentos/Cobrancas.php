@@ -9,7 +9,7 @@ use PDO;
 
 final class Cobrancas
 {
-    use Recorrencias, Reembolsos, Central;
+    use Recorrencias, Reembolsos, Central, Saas;
 
     public function __construct(private PDO $db, private ?\Closure $factory=null) {}
 
@@ -55,9 +55,10 @@ final class Cobrancas
             ?? throw new DomainException('Cobrança inexistente.');
     }
 
-    public function reservar(string $tipo, int $id, string $canal='', int $plano=0): string
+    public function reservar(string $tipo, int $id, string $canal='', int $plano=0, string $cupom=''): string
     {
-        return $this->transacao(function () use ($tipo,$id,$canal,$plano) {
+        return $this->transacao(function () use ($tipo,$id,$canal,$plano,$cupom) {
+            $cupom=$tipo==='plano' ? strtoupper(trim($cupom)) : '';
             $emp = $this->linha('SELECT lojista_id,assinatura_id FROM empresa ORDER BY id LIMIT 1');
             $assinatura = null;
             if ($tipo==='venda') {
@@ -93,14 +94,16 @@ final class Cobrancas
                 if (!$pl) {
                     throw new DomainException('Plano indisponível.');
                 }
-                $valor = $assinatura && $plano===(int)$a['plano_id'] ? $a['valor_mensal'] : $pl['valor_mensal'];
-                $descricao = 'GEIN · '.$pl['nome'].' · 30 dias';
+                if (!empty($this->ciclo($loja)['acao'])) throw new DomainException('Há uma alteração agendada para este plano.');
+                [$valor,$mensal,$ate,$origem,$desconto]=$this->precoPlano($l,$a ?? null,$pl,$cupom);
+                $descricao = 'GEIN · '.$pl['nome'].($ate ? ' · proporcional até '.$ate : ' · 30 dias');
+                if ($desconto>0) $descricao.=' · desconto R$ '.number_format($desconto,2,',','.');
             } else {
                 throw new DomainException('Finalidade inválida.');
             }
             $atual = $this->linha('SELECT * FROM gateway_cobrancas WHERE reserva=? FOR UPDATE',["$tipo-$id"]);
             if ($atual) {
-                if ($atual['conta']!==$conta || (int)$atual['plano_id']!==$plano || $atual['estado']==='revisao') {
+                if (($atual['promocao'] ?? '')!==$cupom || $atual['conta']!==$conta || (int)$atual['plano_id']!==$plano || $atual['estado']==='revisao') {
                     throw new DomainException('Confira a cobrança já aberta antes de alterar o plano ou o pedido.');
                 }
                 return $atual['chave'];
@@ -122,6 +125,10 @@ final class Cobrancas
                 (chave,provedor,conta,ambiente,recebedor,finalidade,alvo,lojista_id,plano_id,assinatura_id,canal,valor,descricao,estado,criado,limite,vencimento,proxima)
                 VALUES (?,'mercadopago',?,?,?,?,?,?,?,?,?,?,?,'criando',?,?,?,?)",
                 [$chave,$conta,$o['ambiente'],$o['recebedor'],$tipo,$id,$loja,$plano ?: null,$assinatura,$canal,$valor,$descricao,$agora,$limite,$vence,$limite]);
+            if ($tipo==='plano') {
+                $this->executar('UPDATE gateway_cobrancas SET mensalidade=?,proporcional_ate=?,plano_origem=?,promocao=?,desconto_plano=? WHERE chave=?',
+                    [$mensal,$ate,$origem ?: null,$cupom ?: null,$desconto,$chave]);
+            }
             return $chave;
         });
     }
@@ -348,7 +355,11 @@ final class Cobrancas
         if (!$l || !$pl || $l['status']==='cancelado' || ($l['status']==='suspenso' && !$l['suspenso_regua'])) {
             return false;
         }
-        $intervalo = $c['recorrencia'] ? '1 MONTH' : '30 DAY';
+        $intervalo = $c['proporcional_ate'] ? '0 DAY' : ($c['recorrencia'] ? '1 MONTH' : '30 DAY');
+        $origem=$c['assinatura_id'] ? $this->assinaturaLoja((int)$l['id']) : null;
+        if ($c['plano_origem'] && (int)$c['plano_origem']!==(int)($origem['plano_id'] ?? $l['plano_id'])) return false;
+        if ($c['proporcional_ate'] && ($c['proporcional_ate']<date('Y-m-d')
+            || max($l['vencimento'] ?? '',$origem['fim_vigencia'] ?? '')!==$c['proporcional_ate'])) return false;
         if ($c['assinatura_id']) {
             $a = $this->linha('SELECT a.* FROM assinaturas a JOIN empresa e ON e.assinatura_id=a.id
                 WHERE a.id=? AND e.lojista_id=? FOR UPDATE',[$c['assinatura_id'],$c['lojista_id']]);
@@ -359,12 +370,15 @@ final class Cobrancas
                 VALUES (?,?,?,'pago',?,NOW())",[$a['id'],$c['valor'],$p['meio'],$c['chave']]);
             $this->executar("UPDATE assinaturas SET status='ativa',suspensa_regua=0,plano_id=?,plano=?,valor_mensal=?,
                 fim_vigencia=DATE_ADD(GREATEST(COALESCE(fim_vigencia,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
-                [$pl['id'],$pl['nome'],$c['valor'],$a['id']]);
+                [$pl['id'],$pl['nome'],$c['mensalidade'] ?? $c['valor'],$a['id']]);
         }
         $this->executar("UPDATE lojistas SET status='ativo',suspenso_regua=0,plano_id=?,limite_usuarios=?,
             vencimento=DATE_ADD(GREATEST(COALESCE(vencimento,CURDATE()),CURDATE()),INTERVAL {$intervalo}) WHERE id=?",
             [$pl['id'],$pl['limite_usuarios'],$l['id']]);
-        if (!$c['assinatura_id'] || (int)$a['plano_id']===(int)$pl['id']) {
+        if ($c['proporcional_ate']) {
+            $this->executar('UPDATE lojistas SET vencimento=? WHERE id=?',[$c['proporcional_ate'],$l['id']]);
+            if ($c['assinatura_id']) $this->executar('UPDATE assinaturas SET fim_vigencia=? WHERE id=?',[$c['proporcional_ate'],$a['id']]);
+        } elseif (!$c['assinatura_id'] || (int)$a['plano_id']===(int)$pl['id']) {
             $periodo = ['loja'=>$l['vencimento'],'assinatura'=>$a['fim_vigencia'] ?? null,
                 'novo'=>$this->linha('SELECT vencimento FROM lojistas WHERE id=?',[$l['id']])['vencimento'],
                 'fim'=>$c['assinatura_id'] ? $this->linha('SELECT fim_vigencia FROM assinaturas WHERE id=?',[$a['id']])['fim_vigencia'] : null];
@@ -390,6 +404,7 @@ final class Cobrancas
                 }
             }
         }
+        $this->processarCiclos();
         $this->avisarAtrasos();
         $pendentes = $this->executar("SELECT chave FROM gateway_cobrancas WHERE estado='pago' AND pagamento IS NOT NULL
             AND conciliar_em<=? AND (situacao_mp IS NULL OR situacao_mp IN ('in_mediation','charged_back'))

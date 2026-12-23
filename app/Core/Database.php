@@ -32,6 +32,8 @@ class Database
 
         try {
             self::$connection = new PDO($dsn, $db['username'], $db['password'], $db['options']);
+            $offset = (new \DateTimeImmutable('now', new \DateTimeZone($config['app']['timezone'])))->format('P');
+            self::$connection->exec("SET time_zone='$offset'");
         } catch (PDOException $exception) {
             throw new RuntimeException(
                 'Não foi possível conectar ao banco de dados: ' . $exception->getMessage(),

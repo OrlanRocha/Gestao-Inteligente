@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Auth;
+use App\Core\Audit;
 use App\Core\Session;
 use App\Models\CompraModel;
 use App\Models\LoteModel;
@@ -47,6 +48,23 @@ class EstoqueController extends Controller
             'fornecedores' => $this->fornecedores->ativos(),
             'search' => $search ?? '',
         ]);
+    }
+
+    public function rapido(): void
+    {
+        $d = $this->input();
+        if (!Session::verifyCsrf($d['csrf'] ?? null) || (string)($d['_uo'] ?? '') !== (string)Auth::unidade()
+            || !Auth::can('loja')) {
+            $this->json(['erro'=>'Confira a unidade e atualize o painel.'],403);
+            return;
+        }
+        $id = $this->estoque->cadastrarUnidade($d, Auth::id());
+        Audit::log('estoque','cadastro_rapido','Item de estoque e cardápio #'.$id);
+        if ($this->wantsJson()) {
+            $this->json(['id'=>$id],201);
+            return;
+        }
+        $this->redirect('/dashboard#primeiros-passos','success','Produto cadastrado no estoque e no cardápio.');
     }
 
     public function store(): void

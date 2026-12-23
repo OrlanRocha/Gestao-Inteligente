@@ -1,4 +1,22 @@
 /* Operação da loja */
+#op-quick{display:grid;grid-template-columns:2fr 1fr 1.25fr;gap:14px;align-items:end;margin-bottom:14px}
+#op-quick label{display:grid;gap:6px;font-size:15px;min-width:0;font-weight:600;color:var(--adm-ink)}
+#op-quick input{width:100%;min-width:0;border:1px solid var(--adm-edge);border-radius:9px;padding:12px;color:var(--adm-ink);background:var(--adm-paper);font:inherit;font-size:16px;font-weight:400}
+#op-quick :is(button,p,small){grid-column:1/-1;justify-self:start}
+#op-quick [role=alert]{color:#a52e21;background:#fff0ed;padding:12px;margin:0;border-radius:8px}
+#op-quick button{min-height:46px}
+#primeiros-passos .op-detail{font-size:14px;margin-bottom:0}
+#primeiros-passos .op-detail a{color:var(--adm-teal);text-decoration:underline}
+#primeiros-passos .op-step:not(.checked)[open]>summary small{display:none}
+#primeiros-passos .op-step[open] summary{font-size:19px}
+#primeiros-passos .op-guide-actions{margin:8px 0;gap:2px}
+#primeiros-passos>small,#op-unit-tip{font-size:14px;color:var(--adm-dim)}
+#caixa-sem-troco{font-size:14px;text-align:left}
+@media(max-width:760px){
+    #op-quick{grid-template-columns:minmax(0,1fr);gap:10px}
+    #op-quick button{width:100%}
+    #primeiros-passos .op-guide-actions .op-skip{font-size:14px}
+}
 .gein-operacao{background:var(--adm-soft);color:var(--adm-ink)}
 .gein-operacao .gein-panel-content>.card{background:transparent;box-shadow:none;padding:0;min-width:0}
 .gein-operacao .gein-breadcrumb,.gein-operacao .gein-side-meta,.gein-operacao header nav>a:not(.unidade-link){display:none}

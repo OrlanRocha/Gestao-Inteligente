@@ -47,6 +47,13 @@ function testarRecursos(PDO $db): void
         verificar($m->uso('filiais')===1,'remoção libera vaga de filial');
         $db->rollBack();
         $m->configurar($id,$limites);
+        $rapido=new \App\Models\EstoqueModel($db);
+        $dados=['nome'=>'Produto simples','preco'=>'8,50','quantidade'=>'5','codigo'=>'ABCD01234567'];
+        $bloqueia(fn()=>$rapido->cadastrarUnidade($dados,4),'cadastro rápido respeita o limite de produtos');
+        verificar(!$db->query("SELECT id FROM estoque WHERE sku='UN-ABCD01234567'")->fetchColumn(),
+            'falha ao criar cardápio desfaz a entrada de estoque');
+        recusar(fn()=>$rapido->cadastrarUnidade(['preco'=>'-3']+$dados,4));
+        recusar(fn()=>$rapido->cadastrarUnidade(['quantidade'=>'1,5']+$dados,4));
         $antes=$m->uso('pedidos');
         $bloqueia(fn()=>(new PdvModel($db))->criarVenda(['tipo'=>'balcao'],[['produto_id'=>1,'quantidade'=>1]]),'cota de pedidos no mês');
         verificar(!$db->inTransaction() && $m->uso('pedidos')===$antes,'pedido bloqueado não deixa venda parcial');

@@ -28,7 +28,7 @@
         <form method="post" action="/caixa/abrir" class="gein-form-grid">
                 <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
             <div>
-                <label for="caixa-terminal">Caixa Cadastrado *</label>
+                <label for="caixa-terminal">Qual caixa vai usar? *</label>
                 <select id="caixa-terminal" name="terminal_id" required>
                     <?php if (!$livres): ?><option value="">Nenhum terminal livre</option><?php endif; ?>
                     <?php foreach ($livres as $t): ?>
@@ -39,12 +39,13 @@
                 </select>
             </div>
             <div>
-                <label for="caixa-abertura">Dinheiro inicial (R$) *</label>
-                <input id="caixa-abertura" type="number" step="0.01" min="0" name="valor_abertura" placeholder="Ex. 50,00" required>
+                <label for="caixa-abertura">Dinheiro para troco (R$) *</label>
+                <input id="caixa-abertura" inputmode="decimal" type="number" step="0.01" min="0" name="valor_abertura" placeholder="Ex. 50,00" required>
+                <button class="op-skip" type="button" id="caixa-sem-troco">Começar sem troco (R$ 0,00)</button>
             </div>
             <div>
-                <label for="caixa-obs-abertura">Observação de Abertura</label>
-                <input id="caixa-obs-abertura" type="text" name="observacao" placeholder="Ex: Turno manhã — notas trocadas">
+                <label for="caixa-obs-abertura">Observação (opcional)</label>
+                <input id="caixa-obs-abertura" type="text" name="observacao" placeholder="Ex. Turno da manhã">
             </div>
             <div style="display:flex; align-items:flex-end;">
                 <button type="submit" class="gein-btn" <?= !$livres?'disabled':'' ?>><?= Icon::svg('wallet'); ?> Abrir caixa</button>
@@ -67,7 +68,7 @@
                 </p>
             </div>
             <div class="gein-inline">
-                <a href="/pos" class="gein-btn sm secondary"><?= Icon::svg('cash-register'); ?> Ir para o POS</a>
+                <a href="/pos" class="gein-btn sm secondary"><?= Icon::svg('cash-register'); ?> Fazer uma venda</a>
                 <span class="gein-badge success">Caixa Aberto</span>
             </div>
         </div>

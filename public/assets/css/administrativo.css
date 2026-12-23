@@ -102,3 +102,4 @@ html[data-theme=dark] body.gein-admin .gein-side-group.is-super .gein-side-group
     background:#20384b!important;color:#9bf1dc!important
 }
 html[data-theme=dark] body.gein-admin .saas-empresa p a[href]{color:#9bf1dc!important}
+.gein-admin :is(#buscar-empresa,#chamados){scroll-margin-top:110px}

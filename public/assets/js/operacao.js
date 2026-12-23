@@ -34,6 +34,8 @@
                 return ok;
             });
         };
+        const all = guide.querySelector('#op-all');
+        let expanded = false;
         const render = () => {
             let done = 0;
             let next;
@@ -46,16 +48,60 @@
                 else next ??= step;
                 step.classList.toggle('checked', complete);
                 step.querySelector('small').textContent = ready ? 'Feito' : skipped ? (name === 'loja' ? 'Conferido' : 'Pulado') : 'Pendente';
-                const toggle = step.querySelector('button');
+                const toggle = step.querySelector('.op-skip');
                 if (toggle) toggle.hidden = ready;
-                if (toggle) toggle.textContent = skipped ? 'Rever etapa' : name === 'loja' ? 'Já conferi' : 'Pular etapa';
+                if (toggle) toggle.textContent = skipped ? 'Rever etapa' : name === 'loja' ? 'Já conferi' : name === 'delivery' ? 'Não faço entregas' : 'Pular etapa';
             }
             guide.querySelector('progress').value = done;
             guide.querySelector('#op-progress').textContent = done + ' de ' + steps.length;
             guide.querySelector('#op-close').textContent = next ? 'Continuar depois' : 'Concluir guia';
-            for (const step of steps) step.open = step === next;
+            guide.querySelector('#op-done').hidden = !!next;
+            all.textContent = expanded ? 'Voltar ao passo atual' : 'Ver todas as etapas';
+            all.setAttribute('aria-expanded', String(expanded));
+            for (const step of steps) {
+                step.hidden = !expanded && step !== next;
+                step.open = step === next;
+            }
         };
         render();
+        all.addEventListener('click', () => {
+            expanded = !expanded;
+            render();
+            (guide.querySelector('.op-step:not([hidden]) summary') || all).focus();
+        });
+        const quick = document.querySelector('#op-quick');
+        if (quick) {
+            const qty = quick.elements.quantidade;
+            qty.addEventListener('input', () => {
+                quick.querySelector('#op-unit-tip').hidden = Number(qty.value) !== 1;
+            });
+            quick.addEventListener('submit', async event => {
+                event.preventDefault();
+                const error = quick.querySelector('[role=alert]');
+                const submit = quick.querySelector('button');
+                if (submit.disabled) return;
+                submit.disabled = true;
+                submit.textContent = 'Salvando…';
+                error.hidden = true;
+                try {
+                    const response = await fetch(quick.action, {
+                        method:'POST', headers:{Accept:'application/json'}, body:new FormData(quick)
+                    });
+                    const result = await response.json();
+                    if (response.status === 201 && result.id) {
+                        location.reload();
+                        return;
+                    }
+                    error.textContent = response.status < 500 && result.erro
+                        ? result.erro : 'Não foi possível confirmar o cadastro. Confira seu estoque antes de tentar de novo.';
+                } catch {
+                    error.textContent = 'Confira sua conexão e veja se o produto já aparece no estoque antes de tentar de novo.';
+                }
+                error.hidden = false;
+                submit.disabled = false;
+                submit.textContent = 'Salvar e colocar no cardápio';
+            });
+        }
         const fromLink = location.hash === '#primeiros-passos';
         guide.addEventListener('toggle', () => {
             if (guide.open === (state.closed === 'fechado')) save({closed: !guide.open});
@@ -69,11 +115,14 @@
         } else if (fromLink) guide.open = true;
         window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
         for (const step of steps) {
-            step.querySelector('button')?.addEventListener('click', async () => {
+            step.querySelector('.op-skip')?.addEventListener('click', async () => {
                 const name = step.dataset.step;
                 const skip = !['conferido','pulado'].includes(state[name]);
                 if (!await save({[name]:skip})) return;
-                if (!skip) step.open = true;
+                if (!skip) {
+                    step.hidden = false;
+                    step.open = true;
+                }
                 (guide.querySelector('details[open] summary') || guide.querySelector('#op-close')).focus();
             });
         }
@@ -89,6 +138,11 @@
         });
         if (location.hash === '#primeiros-passos') history.replaceState(null,'',location.pathname + location.search);
     }
+    document.querySelector('#caixa-sem-troco')?.addEventListener('click', () => {
+        const value = document.querySelector('#caixa-abertura');
+        value.value = '0';
+        value.focus();
+    });
     const low = document.querySelector('#op-low');
     if (low) {
         const filter = () => {

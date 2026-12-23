@@ -21,7 +21,7 @@ async function run(){
         reserva.close();
         await once(reserva,'close');
         server=spawn('php',['-S',host,'-t','public','tests/fluxo-guia.php'],{env});
-        server.stderr.on('data',line=>{if(/Fatal|Warning/.test(line)) console.error(line.toString());});
+        server.stderr.on('data',line=>{if(/Fatal|Warning|GEIN .* linha/.test(line)) console.error(line.toString());});
         browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome',headless:true});
         const login=async width=>{
             const p=await browser.newPage({baseURL:'http://'+host,viewport:{width,height:860}});
@@ -34,6 +34,45 @@ async function run(){
             await p.waitForURL('**/dashboard');
             return p;
         };
+
+        if (!process.argv.includes('--rapido')) {
+            // Renderiza a tela administrativa sem criar contas ou enviar o cadastro.
+            const admin=await browser.newPage({viewport:{width:390,height:860}});
+            admin.setDefaultTimeout(5000);
+            const html=require('node:child_process').execFileSync('php',['-r',
+                'require "app/autoload.php"; $_SESSION["_auth_user"]=["perfil"=>"admin"]; $fila=$eventos=$acessosSaas=[]; $csrf=""; require "app/Views/rede/painel.php";'
+            ],{encoding:'utf8'});
+            await admin.setContent('<body class="gein-admin">'+html+'</body>');
+            await admin.addStyleTag({path:'public/assets/css/passos.css'});
+            for (const file of ['passos','administrativo']) await admin.addScriptTag({path:'public/assets/js/'+file+'.js'});
+            await admin.click('#novo-cadastro summary');
+            const next=()=>admin.click('[data-avancar]');
+            const fill=async data=>{
+                for (const [name,value] of Object.entries(data)) await admin.fill('[name='+name+']',value);
+            };
+            await next();
+            assert.equal(await admin.isVisible('[name=url]'),false);
+            await fill({empresa:'Loja Sul',documento:'123',responsavel:'Ana'});
+            await next();
+            await fill({empresa_id:'sul',url:'http://sul.localhost:8300'});
+            await next();
+            await fill({email:'ana@example.org',senha:'teste-secreto-1'});
+            await next();
+            await fill({admin:'ana@example.org',senha_admin:'teste-secreto-1'});
+            await next();
+            assert.equal(await admin.isVisible('[name=acao]'),false);
+            await fill({admin:'admin@example.org',senha_admin:'teste-secreto-2'});
+            await next();
+            const resumo=await admin.innerText('.passos-resumo');
+            assert.match(resumo,/Loja Sul/);
+            assert.doesNotMatch(resumo,/secreto/);
+            await admin.click('text=Voltar');
+            assert.equal(await admin.inputValue('[name=admin]'),'admin@example.org');
+            await admin.click('text=Ver todos os campos');
+            assert.ok(await admin.isVisible('[name=empresa]') && await admin.isVisible('[name=acao]'));
+            await admin.close();
+            console.log('OK cadastro guiado da empresa e conferência sem senhas');
+        }
         const a=await login(1280);
         const salvar=async(p,sel)=>{
             const resposta=p.waitForResponse(r=>r.url().endsWith('/dashboard/guia'));
@@ -66,22 +105,47 @@ async function run(){
         assert.equal(await b.textContent('#op-progress'),'1 de 6');
         await salvar(b,'.op-guide');
         console.log('OK retomada em outra sessão');
-        await abrir(b,'estoque');
-        await b.fill('#np-sku','QA10');
-        await b.fill('#np-desc','Suco de laranja');
-        await b.fill('#np-qtd','5');
-        await b.fill('#np-preco','8.50');
-        await b.click('#gein-side-modal form button[type=submit]');
-        await b.waitForSelector('td code:text("QA10")');
-        console.log('OK estoque');
-        await abrir(a,'produtos');
-        const modal=a.locator('#gein-side-modal form');
-        await modal.locator('[name=sku]').fill('SUCO');
-        await modal.locator('[name=nome]').fill('Suco natural');
-        await modal.locator('[name=preco_venda]').fill('8.50');
-        await modal.locator('[name=estoque_id]').selectOption({index:1});
-        await modal.locator('button[type=submit]').click();
-        await a.waitForSelector('td strong:text("Suco natural")');
+        if (process.argv.includes('--rapido')) {
+            const form=b.locator('#op-quick');
+            await form.locator('[name=nome]').fill('Suco natural');
+            await form.locator('[name=quantidade]').fill('1');
+            await b.waitForSelector('#op-unit-tip');
+            await form.locator('[name=quantidade]').fill('5');
+            await form.locator('[name=preco]').fill('0');
+            await form.locator('button').click();
+            await b.waitForSelector('#op-quick [role=alert]');
+            await form.locator('[name=preco]').fill('8,50');
+            const created = b.waitForResponse(r=>r.url().endsWith('/dashboard/produto'));
+            await form.locator('button').click();
+            const result=await created;
+            if (result.status() !== 201) assert.fail((await result.text()).slice(0,180));
+            await b.waitForFunction(()=>document.querySelector('#op-progress')?.textContent==='3 de 6');
+            await b.click('#op-all');
+            await b.waitForSelector('[data-step=delivery] summary');
+            await b.click('#op-all');
+            console.log('OK cadastro rápido e revisão das etapas');
+        } else {
+            await abrir(b,'estoque');
+            await b.fill('#np-sku','QA10');
+            await b.fill('#np-desc','Suco de laranja');
+            await b.click('[data-avancar]');
+            await b.fill('#np-qtd','5');
+            await b.click('[data-avancar]');
+            await b.fill('#np-preco','8.50');
+            await b.click('[data-avancar]');
+            await b.waitForSelector('.passos-resumo:has-text("Suco de laranja")');
+            await b.click('#gein-side-modal form button[type=submit]');
+            await b.waitForSelector('td code:text("QA10")');
+            console.log('OK estoque');
+            await abrir(a,'produtos');
+            const modal=a.locator('#gein-side-modal form');
+            await modal.locator('[name=sku]').fill('SUCO');
+            await modal.locator('[name=nome]').fill('Suco natural');
+            await modal.locator('[name=preco_venda]').fill('8.50');
+            await modal.locator('[name=estoque_id]').selectOption({index:1});
+            await modal.locator('button[type=submit]').click();
+            await a.waitForSelector('td strong:text("Suco natural")');
+        }
         await a.goto('/dashboard');
         assert.equal(await a.textContent('#op-progress'),'3 de 6');
         const vitrine=a.waitForEvent('popup');
@@ -93,6 +157,8 @@ async function run(){
         console.log('OK cadastro no cardápio e conferência da vitrine');
         await abrir(b,'caixa');
         assert.equal(await b.textContent('.op-heading h1'),'Caixa');
+        await b.click('#caixa-sem-troco');
+        assert.equal(await b.inputValue('#caixa-abertura'),'0');
         await b.fill('#caixa-abertura','50');
         await b.click('form[action="/caixa/abrir"] button[type=submit]');
         await b.waitForSelector('#fechamento-valor');

@@ -14,6 +14,7 @@ use App\Models\PerfilModel;
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
     <link rel="stylesheet" href="/assets/css/administrativo.css">
+    <link rel="stylesheet" href="/assets/css/passos.css">
     <script defer src="/assets/js/administrativo.js"></script>
     <?php if (!Auth::plataforma()): ?>
     <link rel="stylesheet" href="/assets/css/operacao.css">
@@ -384,6 +385,7 @@ use App\Models\PerfilModel;
         </footer>
     </div>
 
+    <script src="/assets/js/passos.js"></script>
     <script src="/assets/js/app.js"></script>
 </body>
 </html>

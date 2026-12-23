@@ -1,0 +1,44 @@
+/* A cor de destaque acompanha a identidade da loja. */
+.loja-page{--acao-menu:color-mix(in srgb,var(--loja-primary) 48%,#073133);--texto-menu:color-mix(in srgb,var(--loja-primary) 35%,#12393e)}
+html[data-theme=dark] .loja-page{--texto-menu:color-mix(in srgb,var(--loja-primary) 48%,white)}
+.loja-page .if-store-card{box-shadow:0 6px 18px #163d4910;gap:14px;overflow-wrap:anywhere}
+.loja-page .if-store-sub{line-height:1.6}
+.loja-page .if-store-name{font-size:clamp(21px,2vw,28px);letter-spacing:-.02em}
+.loja-page .if-search-input{min-height:46px;border-radius:12px;font-size:16px}
+.loja-page .if-search-box svg{pointer-events:none}
+.loja-page .if-cats{gap:7px;scroll-snap-type:x proximity;scroll-padding:8px}
+.loja-page .loja-cat-btn{scroll-snap-align:start;min-height:40px;font-size:14px}
+.loja-page :is(.loja-cat-btn.active,.loja-cat-btn:hover,.if-add-fab,.if-bottom-btn,.gein-btn:not(.secondary,.danger)){
+    background:var(--acao-menu);color:white;border-color:var(--acao-menu);box-shadow:none
+}
+.loja-page .loja-prod-price{font-weight:750;color:var(--texto-menu);font-size:17px}
+.loja-page .if-prod-card{padding:16px;gap:14px;scroll-margin-top:145px}
+.loja-page .if-prod-title{line-height:1.3;font-size:17px}
+.loja-page .if-prod-desc{font-size:14px;line-height:1.45}
+.loja-page .if-prod-media{position:relative;flex-shrink:0}
+.loja-page .if-add-fab{width:38px;height:38px;bottom:5px;right:5px;border:2px solid white}
+.loja-page .if-prod-foot{flex-wrap:wrap;gap:6px}
+.loja-page :is(button,input,select,textarea,a,[role=button]):focus-visible{outline:3px solid #2187bb;outline-offset:2px}
+.loja-page #menu-empty{padding:28px 16px;text-align:center;line-height:1.6}
+.loja-page #menu-empty p{margin-bottom:12px}
+.loja-page .wiz-dialog :is(input:not([type=radio],[type=checkbox]),select,textarea){
+    font-size:16px;min-height:44px;border:1px solid #8296a3;border-radius:9px;background-image:none;max-width:100%
+}
+.loja-page .wiz-dialog select{appearance:auto}
+.loja-page .wiz-dialog button{min-height:42px}
+.loja-page .if-bottom-bar{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:600px){
+    .loja-page .if-banner{height:107px}
+    .loja-page .if-prod-card{padding:12px}
+    .loja-page .if-prod-media{width:88px;height:108px}
+    .loja-page .if-prod-info{min-width:0;overflow-wrap:anywhere}
+    .loja-page .if-prod-title{font-size:16px}
+    .loja-page .if-sticky-inner{padding-block:10px}
+    .loja-page .if-top-pill{min-height:40px}
+    .loja-page .loja-cart{max-height:88dvh;overflow:auto;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.loja-page *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+.loja-page .gein-btn:not(.secondary):not(.danger),.loja-page .if-bottom-btn{background:var(--acao-menu);color:white}
+.loja-page .loja-tot-row.grand{color:var(--texto-menu)}
+.loja-page .loja-qty-btn{height:38px;width:38px;color:var(--texto-menu);font-size:18px}
+.loja-page .loja-cart-head{gap:10px}

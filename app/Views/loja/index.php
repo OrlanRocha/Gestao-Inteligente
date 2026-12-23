@@ -744,6 +744,7 @@ $labelsMeios = [
             gap: 0.75rem;
         }
     </style>
+    <link rel="stylesheet" href="/assets/css/cardapio.css">
 </head>
 <body class="loja-page">
     <!-- Banner Capa estilo iFood -->
@@ -813,9 +814,9 @@ $labelsMeios = [
             <div class="loja-banner-ok">
                 <div>
                     <strong>Pedido <?= htmlspecialchars($pedidoConfirmado, ENT_QUOTES, 'UTF-8'); ?> recebido!</strong><br>
-                    <small>Já está em preparo na cozinha (KDS). Você receberá as atualizações no WhatsApp.</small>
+                    <small>Use Acompanhar pedido para consultar o andamento.</small>
                 </div>
-                <a href="/loja" class="gein-btn sm">Fazer novo pedido</a>
+                <a href="/loja?uo=<?= (int)\App\Core\Session::get('cardapio_uo',0) ?>" class="gein-btn sm">Fazer novo pedido</a>
             </div>
         </div>
     <?php endif; ?>
@@ -825,7 +826,7 @@ $labelsMeios = [
         <div class="loja-wrap if-sticky-inner">
             <div class="if-search-box">
                 <?= Icon::svg('search'); ?>
-                <input type="search" id="loja-search" class="if-search-input" placeholder="Buscar no cardápio...">
+                <input type="search" id="loja-search" class="if-search-input" aria-label="Buscar no cardápio" placeholder="O que você quer pedir?">
             </div>
             <div class="if-cats">
                 <button type="button" class="loja-cat-btn active" data-cat="todos">Todos (<?= count($produtos ?? []); ?>)</button>
@@ -844,6 +845,7 @@ $labelsMeios = [
             <?php if (empty($produtos)): ?>
                 <div class="gein-card"><p class="gein-muted">Nenhum produto disponível no momento.</p></div>
             <?php else: ?>
+                <div id="menu-empty" hidden role="status"><strong>Não encontramos esse item.</strong><p>Experimente outro nome ou veja todas as categorias.</p><button type="button" class="gein-btn">Ver todos os itens</button></div>
                 <div class="loja-products" id="loja-products">
                     <?php foreach ($produtos as $p): ?>
                         <?php
@@ -909,7 +911,7 @@ $labelsMeios = [
                     <span style="display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:10px; background:color-mix(in srgb, var(--loja-primary) 16%, transparent); color:var(--loja-primary);">
                         <?= Icon::svg('cart'); ?>
                     </span>
-                    <span class="gein-badge info" id="loja-cart-count">0 itens</span>
+                    <span class="gein-badge info" id="loja-cart-count" aria-live="polite">0 itens</span>
                 </div>
                 <button type="button" class="gein-btn sm secondary if-cart-close-mob" id="if-cart-close-mob">Fechar</button>
             </div>
@@ -924,7 +926,7 @@ $labelsMeios = [
                     <strong id="loja-subtotal">R$ 0,00</strong>
                 </div>
                 <div class="loja-tot-row">
-                    <span>Frete (calculado no endereço)</span>
+                    <span>Entrega estimada</span>
                     <strong id="loja-taxa">R$ <?= number_format($taxaBase, 2, ',', '.'); ?></strong>
                 </div>
                 <div class="loja-tot-row grand">
@@ -934,7 +936,7 @@ $labelsMeios = [
             </div>
 
             <button type="button" id="btn-abrir-checkout" class="gein-btn" style="width:100%; justify-content:center; padding:0.82rem;" disabled>
-                <?= Icon::svg('truck'); ?> Continuar para Finalizar Pedido →
+                <?= Icon::svg('truck'); ?> Continuar pedido
             </button>
         </aside>
     </main>
@@ -1305,14 +1307,24 @@ $labelsMeios = [
         let activeCat = 'todos';
         const cards = Array.from(document.querySelectorAll('.if-prod-card'));
         const searchEl = document.getElementById('loja-search');
+        const simplify = text => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
         const filterCards = () => {
-            const q = (searchEl?.value || '').trim().toLowerCase();
+            const q = simplify((searchEl?.value || '').trim());
             cards.forEach((c) => {
                 const okCat = activeCat === 'todos' || c.dataset.cat === activeCat;
-                const okQ = !q || (c.dataset.name || '').includes(q);
+                const okQ = !q || simplify(c.dataset.name || '').includes(q);
                 c.style.display = (okCat && okQ) ? '' : 'none';
             });
+            const empty = document.getElementById('menu-empty');
+            if (empty) empty.hidden = cards.some(c => c.style.display !== 'none');
+            document.querySelectorAll('.loja-cat-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cat === activeCat)));
         };
+        document.querySelector('#menu-empty button')?.addEventListener('click', () => {
+            searchEl.value = '';
+            document.querySelector('.loja-cat-btn').click();
+            searchEl.focus();
+        });
+        filterCards();
         document.querySelectorAll('.loja-cat-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.loja-cat-btn').forEach((b) => b.classList.remove('active'));
@@ -1327,11 +1339,17 @@ $labelsMeios = [
         const cartDrawer = document.getElementById('loja-cart-drawer');
         const cartBackdrop = document.getElementById('if-cart-backdrop');
         const bottomBar = document.getElementById('if-bottom-bar');
-        const openCartMob = () => { cartDrawer?.classList.add('mobile-open'); cartBackdrop?.classList.add('open'); };
+        const openCartMob = () => { cartDrawer?.classList.add('mobile-open'); cartBackdrop?.classList.add('open'); document.getElementById('if-cart-close-mob')?.focus(); };
         const closeCartMob = () => { cartDrawer?.classList.remove('mobile-open'); cartBackdrop?.classList.remove('open'); };
         document.getElementById('if-open-cart-mob')?.addEventListener('click', openCartMob);
         document.getElementById('if-cart-close-mob')?.addEventListener('click', closeCartMob);
         cartBackdrop?.addEventListener('click', closeCartMob);
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && cartDrawer?.classList.contains('mobile-open') && !document.querySelector('.wiz-backdrop.open')) {
+                closeCartMob();
+                document.getElementById('if-open-cart-mob')?.focus();
+            }
+        });
 
         // Carrinho
         const listEl = document.getElementById('loja-cart-list');
@@ -1380,9 +1398,9 @@ $labelsMeios = [
                             <small class="gein-muted">${fmt(unitTotal)} × ${item.qtd} = <strong>${fmt(unitTotal * item.qtd)}</strong></small>
                         </div>
                         <div class="loja-qty-ctrl">
-                            <button type="button" class="loja-qty-btn" data-dec="${esc(key)}">−</button>
+                            <button type="button" class="loja-qty-btn" aria-label="Diminuir quantidade" data-dec="${esc(key)}">−</button>
                             <strong>${item.qtd}</strong>
-                            <button type="button" class="loja-qty-btn" data-inc="${esc(key)}">+</button>
+                            <button type="button" class="loja-qty-btn" aria-label="Aumentar quantidade" data-inc="${esc(key)}">+</button>
                         </div>
                     </div>
                 `;
@@ -1532,6 +1550,12 @@ $labelsMeios = [
         });
 
         document.querySelectorAll('.btn-add-cart').forEach((btn) => {
+            btn.addEventListener('keydown', e => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (!e.repeat) btn.click();
+                }
+            });
             btn.addEventListener('click', () => {
                 const prod = {
                     cardapioId: Number(btn.dataset.cardapioId || 0),
@@ -2083,7 +2107,7 @@ $labelsMeios = [
 
         const renderSavedOrders = () => {
             try {
-                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos') || '[]');
+                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos.<?= (int)\App\Core\Session::get("cardapio_uo",0) ?>') || '[]');
                 if (Array.isArray(saved) && saved.length > 0 && trackList && trackList.dataset.searched !== '1') {
                     trackList.innerHTML = `<small class="gein-muted" style="font-weight:700;">Seus pedidos recentes neste dispositivo:</small>` + saved.map((s) => `
                         <a href="/loja/pedido/${encodeURIComponent(s.codigo)}" style="display:flex; align-items:center; justify-content:space-between; gap:0.6rem; padding:0.7rem 0.85rem; border-radius:12px; border:1px solid var(--gein-border); background:var(--gein-surface); text-decoration:none; color:inherit;">
@@ -2100,7 +2124,7 @@ $labelsMeios = [
 
         const checkActiveOrderBar = async () => {
             try {
-                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos') || '[]');
+                const saved = JSON.parse(localStorage.getItem('gein_loja_pedidos.<?= (int)\App\Core\Session::get("cardapio_uo",0) ?>') || '[]');
                 const active = Array.isArray(saved) ? saved.find((x) => !x.finished) : null;
                 if (!active || !aoBar) return;
                 const resp = await fetch(`/loja/pedido/${encodeURIComponent(active.codigo)}/status`, {

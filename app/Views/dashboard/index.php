@@ -1,80 +1,23 @@
-<?php use App\Core\Icon; ?>
-<section class="grid-5" style="margin-bottom: 1.25rem;">
-    <div class="card-s card-status cor-azul">
-        <h4 class="color-ft-1">Clientes cadastrados</h4>
-        <div class="status-row">
-            <?= Icon::svg('user-friends'); ?>
-            <h1><?= (int) ($metrics['clientes'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-vermelho">
-        <h4 class="color-ft-1">Vendas quitadas hoje</h4>
-        <div class="status-row">
-            <?= Icon::svg('cash-register'); ?>
-            <h1>R$ <?= number_format((float) ($metrics['faturamentoDia'] ?? 0), 2, ',', '.'); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-verde">
-        <h4 class="color-ft-1">Produtos no estoque</h4>
-        <div class="status-row">
-            <?= Icon::svg('boxes'); ?>
-            <h1><?= (int) ($metrics['produtos'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-amarelo">
-        <h4 class="color-ft-1">Estoque baixo</h4>
-        <div class="status-row">
-            <?= Icon::svg('tags'); ?>
-            <h1><?= (int) ($metrics['estoqueBaixo'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-laranja">
-        <h4 class="color-ft-1">Pedidos em aberto</h4>
-        <div class="status-row">
-            <?= Icon::svg('chart-line'); ?>
-            <h1><?= (int) ($metrics['pedidosAbertos'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-verde">
-        <h4 class="color-ft-1">Assinaturas ativas</h4>
-        <div class="status-row">
-            <?= Icon::svg('file-signature'); ?>
-            <h1><?= (int) ($metrics['assinaturasAtivas'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-azul">
-        <h4 class="color-ft-1">Equipe ativa</h4>
-        <div class="status-row">
-            <?= Icon::svg('users'); ?>
-            <h1><?= (int) ($metrics['usuarios'] ?? 0); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-amarelo">
-        <h4 class="color-ft-1">Turnos abertos</h4>
-        <div class="status-row">
-            <?= Icon::svg('clock'); ?>
-            <h1><?= count($openShifts ?? []); ?></h1>
-        </div>
-    </div>
-    <div class="card-s card-status cor-laranja">
-        <h4 class="color-ft-1">Mensagens não lidas</h4>
-        <div class="status-row">
-            <?= Icon::svg('chat'); ?>
-            <h1><?= (int) ($metrics['mensagensNaoLidas'] ?? 0); ?></h1>
-        </div>
-    </div>
+<?php
+use App\Core\Auth;
+if (isset($passos)) require __DIR__.'/guia.php';
+$indicadores=[
+    ['pos','Pedidos em aberto',$metrics['pedidosAbertos'],'/pos#abertos'],
+    ['relatorios','Recebido hoje','R$ '.number_format((float)$metrics['faturamentoDia'],2,',','.'),'/relatorios'],
+    ['estoque','Estoque baixo',$metrics['estoqueBaixo'],'/estoque#reposicao'],
+    ['estoque','Itens cadastrados',$metrics['produtos'],'/estoque'],
+    ['usuarios','Equipe ativa',$metrics['usuarios'],'/usuarios'],
+    ['meu_plano','Assinaturas ativas',$metrics['assinaturasAtivas'],'/meu-plano'],
+    ['clientes','Clientes',$metrics['clientes'],'/clientes'],
+    ['ponto','Em expediente',count($openShifts),'/ponto'],
+    ['mensagens','Mensagens novas',$metrics['mensagensNaoLidas'],'/mensagens'],
+];
+?>
+<section class="op-summary" aria-label="Resumo da unidade">
+<?php foreach ($indicadores as [$modulo,$nome,$valor,$link]): if (!Auth::can($modulo)) continue; ?>
+    <a href="<?= $link ?>"><span><?= $nome ?></span><strong><?= $valor ?></strong></a>
+<?php endforeach ?>
 </section>
-
-<div class="gein-inline" style="margin-bottom: 1.25rem; flex-wrap:wrap;">
-    <a class="gein-btn" href="/pos"><?= Icon::svg('cash-register'); ?> Abrir POS</a>
-    <a class="gein-btn" href="/caixa"><?= Icon::svg('wallet'); ?> Caixa</a>
-    <a class="gein-btn" href="/delivery"><?= Icon::svg('truck'); ?> Delivery Kanban</a>
-    <a class="gein-btn secondary" href="/kds"><?= Icon::svg('utensils'); ?> KDS (Cozinha)</a>
-    <a class="gein-btn secondary" href="/estoque"><?= Icon::svg('boxes'); ?> Estoque</a>
-    <a class="gein-btn secondary" href="/fornecedores"><?= Icon::svg('building'); ?> Fornecedores</a>
-    <a class="gein-btn secondary" href="/loja" target="_blank"><?= Icon::svg('store'); ?> Cardápio Online</a>
-</div>
-
 <?php
     $dias = $chart7Days ?? [];
     $maxDia = 1.0;
@@ -97,7 +40,6 @@
                 <h3 style="margin:0;">Faturamento — Últimos 7 dias</h3>
                 <small class="gein-muted">Total acumulado: <strong>R$ <?= number_format($soma7, 2, ',', '.'); ?></strong></small>
             </div>
-            <span class="gein-badge success">SVG Nativo</span>
         </div>
 
         <svg viewBox="0 0 560 220" width="100%" height="220" role="img" aria-label="Gráfico de faturamento dos últimos 7 dias" style="display:block; overflow:visible;">
@@ -147,7 +89,7 @@
     <div class="gein-card">
         <div class="gein-inline" style="justify-content:space-between; margin-bottom:0.75rem;">
             <div>
-                <h3 style="margin:0;">Balcão vs Mesa/Comanda vs Delivery</h3>
+                <h3 style="margin:0;">Vendas por tipo de atendimento</h3>
                 <small class="gein-muted">Comparativo dos últimos 30 dias</small>
             </div>
             <span class="gein-badge info">30 dias</span>

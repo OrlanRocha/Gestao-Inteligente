@@ -1,0 +1,115 @@
+/* Operação da loja */
+.gein-operacao{background:var(--adm-soft);color:var(--adm-ink)}
+.gein-operacao .gein-panel-content>.card{background:transparent;box-shadow:none;padding:0;min-width:0}
+.gein-operacao .gein-breadcrumb,.gein-operacao .gein-side-meta,.gein-operacao header nav>a:not(.unidade-link){display:none}
+.gein-operacao .grid-sidebar{float:left;display:block;margin:3px 12px 0 0}
+.gein-operacao .grid-sidebar .bar_{height:46px;width:44px;background:var(--adm-paper);color:var(--adm-teal)}
+.gein-operacao .gein-side-group-body .btn.ativo{background:var(--adm-action);color:white}
+.gein-operacao .gein-side-group-body .txt-menu{white-space:normal;text-align:left}
+.op-heading,.op-row,.op-onboarding summary,.op-nav{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.op-heading{margin:0 0 16px;flex-wrap:wrap;overflow-wrap:anywhere}
+.op-heading small,.op-summary span,.op-onboarding p,.op-help{color:var(--adm-dim);line-height:1.5}
+.op-heading h1{font-size:clamp(22px,2.4vw,30px);color:var(--adm-ink);line-height:1.2;letter-spacing:-.025em}
+.op-heading a,.op-skip,.op-empty button,.op-empty a{font-weight:600;color:var(--adm-teal);background:transparent;border:none;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.op-heading .op-guide{padding:9px 12px;background:var(--adm-paper);border:1px solid var(--adm-edge);border-radius:9px;text-decoration:none;font-size:14px}
+.op-nav{clear:both;border-radius:12px;background:var(--adm-paper);border:1px solid var(--adm-line);padding:6px;gap:4px;margin:0 0 16px;flex-wrap:wrap}
+.op-nav:empty{display:none}
+.op-nav a{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px;font-weight:600;border-radius:8px;color:var(--adm-dim);transition:background .15s}
+.op-nav a:hover{background:var(--adm-soft);color:var(--adm-teal)}
+.op-nav a[aria-current]{background:var(--adm-action);color:#fff}
+.op-nav svg{height:19px;width:19px;flex-shrink:0}
+.op-onboarding,.gein-operacao .gein-card,.op-summary,.op-empty{background:var(--adm-paper);border:1px solid var(--adm-line);border-radius:12px;box-shadow:none;padding:clamp(16px,2vw,24px);margin-bottom:16px;overflow-wrap:anywhere}
+.op-onboarding{border-left:5px solid var(--adm-action);scroll-margin-top:88px}
+.op-onboarding summary{color:var(--adm-ink);font-weight:650;font-size:19px;cursor:pointer}
+.op-onboarding summary:after{content:'+';color:var(--adm-teal);font-size:20px}
+.op-onboarding[open]>summary:after,.op-step[open]>summary:after{content:'−'}
+.op-onboarding summary span#op-progress,.op-step small{margin-left:auto;font-size:13px;font-weight:600;white-space:nowrap;color:var(--adm-dim)}
+.op-onboarding progress{width:100%;height:9px;accent-color:var(--adm-action);margin:12px 0}
+.op-onboarding p{max-width:74ch;margin:0 0 14px}
+.op-step{border-block-start:1px solid var(--adm-line);padding:11px 0}
+.op-step summary{font-size:16px;min-height:32px}
+.op-step.checked small,.op-step[open] summary{color:var(--adm-teal)}
+.op-step[open]{background:var(--adm-soft);padding:14px;border-radius:8px}
+.op-step[open] p{margin-top:8px}
+.op-skip,.op-empty button{padding:10px 4px;font:inherit}
+.op-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,164px),1fr));padding:0;overflow:hidden}
+.op-summary a{display:grid;gap:6px;padding:17px;border-bottom:1px solid var(--adm-line);color:var(--adm-ink)}
+.op-summary strong{font-size:21px;font-variant-numeric:tabular-nums}
+.op-summary a:hover{background:var(--adm-tint)}
+.gein-operacao :is(.gein-card,.side-modal-body,.pos-cart) label{font-size:14px;font-weight:600;line-height:1.55;color:var(--adm-ink);min-width:0}
+.gein-operacao :is(.gein-form-stack,.gein-form-grid) :is(input:not([type=radio],[type=checkbox]),select,textarea){width:100%}
+.gein-operacao :is(input[type=radio],input[type=checkbox]){accent-color:var(--adm-action);vertical-align:middle}
+.gein-operacao :is(.gein-btn,.gein-tab-btn,.pos-pill-btn,.kanban-tab-btn,.pos-cat-btn){min-height:40px;white-space:normal;line-height:1.3;box-shadow:none}
+.gein-operacao :is(.gein-btn:not(.secondary,.danger,.warning),.gein-tab-btn.active,.pos-cat-btn.active){background:var(--adm-action);color:white}
+.gein-operacao .gein-inline,.op-row{flex-wrap:wrap;gap:10px}
+.gein-operacao .gein-table th{font-size:14px;text-transform:none;letter-spacing:0}
+.gein-operacao .gein-table-wrap{max-width:100%;overflow:auto}
+.gein-operacao .gein-card h3{line-height:1.35;font-size:18px}
+.gein-operacao .gein-muted{color:var(--adm-dim);line-height:1.5}
+.gein-operacao .kanban-col:has(.kanban-list:empty){min-height:130px}
+.gein-operacao .kanban-list:not(:has(.kanban-card)):after{content:'Sem pedidos nesta etapa';color:var(--adm-dim);display:block;padding:12px}
+.gein-operacao .kanban-board{scroll-snap-type:x proximity}
+.gein-operacao .kanban-col{scroll-snap-align:start}
+.gein-operacao .kanban-card:focus-visible,.gein-operacao .kanban-list-row:focus-visible{outline:3px solid #1e99bb;outline-offset:-3px}
+.op-cart-jump,.gein-operacao [hidden]{display:none!important}
+.gein-operacao .op-help{padding:8px 0 16px}
+.gein-operacao .pos-cart{scroll-margin-top:100px}
+.gein-operacao .pos-cart:focus{outline:2px solid var(--adm-teal)}
+@media(max-width:1050px){
+    .op-nav a{font-size:14px;flex-direction:column;gap:4px;padding:6px}
+    .gein-operacao .pos-workspace{grid-template-columns:minmax(0,1fr)}
+    .gein-operacao .pos-catalog,.gein-operacao .pos-cart{width:100%;min-width:0}
+    .gein-operacao .op-cart-jump:not([hidden]){display:block!important;position:sticky;top:78px;z-index:4;background:var(--adm-action);color:white;border:0;padding:12px;border-radius:9px;width:100%;font-weight:650;margin-bottom:12px}
+}
+@media(max-width:760px){
+    .gein-operacao .grid-sidebar,.gein-operacao .unidade-link,.gein-operacao .pos-kbd,.gein-operacao #pos-btn-shortcuts{display:none}
+    .gein-operacao main.p-4{padding:10px}
+    .gein-operacao .gein-panel-content{min-width:0}
+    .op-heading{gap:7px;margin-bottom:12px}
+    .op-heading>div{flex:1;min-width:0}
+    .op-nav{padding:5px 1px;gap:0}
+    .op-nav a{font-size:clamp(11px,3.1vw,14px);padding:7px 2px}
+    .op-nav svg{width:21px;height:21px}
+    .op-onboarding{padding:14px}
+    .op-step summary{font-size:15px}
+    .op-summary,.gein-operacao .grid-5{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .op-summary a{padding:12px}
+    .gein-operacao .gein-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:4px;gap:4px}
+    .gein-operacao .gein-tab-btn{font-size:14px;justify-content:center;padding:8px}
+    .gein-operacao .gein-tab-btn svg{display:none}
+    .gein-operacao .gein-form-grid{grid-template-columns:minmax(0,1fr)}
+    .gein-operacao .gein-form-grid>*{min-width:0}
+    .gein-operacao .gein-inline>label{width:100%}
+    .gein-operacao :is(input,textarea,select){font-size:16px}
+    .gein-operacao .op-table,.gein-operacao .op-table tbody{display:block;min-width:0;width:100%}
+    .gein-operacao .op-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .gein-operacao .op-table tr{display:block;padding:12px;border-bottom:2px solid var(--adm-line)}
+    .gein-operacao .op-table td{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 0;white-space:normal;overflow-wrap:anywhere;border:none}
+    .gein-operacao .op-table td:before{content:attr(data-campo);font-size:14px;color:var(--adm-dim)}
+    .gein-operacao .op-table td>*{max-width:100%}
+    .gein-operacao .pos-top-actions{gap:6px}
+    .gein-operacao .kanban-toolbar>*{max-width:100%;width:100%}
+}
+@media(prefers-reduced-motion:reduce){.gein-operacao *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.gein-operacao .op-heading h1{margin:3px 0 0}
+.gein-operacao .kanban-card{cursor:pointer}
+.gein-operacao .kanban-toolbar select{background-image:none!important;appearance:auto!important}
+.gein-operacao .kanban-toolbar select,.gein-operacao .pos-search-wrap input{min-height:44px;border:1px solid var(--adm-edge);background-color:var(--adm-paper);color:var(--adm-ink)}
+.gein-operacao .gein-btn:disabled{opacity:.65;cursor:not-allowed}
+.gein-operacao .gein-card a:not([class]),.gein-operacao .pos-cart-empty a{color:var(--adm-teal);text-decoration:underline}
+.gein-operacao .op-step summary:focus-visible,.gein-operacao .op-onboarding summary:focus-visible{outline:3px solid #1e99bb}
+html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!important}
+@media(max-width:760px){
+    .gein-operacao :is(.gein-tabs,.pos-top-actions):has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+    .gein-operacao .gein-tab-btn{flex-wrap:wrap}
+    .gein-operacao .pos-top-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+    .gein-operacao .pos-top-actions .pos-pill-btn{padding:7px 4px;font-size:13px;gap:4px;min-width:0;justify-content:center}
+    .gein-operacao .kanban-toolbar select{width:100%}
+}
+.gein-operacao .op-payment-title{display:block;margin:8px 0;color:var(--adm-ink);font-size:14px}
+.gein-operacao .pos-cart :is(.pos-checkout-btn,#op-open-caixa){width:100%;margin-top:12px}
+.gein-operacao .pos-cart .pos-qty-btn{width:30px;height:34px}
+.gein-operacao .pos-cart [data-act=addon]{min-width:32px;min-height:34px}
+.gein-operacao .pos-cart .pos-cart-item-name{overflow-wrap:anywhere}
+.gein-operacao .pos-cart .pos-pay-btn.active{background:var(--adm-tint);color:var(--adm-teal)}
+.gein-operacao .pos-top-actions button:disabled{opacity:.6;cursor:not-allowed}

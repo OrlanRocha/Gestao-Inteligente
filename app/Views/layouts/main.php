@@ -15,6 +15,10 @@ use App\Models\PerfilModel;
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
     <link rel="stylesheet" href="/assets/css/administrativo.css">
     <script defer src="/assets/js/administrativo.js"></script>
+    <?php if (!Auth::plataforma()): ?>
+    <link rel="stylesheet" href="/assets/css/operacao.css">
+    <script defer src="/assets/js/operacao.js"></script>
+    <?php endif ?>
     <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
 <?php if (Auth::check() && !Auth::plataforma()): ?>
     <script>
@@ -71,15 +75,15 @@ use App\Models\PerfilModel;
                 <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Plataforma)</li></a>
                 <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Página inicial</li></a>
             <?php endif; ?>
-            <?php if (Auth::can('dashboard')): ?><a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a><?php endif; ?>
-            <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a><?php endif; ?>
+            <?php if (Auth::can('dashboard')): ?><a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Visão geral</li></a><?php endif; ?>
+            <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">Ponto de venda</li></a><?php endif; ?>
             <?php if (Auth::can('caixa')): ?><a href="/caixa"><li class="btn-nav <?= $path === '/caixa' ? 'ativo' : ''; ?>">Caixa</li></a><?php endif; ?>
-            <?php if (Auth::can('delivery')): ?><a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Delivery</li></a><?php endif; ?>
+            <?php if (Auth::can('delivery')): ?><a href="/delivery"><li class="btn-nav <?= $path === '/delivery' ? 'ativo' : ''; ?>">Entregas</li></a><?php endif; ?>
             <?php if (Auth::can('minhas_entregas')): ?><a href="/minhas-entregas"><li class="btn-nav <?= $path === '/minhas-entregas' ? 'ativo' : ''; ?>">Minhas Entregas &amp; Rotas</li></a><?php endif; ?>
             <?php if (Auth::can('motoboys')): ?><a href="/motoboys"><li class="btn-nav <?= $path === '/motoboys' ? 'ativo' : ''; ?>">Motoboys</li></a><?php endif; ?>
-            <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">KDS (Cozinha)</li></a><?php endif; ?>
-            <?php if (Auth::can('estoque')): ?><a href="/produtos"><li class="btn-nav <?= $path === '/produtos' ? 'ativo' : ''; ?>">Produtos (Cardápio)</li></a><?php endif; ?>
-            <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque (Insumos)</li></a><?php endif; ?>
+            <?php if (Auth::can('kds')): ?><a href="/kds"><li class="btn-nav <?= $path === '/kds' ? 'ativo' : ''; ?>">Cozinha</li></a><?php endif; ?>
+            <?php if (Auth::can('estoque')): ?><a href="/produtos"><li class="btn-nav <?= $path === '/produtos' ? 'ativo' : ''; ?>">Produtos do cardápio</li></a><?php endif; ?>
+            <?php if (Auth::can('estoque')): ?><a href="/estoque"><li class="btn-nav <?= $path === '/estoque' ? 'ativo' : ''; ?>">Estoque e insumos</li></a><?php endif; ?>
             <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
             <?php if (!$plataforma): ?><a href="/rede"><li class="btn-nav">Unidade · <?= $unidadeAtual ?></li></a>
             <a href="/loja?uo=<?= Auth::unidade() ?>" target="_blank"><li class="btn-nav">Cardápio Online</li></a><?php endif ?>
@@ -114,7 +118,7 @@ use App\Models\PerfilModel;
                 <?php elseif (Auth::can('meu_plano')): ?>
                     <a href="/meu-plano" title="Meu Plano"><span class="btn-nav p-3 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</span></a>
                 <?php endif; ?>
-                <?php if (Auth::check() && !$plataforma): ?><a class="btn-nav" href="/rede" title="Trocar unidade"><?= $unidadeAtual ?></a><?php endif ?>
+                <?php if (Auth::check() && !$plataforma): ?><a class="btn-nav unidade-link" href="/rede" title="Trocar unidade"><?= $unidadeAtual ?></a><?php endif ?>
                 <a href="/dashboard" title="Painel"><span class="btn-nav p-3 <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Painel</span></a>
 
                 <div class="header-right">
@@ -148,7 +152,7 @@ use App\Models\PerfilModel;
                         <span class="dropdown">
                             <span class="btn-nav p-3 r-circle ativo" title="<?= htmlspecialchars($nomeUser, ENT_QUOTES, 'UTF-8'); ?>"><?= htmlspecialchars($siglaUser, ENT_QUOTES, 'UTF-8'); ?></span>
                             <span class="drop_user d_hide txt-left">
-                                <a href="/dashboard" class="btn-nav">Dashboard <?= Icon::svg('chart-line'); ?></a>
+                                <a href="/dashboard" class="btn-nav">Visão geral <?= Icon::svg('chart-line'); ?></a>
                                 <a href="/perfil" class="btn-nav">Meu Perfil <?= Icon::svg('user-cog'); ?></a>
                                 <?php if ($isSuperAdmin): ?>
                                     <a href="/perfis" class="btn-nav">Perfis &amp; Permissões <?= Icon::svg('shield'); ?></a>
@@ -227,21 +231,21 @@ use App\Models\PerfilModel;
                             }
 
                             $vendasItems = [];
-                            if (Auth::can('dashboard'))       $vendasItems[] = ['href' => '/dashboard', 'label' => 'Dashboard', 'icon' => 'chart-line', 'active' => in_array($path, ['/dashboard', '/painel'], true)];
-                            if (Auth::can('pos'))             $vendasItems[] = ['href' => '/pos', 'label' => 'POS', 'icon' => 'cash-register', 'active' => in_array($path, ['/pos', '/pdv'], true)];
+                            if (Auth::can('dashboard'))       $vendasItems[] = ['href' => '/dashboard', 'label' => 'Visão geral', 'icon' => 'chart-line', 'active' => in_array($path, ['/dashboard', '/painel'], true)];
+                            if (Auth::can('pos'))             $vendasItems[] = ['href' => '/pos', 'label' => 'Ponto de venda', 'icon' => 'cash-register', 'active' => in_array($path, ['/pos', '/pdv'], true)];
                             if (Auth::can('caixa'))           $vendasItems[] = ['href' => '/caixa', 'label' => 'Caixa', 'icon' => 'wallet', 'active' => $path === '/caixa'];
-                            if (Auth::can('delivery'))        $vendasItems[] = ['href' => '/delivery', 'label' => 'Delivery', 'icon' => 'truck', 'active' => $path === '/delivery'];
+                            if (Auth::can('delivery'))        $vendasItems[] = ['href' => '/delivery', 'label' => 'Entregas', 'icon' => 'truck', 'active' => $path === '/delivery'];
                             if (Auth::can('minhas_entregas')) $vendasItems[] = ['href' => '/minhas-entregas', 'label' => 'Minhas Entregas', 'icon' => 'pin', 'active' => $path === '/minhas-entregas'];
-                            if (Auth::can('kds'))             $vendasItems[] = ['href' => '/kds', 'label' => 'KDS (Cozinha)', 'icon' => 'utensils', 'active' => $path === '/kds'];
+                            if (Auth::can('kds'))             $vendasItems[] = ['href' => '/kds', 'label' => 'Cozinha', 'icon' => 'utensils', 'active' => $path === '/kds'];
                             if (Auth::can('meu_plano'))       $vendasItems[] = ['href' => '/cupons', 'label' => 'Cupons', 'icon' => 'tag', 'active' => $path === '/cupons'];
                             $vendasItems[] = ['href' => '/loja', 'label' => 'Cardápio Online', 'icon' => 'store', 'active' => false, 'blank' => true];
                             if (!empty($vendasItems)) {
-                                $navGroups['vendas'] = ['label' => 'Vendas & Delivery', 'icon' => 'cash-register', 'items' => $vendasItems];
+                                $navGroups['vendas'] = ['label' => 'Vendas e entregas', 'icon' => 'cash-register', 'items' => $vendasItems];
                             }
 
                             $cadastrosItems = [];
                             if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/produtos', 'label' => 'Produtos (Ficha)', 'icon' => 'utensils', 'active' => $path === '/produtos'];
-                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/estoque', 'label' => 'Estoque (Insumos)', 'icon' => 'boxes', 'active' => $path === '/estoque'];
+                            if (Auth::can('estoque'))      $cadastrosItems[] = ['href' => '/estoque', 'label' => 'Estoque e insumos', 'icon' => 'boxes', 'active' => $path === '/estoque'];
                             if (Auth::can('fornecedores')) $cadastrosItems[] = ['href' => '/fornecedores', 'label' => 'Fornecedores', 'icon' => 'building', 'active' => $path === '/fornecedores'];
                             if (Auth::can('clientes'))     $cadastrosItems[] = ['href' => '/clientes', 'label' => 'Clientes', 'icon' => 'user-friends', 'active' => $path === '/clientes'];
                             if (Auth::can('motoboys'))     $cadastrosItems[] = ['href' => '/motoboys', 'label' => 'Motoboys', 'icon' => 'truck', 'active' => $path === '/motoboys'];
@@ -336,6 +340,7 @@ use App\Models\PerfilModel;
                             <div class="gein-flash-data" data-type="<?= htmlspecialchars((string) ($flash['type'] ?? 'success'), ENT_QUOTES, 'UTF-8'); ?>" data-message="<?= htmlspecialchars((string) $flash['message'], ENT_QUOTES, 'UTF-8'); ?>" hidden></div>
                         <?php endif; ?>
 
+                        <?php if (!$plataforma): require __DIR__.'/atalhos.php'; endif ?>
                         <?= $content ?? '' ?>
                     </div>
                 </div>

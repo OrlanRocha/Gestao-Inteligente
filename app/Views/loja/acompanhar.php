@@ -192,7 +192,7 @@ $numPedido = (string) ($pedido['numero_pedido'] ?? ('#' . ($pedido['id'] ?? ''))
             </div>
         </div>
         <div style="display:flex; gap:0.5rem; align-items:center;">
-            <a href="/loja" class="gein-btn sm" style="background:rgba(255,255,255,0.2); border-color:rgba(255,255,255,0.45); color:#fff;">
+            <a href="/loja?uo=<?= (int)\App\Core\Session::get('cardapio_uo',0) ?>" class="gein-btn sm" style="background:rgba(255,255,255,0.2); border-color:rgba(255,255,255,0.45); color:#fff;">
                 ← Cardápio
             </a>
         </div>
@@ -204,7 +204,7 @@ $numPedido = (string) ($pedido['numero_pedido'] ?? ('#' . ($pedido['id'] ?? ''))
                 <div style="font-size:2.6rem; margin-bottom:0.5rem;">🔎</div>
                 <h2 style="margin:0 0 0.4rem;">Pedido não encontrado</h2>
                 <p class="gein-muted" style="margin:0 0 1.25rem;">Verifique o código do pedido ou volte ao cardápio para fazer um novo pedido.</p>
-                <a href="/loja" class="gein-btn trk-btn-primary">Voltar ao Cardápio</a>
+                <a href="/loja?uo=<?= (int)\App\Core\Session::get('cardapio_uo',0) ?>" class="gein-btn trk-btn-primary">Voltar ao Cardápio</a>
             </section>
         <?php else: ?>
             <section class="trk-card">
@@ -308,7 +308,7 @@ $numPedido = (string) ($pedido['numero_pedido'] ?? ('#' . ($pedido['id'] ?? ''))
                         💬 Falar com a Loja no WhatsApp
                     </a>
                 <?php endif; ?>
-                <a href="/loja" class="gein-btn secondary">🛍️ Fazer Novo Pedido</a>
+                <a href="/loja?uo=<?= (int)\App\Core\Session::get('cardapio_uo',0) ?>" class="gein-btn secondary">🛍️ Fazer Novo Pedido</a>
             </div>
         <?php endif; ?>
     </main>
@@ -344,10 +344,10 @@ $numPedido = (string) ($pedido['numero_pedido'] ?? ('#' . ($pedido['id'] ?? ''))
         // Salva no histórico local do cliente para aparecer na barra ativa da /loja
         const saveLocalOrder = (statusLabel, finished) => {
             try {
-                const list = JSON.parse(localStorage.getItem('gein_loja_pedidos') || '[]');
+                const list = JSON.parse(localStorage.getItem('gein_loja_pedidos.<?= (int)\App\Core\Session::get("cardapio_uo",0) ?>') || '[]');
                 const filtered = list.filter((x) => x.codigo !== CODIGO);
                 filtered.unshift({ codigo: CODIGO, status: statusLabel, finished: Boolean(finished), updatedAt: Date.now() });
-                localStorage.setItem('gein_loja_pedidos', JSON.stringify(filtered.slice(0, 6)));
+                localStorage.setItem('gein_loja_pedidos.<?= (int)\App\Core\Session::get("cardapio_uo",0) ?>', JSON.stringify(filtered.slice(0, 6)));
             } catch (_) {}
         };
 

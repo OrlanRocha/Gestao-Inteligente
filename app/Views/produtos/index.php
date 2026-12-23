@@ -1,14 +1,14 @@
 <?php use App\Core\Auth; use App\Core\Icon; ?>
 <section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
-        <h2 style="margin-bottom:0.25rem;">Produtos &amp; Ficha Técnica</h2>
+        <h2 style="margin-bottom:0.25rem;">Itens à venda</h2>
         <p class="gein-muted" style="margin:0;">
-            Cadastre os produtos vendidos no Cardápio/POS e defina quais <strong>insumos do Estoque</strong> cada produto consome (ex: 100g carne, 1 fatia queijo 24g, 1 noz molho).
+            Defina o nome e o preço que o cliente verá. Na ficha técnica, informe o que sai do estoque a cada venda, como 100 g de carne e uma fatia de queijo.
         </p>
     </div>
     <div class="gein-inline" style="flex-wrap:wrap;">
         <form method="get" action="/produtos" class="gein-inline">
-            <input type="search" name="q" value="<?= htmlspecialchars((string) ($search ?? ''), ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por nome, SKU ou categoria...">
+            <input type="search" name="q" value="<?= htmlspecialchars((string) ($search ?? ''), ENT_QUOTES, 'UTF-8'); ?>" aria-label="Buscar no catálogo" placeholder="Nome, código ou categoria">
             <button type="submit" class="gein-btn sm secondary"><?= Icon::svg('search'); ?> Filtrar</button>
         </form>
         <?php if (Auth::canEdit('estoque')): ?>

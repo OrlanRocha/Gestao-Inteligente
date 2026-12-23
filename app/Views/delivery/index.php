@@ -3,27 +3,27 @@
 <div class="kanban-header">
     <div class="kanban-view-tabs">
         <button type="button" class="kanban-tab-btn active" data-view="board">
-            <?= Icon::svg('board'); ?> Visualização em quadro
+            <?= Icon::svg('board'); ?> Por etapa
         </button>
         <button type="button" class="kanban-tab-btn" data-view="list">
-            <?= Icon::svg('list'); ?> Visualização em lista
+            <?= Icon::svg('list'); ?> Lista
         </button>
     </div>
 
-    <a href="/pos?modo=delivery" class="gein-btn">
-        <?= Icon::svg('truck'); ?> Adicionar pedido delivery
-    </a>
+    <?php if (\App\Core\Auth::can('pos')): ?><a href="/pos?modo=delivery" class="gein-btn">
+        <?= Icon::svg('truck'); ?> Nova entrega
+    </a><?php endif ?>
 </div>
 
 <div class="kanban-toolbar">
     <div class="pos-search-wrap" style="max-width: 380px;">
         <span class="pos-search-ico"><?= Icon::svg('search'); ?></span>
-        <input type="text" id="kanban-search" placeholder="Pesquisar por cliente, nº pedido, endereço ou motoboy..." autocomplete="off">
+        <input type="text" id="kanban-search" placeholder="Cliente, pedido ou endereço" aria-label="Buscar entrega" autocomplete="off">
     </div>
 
     <div class="gein-inline">
-        <select id="kanban-filter-status">
-            <option value="todos">Todos os status</option>
+        <select id="kanban-filter-status" aria-label="Filtrar por etapa">
+            <option value="todos">Todas as etapas</option>
             <?php foreach (($colunas ?? []) as $stKey => $col): ?>
                 <option value="<?= htmlspecialchars($stKey, ENT_QUOTES, 'UTF-8'); ?>">
                     <?= htmlspecialchars($col['label'], ENT_QUOTES, 'UTF-8'); ?>
@@ -34,7 +34,10 @@
 </div>
 
 <!-- Visualização em Quadro (Kanban Drag & Drop) -->
-<div id="kanban-board-view" class="kanban-board">
+<p class="op-empty" id="op-no-delivery" role="status" hidden>Nenhuma entrega corresponde à busca. <button type="button">Limpar filtros</button></p>
+<?php if (!$pedidos): ?><p class="op-empty">Nenhuma entrega por enquanto. Os pedidos para entrega aparecem aqui assim que são registrados.</p>
+<?php else: ?><p class="op-help">Abra um pedido para escolher o entregador ou atualizar a etapa. Na visão por etapa, você também pode arrastar o pedido.</p><?php endif ?>
+<div id="kanban-board-view" <?= !$pedidos?'hidden':'' ?> class="kanban-board">
     <?php foreach (($colunas ?? []) as $stKey => $col): ?>
         <?php $lista = $porStatus[$stKey] ?? []; ?>
         <section class="kanban-col" data-status="<?= htmlspecialchars($stKey, ENT_QUOTES, 'UTF-8'); ?>">
@@ -90,7 +93,7 @@
 </div>
 
 <!-- Visualização em Lista -->
-<div id="kanban-list-view" style="display:none;">
+<div id="kanban-list-view" <?= !$pedidos?'hidden':'' ?> style="display:none;">
     <div class="gein-table-wrap">
         <table class="gein-table">
             <thead>
@@ -107,7 +110,7 @@
             </thead>
             <tbody>
             <?php if (empty($pedidos)): ?>
-                <tr><td colspan="8" class="gein-muted">Nenhum pedido de delivery encontrado.</td></tr>
+                <tr><td colspan="8" class="gein-muted">Nenhum pedido para entrega.</td></tr>
             <?php else: ?>
                 <?php foreach ($pedidos as $pedido): ?>
                     <?php
@@ -293,9 +296,19 @@
             row.style.display = (matchQ && matchSt) ? '' : 'none';
         });
 
+        const vazio = document.getElementById('op-no-delivery');
+        const cards = [...document.querySelectorAll('.kanban-card')];
+        vazio.hidden = !cards.length || cards.some(item => item.style.display !== 'none');
         updateCounts();
     }
 
+    document.querySelector('#op-no-delivery button').addEventListener('click', () => {
+        searchInput.value = '';
+        statusFilter.value = 'todos';
+        applyFilters();
+        searchInput.focus();
+    });
+    if (matchMedia('(max-width: 760px)').matches) document.querySelector('.kanban-tab-btn[data-view="list"]')?.click();
     searchInput?.addEventListener('input', applyFilters);
     statusFilter?.addEventListener('change', applyFilters);
 

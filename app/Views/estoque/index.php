@@ -1,47 +1,50 @@
 <?php use App\Core\Icon; ?>
 <section class="gein-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem;">
     <div>
-        <h2 style="margin-bottom:0.25rem;"><?= htmlspecialchars($title ?? 'Controle de Estoque', ENT_QUOTES, 'UTF-8'); ?></h2>
-        <p class="gein-muted" style="margin:0;">Cadastre produtos, ajuste saldos e acompanhe entradas e saídas.</p>
+
+        <p class="gein-muted" style="margin:0;">Cadastre o que você vende ou usa no preparo. Para registrar uma entrada, perda ou contagem, abra os lotes do item.</p>
     </div>
     <div class="gein-inline" style="flex-wrap:wrap;">
         <form method="get" action="/estoque" class="gein-inline">
-            <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Buscar por SKU, nome ou categoria">
+            <input type="text" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES, 'UTF-8'); ?>" placeholder="Nome ou código" aria-label="Buscar item no estoque">
             <button type="submit" class="gein-btn secondary sm">Buscar</button>
             <?php if (!empty($search)): ?>
                 <a class="gein-btn sm secondary" href="/estoque">Limpar</a>
             <?php endif; ?>
         </form>
         <?php if (\App\Core\Auth::canEdit('estoque')): ?>
-            <button type="button" class="gein-btn sm" id="btn-novo-produto"><?= Icon::svg('plus'); ?> Novo Produto</button>
+            <button type="button" class="gein-btn sm" id="btn-novo-produto"><?= Icon::svg('plus'); ?> Novo item</button>
         <?php endif; ?>
     </div>
 </section>
 
 <div class="gein-tabs" role="tablist">
     <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="est-tab-produtos">
-        <?= Icon::svg('boxes'); ?> Produtos Cadastrados
+        <?= Icon::svg('boxes'); ?> Itens em estoque
         <span class="gein-tab-count"><?= count($itens ?? []); ?></span>
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-lotes">Lotes e inventário</button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-compras">Compras</button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="est-tab-movs">
-        <?= Icon::svg('list'); ?> Movimentações Recentes
+        <?= Icon::svg('list'); ?> Movimentações
         <span class="gein-tab-count"><?= count($movimentacoes ?? []); ?></span>
     </button>
 </div>
 
 <?php require __DIR__ . '/operacao.php'; ?>
 <section class="gein-card gein-tab-panel active" id="est-tab-produtos">
-    <h3>Produtos Cadastrados (<?= count($itens ?? []); ?>)</h3>
+    <div class="op-row"><h3>Itens em estoque (<?= count($itens ?? []); ?>)</h3>
+        <label><input type="checkbox" id="op-low"> Só itens para repor</label>
+    </div>
+    <p id="op-low-empty" hidden role="status">Nenhum dos itens encontrados precisa de reposição.</p>
     <?php if (empty($itens)): ?>
-        <p class="gein-muted">Nenhum produto encontrado.</p>
+        <p class="gein-muted">Nenhum item encontrado. Limpe a busca ou cadastre o primeiro item.</p>
     <?php else: ?>
         <div class="gein-table-wrap">
             <table class="gein-table">
                 <thead>
                     <tr>
-                        <th>SKU</th>
+                        <th>Código</th>
                         <th>Produto / Categoria</th>
                         <th>Disponível</th>
                         <th>Custo</th>
@@ -53,7 +56,7 @@
                 <tbody>
                 <?php foreach ($itens as $item): ?>
                     <?php $baixo = (float) $item['disponivel'] <= (float) $item['estoque_minimo']; ?>
-                    <tr>
+                    <tr data-baixo="<?= $baixo?'1':'0' ?>">
                         <td><code><?= htmlspecialchars($item['sku'], ENT_QUOTES, 'UTF-8'); ?></code></td>
                         <td>
                             <strong><?= htmlspecialchars($item['descricao'], ENT_QUOTES, 'UTF-8'); ?></strong><br>
@@ -61,14 +64,14 @@
                         </td>
                         <td>
                             <span class="gein-badge <?= $baixo ? 'danger' : 'success'; ?>">
-                                <?= (float) $item['disponivel'] ?> <?= $esc($item['unidade']) ?>
+                                <?= $baixo ? 'Repor · ' : '' ?><?= (float) $item['disponivel'] ?> <?= $esc($item['unidade']) ?>
                             </span>
                             <small class="gein-muted">Físico <?= (float) $item['quantidade'] ?> (mín. <?= (float) $item['estoque_minimo']; ?>)</small>
                         </td>
                         <td>R$ <?= number_format((float) $item['custo_medio'], 2, ',', '.'); ?></td>
                         <td><strong>R$ <?= number_format((float) $item['preco_venda'], 2, ',', '.'); ?></strong></td>
                         <td>
-                            <a class="gein-btn sm" href="/estoque?aba=lotes&amp;produto=<?= (int) $item['id'] ?>">Ver lotes</a>
+                            <a class="gein-btn sm" href="/estoque?aba=lotes&amp;produto=<?= (int) $item['id'] ?>">Lotes e saldo</a>
                         </td>
                         <td>
                             <div class="gein-inline">
@@ -113,7 +116,7 @@
 </section>
 
 <section class="gein-card gein-tab-panel" id="est-tab-movs">
-    <h3>Movimentações Recentes</h3>
+    <h3>Movimentações</h3>
     <?php if (empty($movimentacoes)): ?>
         <p class="gein-muted">Nenhuma movimentação registrada.</p>
     <?php else: ?>
@@ -171,7 +174,7 @@
                 <form method="post" action="/estoque" class="gein-form-stack">
                     <div class="gein-form-grid">
                         <div>
-                            <label for="np-sku">SKU *</label>
+                            <label for="np-sku">Código do item (SKU) *</label>
                             <input id="np-sku" type="text" name="sku" placeholder="Ex.: BEB-002" required>
                         </div>
                         <div>
@@ -190,7 +193,8 @@
                             </label>
                             <label>Lote inicial<input name="lote"></label>
                             <label>Validade do lote<input type="date" name="validade"></label>
-                            <label for="np-qtd">Quantidade inicial *</label>
+                            </div>
+                        <div><label for="np-qtd">Quantidade inicial *</label>
                             <input id="np-qtd" type="number" step="0.000001" name="quantidade" min="0" value="0" required>
                         </div>
                         <div>
@@ -227,7 +231,7 @@
                 <form method="post" action="/estoque/${p.id}" class="gein-form-stack">
                     <input type="hidden" name="_method" value="PUT">
                     <div>
-                        <label for="side-sku">SKU</label>
+                        <label for="side-sku">Código do item (SKU)</label>
                         <input id="side-sku" type="text" name="sku" value="${esc(p.sku)}" required>
                     </div>
                     <div>

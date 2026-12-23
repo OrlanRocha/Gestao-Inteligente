@@ -27,7 +27,7 @@ class DashboardController extends Controller
             return;
         }
         $data = [
-            'title' => 'Dashboard Operacional',
+            'title' => 'Visão geral',
             'metrics' => $this->dashboard->overview(),
             'recentUsers' => $this->dashboard->latestUsers(5),
             'recentClients' => $this->dashboard->latestClients(5),
@@ -52,6 +52,9 @@ class DashboardController extends Controller
             return;
         }
 
+        if (\App\Core\Auth::isDono()) {
+            $data['passos']=$this->dashboard->primeirosPassos(\App\Core\Auth::id());
+        }
         $this->render('dashboard/index', $data);
     }
 }

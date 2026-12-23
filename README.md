@@ -127,3 +127,9 @@ GRANT EXECUTE ON FUNCTION banco.gein_unidade TO 'usuario_app'@'localhost';
 ```
 
 Meu Plano apresenta o consumo e sugere o plano mais barato acima do atual que comporte a próxima inclusão. Um upload bloqueado considera o tamanho real do arquivo. O bloqueio retorna HTTP 403. A loja pública recebe uma mensagem sem dados comerciais do plano.
+
+### Guia da loja
+
+Entre como proprietário e abra /dashboard. O guia usa o saldo disponível, o catálogo ativo, o caixa do operador e os pedidos da unidade. As etapas de estoque e produtos abrem os respectivos cadastros. Confira o cardápio pelo link da unidade. Pule etapas opcionais quando a operação não usar entrega ou catálogo. Abertura de caixa e venda são operações reais.
+
+O navegador guarda etapas puladas, confirmação da vitrine e preferência de recolher o guia por usuário e unidade. O botão Guia da loja permite retomá-lo. Ao mudar de dispositivo essas preferências começam novamente. A venda pausada no PDV também fica no navegador, separada por usuário e unidade. Retome vendas pausadas antes de atualizar de uma versão que usava uma chave compartilhada.

@@ -40,13 +40,19 @@ function testarRede(PDO $db): void
     $rede->acesso($uid,0,'revogar',[]);
     recusar(fn()=>$rede->ativar($gerente,0));
     $rede->ativar($dono,$norte);
+    $guia=new \App\Models\DashboardModel($db);
+    $inicio=$guia->primeirosPassos($uid);
+    verificar($inicio['estoque'] && !$inicio['caixa'] && !$inicio['pos'], 'guia detecta saldo da filial antes da primeira venda');
     $caixa->abrir(10,'Gerente Norte',$uid,null,$tn);
+    verificar($guia->primeirosPassos($uid)['caixa'] && !$guia->primeirosPassos(4)['caixa'], 'guia considera o caixa do próprio operador');
     $pdv=new PdvModel($db);
     $produto=(int)$db->query("SELECT id FROM uo_estoque WHERE sku='REDE-A'")->fetchColumn();
     recusar(fn()=>$pdv->criarVenda(['tipo'=>'balcao'],[['produto_id'=>$item,'quantidade'=>1]],$uid));
     $pedido=$pdv->criarVenda(['tipo'=>'balcao','forma_pagamento'=>'dinheiro','finalizar_imediato'=>1],
         [['produto_id'=>$produto,'quantidade'=>1]],$uid);
+    verificar($guia->primeirosPassos($uid)['pos'] && !$guia->primeirosPassos($uid)['delivery'], 'guia distingue venda de balcão e entrega');
     $rede->ativar($dono,0);
+    verificar(!$guia->primeirosPassos($uid)['caixa'], 'guia separa o caixa de cada unidade');
     verificar(!$pdv->findWithItems($pedido) && (float)$estoque->find($item)['quantidade']===7.5,'venda da filial não altera saldo nem histórico da matriz');
     $res=$rede->relatorio(date('Y-m-01'),date('Y-m-d'));
     verificar((int)$res[$norte]['caixas']===1 && (float)$res[$norte]['estoque']===10.5 && (float)$res[$norte]['receita']===7.0 && (int)$res[$norte]['pedidos']===1,'rede consolida estoque e caixas individuais');

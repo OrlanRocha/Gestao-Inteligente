@@ -1,15 +1,15 @@
 <?php use App\Core\Icon; ?>
 <div class="gein-tabs" role="tablist">
     <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="caixa-tab-operacao">
-        <?= Icon::svg('wallet'); ?> Operação do Caixa
+        <?= Icon::svg('wallet'); ?> Turno
         <span class="gein-tab-count"><?= empty($sessao) ? 'Fechado' : 'Aberto'; ?></span>
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="caixa-tab-terminais">
-        <?= Icon::svg('cash-register'); ?> Caixas Cadastrados
+        <?= Icon::svg('cash-register'); ?> Terminais
         <span class="gein-tab-count"><?= count($terminais ?? []); ?></span>
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="caixa-tab-historico">
-        <?= Icon::svg('list'); ?> Histórico de Fechamentos
+        <?= Icon::svg('list'); ?> Histórico
         <span class="gein-tab-count"><?= count($historico ?? []); ?></span>
     </button>
 </div>
@@ -19,8 +19,8 @@
     <section class="gein-card">
         <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem;">
             <div>
-                <h3 style="margin:0;">Abrir Novo Caixa</h3>
-                <p class="gein-muted" style="margin:0.25rem 0 0;">Selecione o caixa cadastrado e informe o fundo de troco inicial para iniciar o expediente.</p>
+                <h3 style="margin:0;">Começar o turno</h3>
+                <p class="gein-muted" style="margin:0.25rem 0 0;">Escolha o caixa que vai usar e conte o dinheiro na gaveta. Se começar sem troco, informe zero.</p>
             </div>
             <span class="gein-badge danger">Caixa Fechado</span>
         </div>
@@ -39,15 +39,16 @@
                 </select>
             </div>
             <div>
-                <label for="caixa-abertura">Fundo de Troco (R$) *</label>
-                <input id="caixa-abertura" type="number" step="0.01" min="0" name="valor_abertura" value="150.00" required>
+                <label for="caixa-abertura">Dinheiro inicial (R$) *</label>
+                <input id="caixa-abertura" type="number" step="0.01" min="0" name="valor_abertura" placeholder="Ex. 50,00" required>
             </div>
             <div>
                 <label for="caixa-obs-abertura">Observação de Abertura</label>
                 <input id="caixa-obs-abertura" type="text" name="observacao" placeholder="Ex: Turno manhã — notas trocadas">
             </div>
             <div style="display:flex; align-items:flex-end;">
-                <button type="submit" class="gein-btn"><?= Icon::svg('wallet'); ?> Abrir Caixa</button>
+                <button type="submit" class="gein-btn" <?= !$livres?'disabled':'' ?>><?= Icon::svg('wallet'); ?> Abrir caixa</button>
+                <?php if (!$livres): ?><p>Não há caixa livre. Confira os turnos em andamento ou cadastre um caixa em Terminais.</p><?php endif ?>
             </div>
         </form>
     </section>
@@ -95,14 +96,14 @@
             </div>
         </div>
         <div class="card-s card-status cor-amarelo">
-            <h4 class="color-ft-1">Suprimentos</h4>
+            <h4 class="color-ft-1">Dinheiro adicionado</h4>
             <div class="status-row">
                 <?= Icon::svg('plus'); ?>
                 <h1>R$ <?= number_format((float) $r['suprimentos'], 2, ',', '.'); ?></h1>
             </div>
         </div>
         <div class="card-s card-status cor-vermelho">
-            <h4 class="color-ft-1">Sangrias</h4>
+            <h4 class="color-ft-1">Retiradas</h4>
             <div class="status-row">
                 <?= Icon::svg('logout'); ?>
                 <h1>R$ <?= number_format((float) $r['sangrias'], 2, ',', '.'); ?></h1>
@@ -152,7 +153,7 @@
 
             <hr style="margin:1.25rem 0; border:none; border-top:1px solid var(--gein-border);">
 
-            <h3>Lançar Sangria ou Suprimento</h3>
+            <h3>Retirar ou adicionar dinheiro</h3>
             <form method="post" action="/caixa/<?= (int) $sessao['id']; ?>/movimentar" class="gein-form-grid">
                 <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
                 <div>
@@ -177,7 +178,7 @@
         </div>
 
         <div class="gein-card">
-            <h3>Fechar Caixa e Conferir Gaveta</h3>
+            <h3>Conferir a gaveta e encerrar o turno</h3>
             <p class="gein-muted" style="margin-bottom:1rem;">
                 Cálculo esperado em dinheiro na gaveta:
                 <strong>Fundo (R$ <?= number_format((float) $r['abertura'], 2, ',', '.'); ?>)</strong>
@@ -204,13 +205,13 @@
                         step="0.01"
                         min="0"
                         name="valor_fechamento"
-                        value="<?= number_format((float) $r['esperado_gaveta'], 2, '.', ''); ?>"
+                        placeholder="Conte apenas o dinheiro na gaveta"
                         data-esperado="<?= number_format((float) $r['esperado_gaveta'], 2, '.', ''); ?>"
                         required
                     >
                 </div>
                 <div id="fechamento-diff-box" class="gein-hint">
-                    Diferença prevista: <strong id="fechamento-diff-val">R$ 0,00 (Bateu exatamente)</strong>
+                    Diferença prevista: <strong id="fechamento-diff-val" aria-live="polite">Informe o valor contado</strong>
                 </div>
                 <div>
                     <label for="fechamento-obs">Observações do Fechamento</label>
@@ -219,7 +220,7 @@
                 <label class="cfg-toggle-item" style="margin:0; padding:0.55rem 0.75rem;">
                     <div>
                         <strong style="display:block; font-size:0.84rem;">Enviar fechamento automaticamente por E-mail</strong>
-                        <small class="gein-muted" style="font-size:0.74rem;">Envia o resumo completo via SMTP configurado</small>
+                        <small class="gein-muted" style="font-size:0.74rem;">Envia um resumo para o endereço informado</small>
                     </div>
                     <span class="gein-switch">
                         <input type="checkbox" name="enviar_email" value="1" checked>
@@ -300,6 +301,11 @@
         const fmt = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
         const atualizar = () => {
+            if (input.value === '') {
+                diffEl.textContent = 'Informe o valor contado';
+                diffEl.style.color = '';
+                return;
+            }
             const informado = parseFloat((input.value || '0').replace(',', '.')) || 0;
             const diff = Math.round((informado - esperado) * 100) / 100;
             if (diff === 0) {
@@ -321,7 +327,7 @@
 
 </div>
 
-<!-- Aba 2: Caixas Cadastrados (Terminais) -->
+<!-- Aba 2: Terminais (Terminais) -->
 <section class="gein-card gein-tab-panel" id="caixa-tab-terminais">
     <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
         <div>
@@ -367,7 +373,7 @@
 </section>
 
 <section class="gein-card gein-tab-panel" id="caixa-tab-historico">
-    <h3>Histórico de Fechamentos (<?= count($historico ?? []); ?>)</h3>
+    <h3>Histórico (<?= count($historico ?? []); ?>)</h3>
     <?php if (empty($historico)): ?>
         <p class="gein-muted">Nenhum fechamento de caixa registrado ainda.</p>
     <?php else: ?>

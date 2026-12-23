@@ -36,17 +36,17 @@ $categoriasLista = array_keys($categorias);
 
 <div class="gein-tabs" role="tablist">
     <button type="button" class="gein-tab-btn <?= $receberAgora ? '' : 'active' ?>" role="tab" data-tab-target="pos-tab-terminal">
-        <?= Icon::svg('cash-register'); ?> Frente de Caixa (POS)
+        <?= Icon::svg('cash-register'); ?> Nova venda
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-abertos">
-        <?= Icon::svg('clock'); ?> Pedidos e Comandas Abertas
+        <?= Icon::svg('clock'); ?> Em aberto
         <span class="gein-tab-count"><?= count($abertas ?? []); ?></span>
     </button>
     <button type="button" class="gein-tab-btn <?= $receberAgora ? 'active' : '' ?>" role="tab" data-tab-target="pos-tab-receber">
         <?= Icon::svg('cash') ?> Receber <span class="gein-tab-count"><?= count($pendentes) ?></span>
     </button>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="pos-tab-historico">
-        <?= Icon::svg('list'); ?> Histórico de Vendas
+        <?= Icon::svg('list'); ?> Histórico
         <span class="gein-tab-count"><?= count($historico ?? []); ?></span>
     </button>
 </div>
@@ -70,12 +70,12 @@ $categoriasLista = array_keys($categorias);
     <div class="pos-topbar">
         <div class="pos-search-wrap">
             <span class="pos-search-ico"><?= Icon::svg('search'); ?></span>
-            <input type="text" id="pos-search" placeholder="Buscar produto por nome, SKU ou categoria (Enter adiciona)..." autocomplete="off">
+            <input type="text" id="pos-search" placeholder="Nome ou código do produto" aria-label="Buscar produto por nome, código ou categoria" autocomplete="off">
             <span class="pos-kbd">F2</span>
         </div>
 
         <div class="pos-top-actions">
-            <button type="button" class="pos-pill-btn <?= !empty($caixaAberto) ? 'active' : ''; ?>" id="pos-btn-caixa" title="<?= !empty($caixaAberto) ? 'Fechar caixa atual' : 'Abrir caixa'; ?>">
+            <button type="button" <?= \App\Core\Auth::canEdit('caixa')?'':'disabled' ?> class="pos-pill-btn <?= !empty($caixaAberto) ? 'active' : ''; ?>" id="pos-btn-caixa" title="<?= !empty($caixaAberto) ? 'Fechar caixa atual' : 'Abrir caixa'; ?>">
                 <?= Icon::svg('wallet'); ?>
                 <span><?= !empty($caixaAberto) ? htmlspecialchars((string) ($caixaAberto['terminal_nome'] ?: 'Caixa Aberto'), ENT_QUOTES, 'UTF-8') : 'Abrir Caixa'; ?></span>
             </button>
@@ -95,9 +95,9 @@ $categoriasLista = array_keys($categorias);
             <button type="button" class="pos-pill-btn" id="pos-btn-shortcuts" title="Ver atalhos de teclado">
                 <?= Icon::svg('keyboard'); ?> <span>Atalhos</span>
             </button>
-            <a href="/kds" class="pos-pill-btn" title="Abrir monitor da cozinha (KDS)">
-                <?= Icon::svg('bell'); ?> <span>KDS</span>
-            </a>
+            <?php if (\App\Core\Auth::can('kds')): ?><a href="/kds" class="pos-pill-btn" title="Abrir monitor da cozinha (KDS)">
+                <?= Icon::svg('bell'); ?> <span>Cozinha</span>
+            </a><?php endif ?>
             <button type="button" class="pos-pill-btn" id="pos-btn-fullscreen" title="Modo tela cheia">
                 <?= Icon::svg('fullscreen'); ?>
             </button>
@@ -105,6 +105,7 @@ $categoriasLista = array_keys($categorias);
     </div>
 
     <!-- Workspace principal: Catálogo (esquerda) + Venda Atual (direita) -->
+    <button type="button" class="op-cart-jump" aria-live="polite" hidden>Conferir venda</button>
     <div class="pos-workspace">
         <div class="pos-catalog">
             <!-- Abas de categorias -->
@@ -120,9 +121,11 @@ $categoriasLista = array_keys($categorias);
             <!-- Grid de cards de produtos -->
             <?php if (empty($produtos)): ?>
                 <div class="pos-cart-empty">
-                    Nenhum produto disponível com saldo em estoque. <a href="/estoque">Cadastre produtos no Estoque</a>.
+                    Não há produtos disponíveis para vender.
+                    <?php if (\App\Core\Auth::can('estoque')): ?><a href="/estoque">Confira o saldo e o preço de venda.</a><?php else: ?>Peça ao responsável para conferir o estoque.<?php endif ?>
                 </div>
             <?php else: ?>
+                <p class="op-empty" id="op-no-products" hidden role="status">Nenhum produto encontrado. <button type="button" id="op-clear-products">Limpar filtros</button></p>
                 <div class="pos-product-grid" id="pos-product-grid">
                     <?php foreach ($produtos as $produto): ?>
                         <?php
@@ -167,9 +170,9 @@ $categoriasLista = array_keys($categorias);
         </div>
 
         <!-- Carrinho: Venda Atual -->
-        <aside class="pos-cart">
+        <aside class="pos-cart" id="op-venda" tabindex="-1">
             <div class="pos-cart-header">
-                <h3>Venda Atual (<span id="pos-cart-count">0</span>)</h3>
+                <h3>Venda atual (<span id="pos-cart-count">0</span>)</h3>
                 <button type="button" class="gein-icon-btn delete" id="pos-clear-cart" title="Limpar carrinho (Shift+L)" aria-label="Limpar carrinho">
                     <?= Icon::svg('trash'); ?>
                 </button>
@@ -185,7 +188,7 @@ $categoriasLista = array_keys($categorias);
             </div>
 
             <div class="pos-cart-items" id="pos-cart-items">
-                <div class="pos-cart-empty">Clique nos produtos ao lado ou use <strong>F2</strong> para buscar por SKU.</div>
+                <div class="pos-cart-empty">Escolha um produto para começar a venda.</div>
             </div>
 
             <form method="post" action="/pos" id="pos-checkout-form" style="display:flex; flex-direction:column; gap:0.75rem;">
@@ -227,7 +230,7 @@ $categoriasLista = array_keys($categorias);
 
                     <div class="pos-switch-list">
                         <label class="pos-switch-row">
-                            <span>Enviar pedido para o KDS (Cozinha)</span>
+                            <span>Enviar para a cozinha</span>
                             <span class="gein-switch sm">
                                 <input type="checkbox" name="enviar_kds" id="pos-enviar-kds" value="1" checked>
                                 <span class="gein-switch-slider"></span>
@@ -263,10 +266,7 @@ $categoriasLista = array_keys($categorias);
                     </div>
                 </div>
 
-                <button type="submit" class="pos-checkout-btn" id="pos-submit-btn" disabled>
-                    <span id="pos-submit-label">Finalizar Venda (F9)</span>
-                    <span id="pos-btn-total">R$ 0,00</span>
-                </button>
+                <strong class="op-payment-title">Forma de pagamento</strong>
 
                 <div class="pos-pay-grid" id="pos-pay-grid">
                     <button type="button" class="pos-pay-btn" data-pay="dinheiro" title="Shift + 1">
@@ -286,6 +286,15 @@ $categoriasLista = array_keys($categorias);
                         <span>PIX</span>
                     </button>
                 </div>
+                <button type="submit" class="pos-checkout-btn" id="pos-submit-btn" <?= empty($caixaAberto)?'hidden':'' ?> disabled>
+                    <span id="pos-submit-label">Finalizar Venda (F9)</span>
+                    <span id="pos-btn-total">R$ 0,00</span>
+                </button>
+                <?php if (empty($caixaAberto)): ?>
+                <?php if (\App\Core\Auth::canEdit('caixa')): ?>
+                    <button class="gein-btn" id="op-open-caixa" type="button">Abrir caixa para continuar</button>
+                    <?php else: ?><p>Solicite acesso ao caixa ao responsável pela unidade.</p><?php endif ?>
+                <?php endif ?>
             </form>
         </aside>
     </div>
@@ -434,8 +443,8 @@ $categoriasLista = array_keys($categorias);
                 `<option value="${Number(t.id)}">${escPos(t.codigo)} — ${escPos(t.nome)}</option>`
             ).join('');
             window.GeinSideModal.open({
-                title: 'Abrir Caixa no POS',
-                subtitle: 'Selecione o caixa cadastrado e informe o fundo de troco',
+                title: 'Abrir caixa para vender',
+                subtitle: cart.size ? 'Abrir o caixa recarrega a página. Para guardar os itens, feche esta janela e use Pausar antes de abrir o caixa.' : 'Escolha o terminal e informe o dinheiro disponível para troco.',
                 html: `
                     <form method="post" action="/caixa/abrir" class="gein-form-stack">
                         <input type="hidden" name="csrf" value="<?= $csrfToken ?>">
@@ -446,7 +455,7 @@ $categoriasLista = array_keys($categorias);
                         </div>
                         <div>
                             <label for="pos-cx-val">Fundo de Troco (R$) *</label>
-                            <input id="pos-cx-val" type="number" step="0.01" min="0" name="valor_abertura" value="150.00" required>
+                            <input id="pos-cx-val" type="number" step="0.01" min="0" name="valor_abertura" placeholder="Sem troco? Informe 0" required>
                         </div>
                         <div>
                             <label for="pos-cx-obs">Observação</label>
@@ -463,7 +472,7 @@ $categoriasLista = array_keys($categorias);
         }
 
         const r = caixaAberto.resumo || {};
-        const esp = Number(r.esperado_gaveta || 0).toFixed(2);
+
         window.GeinSideModal.open({
             title: `Fechar ${caixaAberto.terminal_nome || 'Caixa #' + caixaAberto.id}`,
             subtitle: `Operador: ${caixaAberto.operador_nome || ''} • Aberto em ${caixaAberto.aberto_em || ''}`,
@@ -479,7 +488,7 @@ $categoriasLista = array_keys($categorias);
                     <input type="hidden" name="redirect" value="/pos">
                     <div>
                         <label for="pos-fc-val">Valor Conferido em Gaveta (R$) *</label>
-                        <input id="pos-fc-val" type="number" step="0.01" min="0" name="valor_fechamento" value="${esp}" required>
+                        <input id="pos-fc-val" type="number" step="0.01" min="0" name="valor_fechamento" placeholder="Conte apenas o dinheiro na gaveta" required>
                     </div>
                     <div>
                         <label for="pos-fc-obs">Observações</label>
@@ -488,7 +497,7 @@ $categoriasLista = array_keys($categorias);
                     <label class="cfg-toggle-item" style="margin:0; padding:0.5rem 0.7rem;">
                         <div>
                             <strong style="display:block; font-size:0.82rem;">Enviar fechamento por E-mail</strong>
-                            <small class="gein-muted" style="font-size:0.72rem;">Disparo automático via SMTP</small>
+                            <small class="gein-muted" style="font-size:0.72rem;">Confira o e-mail de destino</small>
                         </div>
                         <span class="gein-switch sm"><input type="checkbox" name="enviar_email" value="1" checked><span class="gein-switch-slider"></span></span>
                     </label>
@@ -504,7 +513,7 @@ $categoriasLista = array_keys($categorias);
                         <span class="gein-switch sm"><input type="checkbox" name="imprimir_comprovante" value="1" checked><span class="gein-switch-slider"></span></span>
                     </label>
                     <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
-                        <a href="/caixa" class="gein-btn secondary">Ir para /caixa</a>
+                        <a href="/caixa" class="gein-btn secondary">Conferir o caixa</a>
                         <button type="submit" class="gein-btn danger">Fechar Caixa</button>
                     </div>
                 </form>
@@ -553,7 +562,7 @@ $categoriasLista = array_keys($categorias);
 
     const holdBtn = document.getElementById('pos-btn-hold');
     const holdLabel = document.getElementById('pos-hold-label');
-    const HOLD_KEY = 'gein_pos_held_cart';
+    const HOLD_KEY = 'gein_pos_held_cart.<?= \App\Core\Auth::id() ?>.<?= \App\Core\Auth::unidade() ?>';
 
     const MODES = ['balcao', 'comanda', 'delivery'];
     const MODE_LABELS = { balcao: 'Balcão', comanda: 'Mesa / Comanda', delivery: 'Delivery' };
@@ -593,7 +602,15 @@ $categoriasLista = array_keys($categorias);
                 || card.dataset.cat.includes(q);
             card.style.display = (matchCat && matchText) ? 'flex' : 'none';
         });
+        const vazio = document.getElementById('op-no-products');
+        if (vazio) vazio.hidden = productCards.some(card => card.style.display !== 'none');
     }
+
+    document.getElementById('op-clear-products')?.addEventListener('click', () => {
+        searchInput.value = '';
+        catButtons[0]?.click();
+        searchInput.focus();
+    });
 
     function openAddonModal(key) {
         const item = cart.get(key);
@@ -640,7 +657,7 @@ $categoriasLista = array_keys($categorias);
         hiddenItemsEl.innerHTML = '';
 
         if (cart.size === 0) {
-            cartItemsEl.innerHTML = '<div class="pos-cart-empty">Clique nos produtos ao lado ou pressione <strong>F2</strong> para buscar por SKU.</div>';
+            cartItemsEl.innerHTML = '<div class="pos-cart-empty">Escolha um produto para começar a venda.</div>';
         } else {
             cart.forEach((item, key) => {
                 totalQty += item.qty;
@@ -664,9 +681,9 @@ $categoriasLista = array_keys($categorias);
                         ${addonTag}
                         <div style="display:flex; align-items:center; gap:0.4rem; margin-top:0.25rem;">
                             <div class="pos-qty-ctrl">
-                                <button type="button" class="pos-qty-btn" data-act="dec">-</button>
+                                <button type="button" class="pos-qty-btn" data-act="dec" aria-label="Diminuir quantidade">-</button>
                                 <span style="font-size:0.8rem; font-weight:700; min-width:18px; text-align:center;">${item.qty}</span>
-                                <button type="button" class="pos-qty-btn" data-act="inc">+</button>
+                                <button type="button" class="pos-qty-btn" data-act="inc" aria-label="Aumentar quantidade">+</button>
                             </div>
                             <button type="button" class="gein-icon-btn edit" style="width:24px; height:24px;" data-act="addon" title="Adicionar acréscimo ou observação">
                                 <svg class="gein-ico" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -717,9 +734,9 @@ $categoriasLista = array_keys($categorias);
         document.getElementById('pos-btn-total').textContent = formatBRL(total);
 
         if (pedidoExistenteInput.value) {
-            submitLabel.textContent = 'Lançar na Comanda + KDS (F9)';
+            submitLabel.textContent = 'Lançar na Comanda e enviar à cozinha (F9)';
         } else if (tipoInput.value === 'comanda') {
-            submitLabel.textContent = 'Abrir Comanda + KDS (F9)';
+            submitLabel.textContent = 'Abrir Comanda e enviar à cozinha (F9)';
         } else {
             submitLabel.textContent = finalizarCheck.checked ? 'Confirmar venda paga (F9)' : 'Registrar pedido (F9)';
         }

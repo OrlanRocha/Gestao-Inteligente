@@ -16,6 +16,8 @@ jobs:
       - run: composer validate --no-check-publish
       - run: git ls-files -z '*.php' | xargs -0 -n1 php -l
       - run: php database/consolidar.php --check
+      - name: Instalar cliente de teste do Chrome
+        run: npm install --no-save --ignore-scripts --no-package-lock playwright-core@1.66.1
       - name: Testar com MariaDB temporário
         run: |
           export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"
@@ -25,3 +27,4 @@ jobs:
           timeout 90 bash -c 'until docker exec gein-db healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/pedidos.php
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/empresas.php
+          TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" node tests/fluxo-guia.cjs

@@ -3,24 +3,51 @@
     if (guide) {
         const steps = [...guide.querySelectorAll('.op-step')];
         const key = guide.dataset.key;
-        let state = {};
-        try { state = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
-        const save = () => {
-            try { localStorage.setItem(key, JSON.stringify(state)); } catch {}
+        const sync = document.querySelector('#guia-sync');
+        let state = JSON.parse(guide.dataset.estado);
+        let pending = Promise.resolve();
+        const save = (alteracoes, importar = false) => {
+            sync.textContent = 'Salvando progresso…';
+            guide.querySelectorAll('button').forEach(button => button.disabled = true);
+            const task = pending.then(async () => {
+                const response = await fetch('/dashboard/guia', {
+                    method: 'POST', keepalive: true,
+                    headers: {'Content-Type':'application/json',Accept:'application/json'},
+                    body: JSON.stringify({csrf:guide.dataset.csrf, _uo:guide.dataset.uo, alteracoes, importar})
+                });
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+                state = data.estado;
+                if (importar) {
+                    try { localStorage.removeItem(key); } catch {}
+                }
+                return true;
+            }).catch(() => false);
+            pending = task;
+            return task.then(ok => {
+                if (pending === task) {
+                    guide.querySelectorAll('button').forEach(button => button.disabled = false);
+                    sync.textContent = ok ? '' : 'Não foi possível salvar. Confira sua conexão e tente novamente.';
+                    guide.open = state.closed !== 'fechado';
+                    render();
+                }
+                return ok;
+            });
         };
         const render = () => {
             let done = 0;
             let next;
             for (const step of steps) {
                 const name = step.dataset.step;
-                const ready = step.dataset.ready === '1';
-                const skipped = state[name] === true;
+                const ready = state[name] === 'feito';
+                const skipped = ['conferido','pulado'].includes(state[name]);
                 const complete = ready || skipped;
                 if (complete) done++;
                 else next ??= step;
                 step.classList.toggle('checked', complete);
                 step.querySelector('small').textContent = ready ? 'Feito' : skipped ? (name === 'loja' ? 'Conferido' : 'Pulado') : 'Pendente';
                 const toggle = step.querySelector('button');
+                if (toggle) toggle.hidden = ready;
                 if (toggle) toggle.textContent = skipped ? 'Rever etapa' : name === 'loja' ? 'Já conferi' : 'Pular etapa';
             }
             guide.querySelector('progress').value = done;
@@ -28,16 +55,25 @@
             guide.querySelector('#op-close').textContent = next ? 'Continuar depois' : 'Concluir guia';
             for (const step of steps) step.open = step === next;
         };
-        guide.open = !state.closed || location.hash === '#primeiros-passos';
         render();
-        guide.addEventListener('toggle', () => { state.closed = !guide.open; save(); });
+        const fromLink = location.hash === '#primeiros-passos';
+        guide.addEventListener('toggle', () => {
+            if (guide.open === (state.closed === 'fechado')) save({closed: !guide.open});
+        });
+        let legacy;
+        try { legacy = JSON.parse(localStorage.getItem(key)); } catch {}
+        const allowed = ['closed','estoque','produtos','loja','caixa','pos','delivery'];
+        const old = Object.fromEntries(allowed.filter(k => typeof legacy?.[k] === 'boolean').map(k => [k,legacy[k]]));
+        if (Object.keys(old).length) {
+            save(old, true).then(() => { if (fromLink) guide.open = true; });
+        } else if (fromLink) guide.open = true;
+        window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
         for (const step of steps) {
-            step.querySelector('button')?.addEventListener('click', () => {
+            step.querySelector('button')?.addEventListener('click', async () => {
                 const name = step.dataset.step;
-                state[name] = !state[name];
-                save();
-                render();
-                if (!state[name]) step.open = true;
+                const skip = !['conferido','pulado'].includes(state[name]);
+                if (!await save({[name]:skip})) return;
+                if (!skip) step.open = true;
                 (guide.querySelector('details[open] summary') || guide.querySelector('#op-close')).focus();
             });
         }

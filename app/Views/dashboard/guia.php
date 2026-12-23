@@ -11,20 +11,23 @@ $etapas=[
 $etapas=array_filter($etapas,fn($etapa)=>Auth::can($etapa[0]));
 if ($etapas):
 ?>
-<details class="op-onboarding" id="primeiros-passos" open data-key="gein.guia.<?= Auth::id() ?>.<?= Auth::unidade() ?>">
+<details class="op-onboarding" id="primeiros-passos" <?= ($progresso['closed'] ?? '')==='fechado'?'':'open' ?>
+    data-estado="<?= htmlspecialchars(json_encode($progresso,JSON_THROW_ON_ERROR),ENT_QUOTES,'UTF-8') ?>"
+    data-csrf="<?= htmlspecialchars($csrfToken,ENT_QUOTES,'UTF-8') ?>" data-uo="<?= Auth::unidade() ?>" data-key="gein.guia.<?= Auth::id() ?>.<?= Auth::unidade() ?>">
     <summary>Primeiros passos <span id="op-progress" aria-live="polite"></span></summary>
     <progress max="<?= count($etapas) ?>" value="0" aria-label="Progresso do guia"></progress>
-    <p>O guia acompanha esta unidade. Você pode pular o que não usa e voltar pelo botão <strong>Guia da loja</strong>.</p>
+    <p>Seu progresso fica salvo nesta unidade para continuar em qualquer dispositivo. Você pode pular o que não usa e voltar pelo botão <strong>Guia da loja</strong>.</p>
     <?php foreach ($etapas as $codigo=>[$modulo,$titulo,$descricao,$botao,$href]): ?>
-        <details class="op-step" data-step="<?= $codigo ?>" data-ready="<?= !empty($passos[$codigo])?'1':'0' ?>">
+        <details class="op-step" data-step="<?= $codigo ?>">
             <summary><span><?= $titulo ?></span><small></small></summary>
             <p><?= $descricao ?></p>
             <div class="gein-inline">
                 <a class="gein-btn" href="<?= $href ?>" <?= $codigo==='loja'?'target="_blank" rel="noopener"':'' ?>><?= $botao ?></a>
-                <?php if (empty($passos[$codigo])): ?><button type="button" class="op-skip"><?= $codigo==='loja'?'Já conferi':'Pular etapa' ?></button><?php endif ?>
+                <?php if (($progresso[$codigo] ?? '')!=='feito'): ?><button type="button" class="op-skip"><?= $codigo==='loja'?'Já conferi':'Pular etapa' ?></button><?php endif ?>
             </div>
         </details>
     <?php endforeach ?>
     <button type="button" class="op-skip" id="op-close">Continuar depois</button>
 </details>
+<div id="guia-sync" role="status" aria-live="polite"></div>
 <?php endif ?>

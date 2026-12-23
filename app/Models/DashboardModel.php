@@ -16,7 +16,7 @@ class DashboardModel extends Model
             'estoque' => $this->count('uo_estoque', 'ativo=1 AND quantidade > COALESCE((SELECT SUM(l.quantidade)
                 FROM uo_estoque_lotes l WHERE l.produto_id=uo_estoque.id AND l.validade<CURDATE()),0)') > 0,
             'produtos' => $this->count('uo_produtos','ativo=1') > 0,
-            'caixa' => $this->count('uo_caixa_sessoes','operador_aberto='.$operador) > 0,
+            'caixa' => $this->count('uo_caixa_sessoes','usuario_abertura_id='.$operador) > 0,
             'pos' => $this->count('uo_pedidoloja',"status<>'cancelado' AND pagamento_status='pago'") > 0,
             'delivery' => $this->count('uo_pedidoloja',"tipo='delivery' AND status<>'cancelado'") > 0,
         ];

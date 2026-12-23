@@ -38,15 +38,15 @@
                         <td><?= htmlspecialchars($assinatura['plano'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>R$ <?= number_format((float) ($assinatura['valor_mensal'] ?? 0), 2, ',', '.'); ?></td>
                         <td>
-                            <?= htmlspecialchars($assinatura['inicio_vigencia'], ENT_QUOTES, 'UTF-8'); ?>
+                            <?= date('d/m/Y', strtotime($assinatura['inicio_vigencia'])); ?>
                             &rarr;
-                            <?= htmlspecialchars($assinatura['fim_vigencia'] ?? 'Indeterminado', ENT_QUOTES, 'UTF-8'); ?>
+                            <?= $assinatura['fim_vigencia'] ? date('d/m/Y', strtotime($assinatura['fim_vigencia'])) : 'Sem data final'; ?>
                         </td>
                         <td><span class="gein-badge <?= $badge; ?>"><?= htmlspecialchars($assinatura['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
                             <div class="gein-inline">
                                 <form method="post" action="/assinaturas/<?= (int) $assinatura['id']; ?>/status" class="gein-inline">
-                                    <select name="status">
+                                    <select name="status" aria-label="Situação da assinatura">
                                         <option value="ativa" <?= $assinatura['status'] === 'ativa' ? 'selected' : ''; ?>>Ativa</option>
                                         <option value="suspensa" <?= $assinatura['status'] === 'suspensa' ? 'selected' : ''; ?>>Suspensa</option>
                                         <option value="cancelada" <?= $assinatura['status'] === 'cancelada' ? 'selected' : ''; ?>>Cancelada</option>

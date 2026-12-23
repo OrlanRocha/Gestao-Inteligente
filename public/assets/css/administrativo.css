@@ -1,0 +1,104 @@
+/* Base compartilhada dos campos administrativos, inclusive os abertos em modais. */
+:root{--adm-paper:#fff;--adm-ink:#17324a;--adm-dim:#486078;--adm-line:#d8e3ea;--adm-edge:#96aab8;--adm-soft:#eef6f7;--adm-teal:#00695e;--adm-action:#00695e;--adm-tint:#def5ee}
+html[data-theme=dark]{--adm-paper:#172638;--adm-ink:#eef6fa;--adm-dim:#bfd0dc;--adm-line:#405265;--adm-edge:#7590a4;--adm-soft:#21354a;--adm-teal:#80e8ce;--adm-tint:#12443e;color-scheme:dark}
+:is(.gein-admin,.gein-operacao) :is(.gein-card,.side-modal,.gein-modal) :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=range],[type=button],[type=submit],[type=image]),select,textarea){
+    box-sizing:border-box;max-width:100%;min-width:0;min-height:42px;padding:9px 12px;
+    color:var(--adm-ink);background-color:var(--adm-paper);border:1px solid var(--adm-edge);
+    border-radius:8px;font:inherit;line-height:1.4;transition:border-color .15s,box-shadow .15s
+}
+.gein-admin :is(input,textarea)::placeholder{color:var(--adm-dim);opacity:.9}
+.gein-admin :is(input,select,textarea):disabled{opacity:.7;cursor:not-allowed;background:var(--adm-soft)}
+.gein-admin :is(input,select,textarea):user-invalid{border-color:#c94239}
+.gein-admin :is(input[type=checkbox],input[type=radio]){accent-color:var(--adm-action);width:18px;height:18px;vertical-align:middle}
+.gein-admin :is(textarea,.gein-form-grid select,.gein-form-stack input:not([type=checkbox],[type=radio])){width:100%}
+.gein-admin textarea{min-height:105px;resize:vertical}
+.gein-admin input[type=file]::file-selector-button{color:var(--adm-teal);background:var(--adm-tint);padding:6px 12px;border:0;border-radius:6px;cursor:pointer}
+:is(.gein-admin,.gein-operacao) :is(input,select,button,textarea,summary,a):focus-visible{outline:3px solid #1e99bb;outline-offset:3px}
+.gein-admin{color:var(--adm-ink);background:var(--adm-soft)}
+.gein-admin header nav>a:not(.admin-inicio),.gein-admin .gein-breadcrumb span+span,.gein-admin .gein-side-meta{display:none}
+.gein-admin .admin-inicio{font-weight:650;color:var(--adm-teal);margin-left:12px}
+.gein-admin .gein-side-group.is-super .gein-side-group-head{color:var(--adm-teal);background:var(--adm-soft);border-color:var(--adm-line)}
+.gein-admin .gein-side-group-body .btn.ativo{background:var(--adm-action);color:white}
+.gein-admin .gein-side-group-body .txt-menu{font-size:14px;line-height:1.35;white-space:normal;text-align:left}
+.gein-admin .gein-panel-content>.card{background:transparent;box-shadow:none;padding:0}
+.gein-admin .gein-card{padding:clamp(16px,2vw,28px);border:1px solid var(--adm-line);box-shadow:none;background:var(--adm-paper);overflow-wrap:anywhere}
+.gein-admin .gein-card :is(h1,h2,h3){color:var(--adm-ink);line-height:1.25;letter-spacing:-.02em;border:0}
+.gein-admin .gein-card h1{font-size:clamp(24px,2.4vw,32px);margin:0}
+.gein-admin .gein-card h2{font-size:21px;margin:0 0 12px;padding:0}
+.gein-admin .gein-card h3{font-size:18px;margin:16px 0 8px}
+.gein-admin .gein-card :is(p,small,.gein-muted){color:var(--adm-dim);line-height:1.55}
+.gein-admin .gein-card p{margin:6px 0 14px;max-width:78ch}
+.gein-admin .gein-card a:not([class]){color:var(--adm-teal);text-decoration:underline;text-underline-offset:3px}
+.gein-admin :is(.gein-card,.side-modal,.gein-modal) label{color:var(--adm-ink);font-size:14px;font-weight:600;line-height:1.45;min-width:0}
+.gein-admin .gein-inline{gap:12px;align-items:center;flex-wrap:wrap;margin-block:10px}
+.gein-admin .gein-inline label:not(:has([type=checkbox],[type=radio])){display:grid;gap:6px}
+.gein-admin .gein-btn,.gein-admin .saas-head #novo-cadastro>summary{
+    min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;
+    border-radius:8px;border:1px solid transparent;font-weight:600;font-size:14px;background:var(--adm-action);color:white;cursor:pointer;line-height:1.35;white-space:normal
+}
+.gein-admin .gein-btn.secondary{background:var(--adm-paper);color:var(--adm-teal);border-color:var(--adm-edge)}
+.gein-admin .gein-btn:is(.danger,.saas-alerta){background:#ac302b;color:white}
+.gein-admin .gein-btn:hover,.gein-admin #novo-cadastro summary:hover{filter:brightness(.9)}
+.gein-admin .gein-table-wrap{max-width:100%;overflow:auto}
+.gein-admin .gein-table th{font-size:14px;text-transform:none;letter-spacing:0;background:var(--adm-soft);color:var(--adm-dim)}
+.gein-admin .gein-table td{color:var(--adm-ink);font-size:15px;font-variant-numeric:tabular-nums}
+.gein-admin .gein-table td,.gein-admin .gein-table th{padding:13px 12px;overflow-wrap:normal}
+.gein-admin .saas-head{border-left:5px solid var(--adm-action)}
+.saas-intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.saas-intro input{width:min(100%,270px)}
+.saas-form h3{grid-column:1/-1}
+.saas-form label{align-self:start}
+.saas-form small{font-weight:400}
+.gein-admin .saas-empresa{scroll-margin-top:110px}
+.gein-admin .saas-empresa summary{color:var(--adm-teal);font-size:16px}
+.gein-admin .saas-empresa.operacao{background:var(--adm-soft);border-radius:10px;padding:16px;margin:14px 0}
+.gein-admin .saas-empresa.operacao:not([open]){display:none}
+.gein-admin .saas-empresa.operacao:target{display:block}
+.saas-lista small{display:block}
+.gein-admin .saas-lista .saas-status{width:fit-content;background:#ffedd1;color:#8d4600;font-size:13px;border-radius:5px;padding:2px 8px;margin-top:5px}
+.gein-admin .saas-lista .ok{background:var(--adm-tint);color:var(--adm-teal)}
+.gein-admin [hidden]{display:none!important}
+@media(max-width:980px){
+    .gein-admin main.p-4{padding:10px}
+    .gein-admin .gein-panel-content{min-width:0}
+    .gein-admin .saas-lista,.gein-admin .saas-lista tbody{display:block;min-width:0}
+    .gein-admin .saas-lista thead{display:none}
+    .gein-admin .saas-lista tr{display:grid;gap:6px;padding:14px;border-bottom:1px solid var(--adm-line)}
+    .gein-admin .saas-lista td{display:flex;justify-content:space-between;align-items:center;gap:8px;border:none;padding:3px;flex-wrap:wrap}
+    .gein-admin .saas-lista td:nth-child(n+3):not(:last-child):before{content:attr(data-campo);color:var(--adm-dim);font-size:14px}
+    .gein-admin .saas-lista .gein-btn{width:100%}
+}
+@media(max-width:650px){
+    .gein-admin .admin-inicio,.gein-admin .grid-sidebar{display:none}
+    .gein-admin header nav{gap:5px;padding:6px}
+    .gein-admin .gein-card :is(input,select,textarea){font-size:16px}
+    .gein-admin .gein-inline>label,.gein-admin .saas-intro input,.gein-admin .saas-form button{width:100%}
+    .gein-admin .gein-form-grid{grid-template-columns:minmax(0,1fr)}
+    .gein-admin .gein-card{padding:16px}
+}
+@media(prefers-reduced-motion:reduce){.gein-admin *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+@media(max-width:760px){
+    .gein-admin .admin-lista,.gein-admin .admin-lista tbody{display:block;min-width:0;width:100%}
+    .gein-admin .admin-lista thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    .gein-admin .admin-lista tr{display:block;padding:12px;border-bottom:2px solid var(--adm-line)}
+    .gein-admin .admin-lista td{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 0;white-space:normal;overflow-wrap:anywhere;border:none}
+    .gein-admin .admin-lista td:before{content:attr(data-campo);font-size:14px;color:var(--adm-dim)}
+    .gein-admin .admin-lista td>*{max-width:100%}
+    .gein-admin .admin-lista .gein-inline{margin:0;gap:8px}
+}
+/* Mantém o seletor nativo sem repetir o ícone do tema escuro. */
+:is(.gein-admin,.gein-operacao) :is(.gein-card,.side-modal,.gein-modal) select:not([multiple]){
+    appearance:auto!important;background-image:none!important;padding-right:8px
+}
+html[data-theme=dark] .gein-admin .gein-card :is(summary,a:not(.gein-btn)){color:var(--adm-teal)!important}
+html[data-theme=dark] .gein-admin .gein-card .gein-btn.secondary{background:var(--adm-paper)!important;color:var(--adm-teal)!important}
+html[data-theme=dark] .gein-admin .gein-card .gein-btn.saas-alerta{background:#a72531!important;color:#fff!important}
+html[data-theme=dark] .gein-admin .gein-side-group-body .btn.ativo :is(p,svg,span){color:white!important}
+html[data-theme=dark] .gein-admin .gein-side-group-head{background:var(--adm-soft)!important;color:var(--adm-teal)!important}
+.gein-admin:has(.operacao[open],#novo-cadastro[open]) .btn-top{display:none!important}
+.gein-admin .saas-form option{background-color:var(--adm-paper);color:var(--adm-ink)}
+html[data-theme=dark] body.gein-admin .gein-card .saas-lista .gein-btn.secondary,
+html[data-theme=dark] body.gein-admin .gein-side-group.is-super .gein-side-group-head{
+    background:#20384b!important;color:#9bf1dc!important
+}
+html[data-theme=dark] body.gein-admin .saas-empresa p a[href]{color:#9bf1dc!important}

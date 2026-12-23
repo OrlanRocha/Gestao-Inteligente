@@ -13,6 +13,8 @@ use App\Models\PerfilModel;
     <link rel="shortcut icon" href="/assets/images/logo-icone.png" type="image/x-icon">
     <link rel="stylesheet" href="/assets/css/estilo.css">
     <link rel="stylesheet" href="/assets/css/mediaQueries.css">
+    <link rel="stylesheet" href="/assets/css/administrativo.css">
+    <script defer src="/assets/js/administrativo.js"></script>
     <script>if(localStorage.getItem('gein_theme')==='dark')document.documentElement.setAttribute('data-theme','dark');</script>
 <?php if (Auth::check() && !Auth::plataforma()): ?>
     <script>
@@ -34,7 +36,7 @@ use App\Models\PerfilModel;
     </script>
 <?php endif ?>
 </head>
-<body>
+<body class="<?= Auth::plataforma()?'gein-admin':'gein-operacao' ?>">
     <?php
         $nomeUser = (string) ($authUser['nome'] ?? 'Visitante');
         $partesNome = array_values(array_filter(explode(' ', trim($nomeUser))));
@@ -58,12 +60,16 @@ use App\Models\PerfilModel;
 
     <div class="nav-mobile">
         <ul class="nav">
-            <a href="/"><li class="btn-nav">Início</li></a>
+            <?php if ($plataforma): ?>
+            <a href="/plataforma"><li class="btn-nav">Empresas e suporte</li></a>
+            <?php if ($isSuperAdmin): foreach (['/planos/recursos'=>'Planos e limites','/pagamentos'=>'Cobranças','/pagamentos/central?escopo=plataforma'=>'Receita e cancelamentos','/integracoes'=>'Integrações','/logs'=>'Histórico de ações'] as $link=>$nome): ?>
+            <a href="<?= $link ?>"><li class="btn-nav"><?= $nome ?></li></a>
+            <?php endforeach; endif; else: ?><a href="/"><li class="btn-nav">Início</li></a><?php endif ?>
             <?php if ($isSuperAdmin): ?>
                 <a href="/lojistas"><li class="btn-nav <?= $path === '/lojistas' ? 'ativo' : ''; ?>">Lojistas (Comércios)</li></a>
                 <a href="/perfis"><li class="btn-nav <?= $path === '/perfis' ? 'ativo' : ''; ?>">Perfis e Permissões</li></a>
                 <a href="/assinaturas"><li class="btn-nav <?= $path === '/assinaturas' ? 'ativo' : ''; ?>">Assinaturas (Plataforma)</li></a>
-                <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Config. Home</li></a>
+                <a href="/configuracoes"><li class="btn-nav <?= $path === '/configuracoes' ? 'ativo' : ''; ?>">Página inicial</li></a>
             <?php endif; ?>
             <?php if (Auth::can('dashboard')): ?><a href="/dashboard"><li class="btn-nav <?= in_array($path, ['/dashboard', '/painel'], true) ? 'ativo' : ''; ?>">Dashboard</li></a><?php endif; ?>
             <?php if (Auth::can('pos')): ?><a href="/pos"><li class="btn-nav <?= in_array($path, ['/pos', '/pdv'], true) ? 'ativo' : ''; ?>">POS</li></a><?php endif; ?>
@@ -82,11 +88,11 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('financeiro')): ?><a href="/financeiro"><li class="btn-nav <?= $path === '/financeiro' ? 'ativo' : ''; ?>">Financeiro</li></a><?php endif; ?>
             <?php if (Auth::can('relatorios')): ?><a href="/relatorios"><li class="btn-nav <?= $path === '/relatorios' ? 'ativo' : ''; ?>">Relatórios</li></a><?php endif; ?>
             <?php if (Auth::can('mensagens')): ?><a href="/mensagens"><li class="btn-nav <?= $path === '/mensagens' ? 'ativo' : ''; ?>">Mensagens</li></a><?php endif; ?>
-            <?php if (Auth::can('integracoes')): ?><a href="/integracoes"><li class="btn-nav <?= $path === '/integracoes' ? 'ativo' : ''; ?>">Integrações</li></a><?php endif; ?>
+            <?php if (!$plataforma && Auth::can('integracoes')): ?><a href="/integracoes"><li class="btn-nav <?= $path === '/integracoes' ? 'ativo' : ''; ?>">Integrações</li></a><?php endif; ?>
             <a href="/notificacoes"><li class="btn-nav <?= $path === '/notificacoes' ? 'ativo' : ''; ?>">Notificações</li></a>
             <?php if (Auth::can('meu_plano')): ?><a href="/meu-plano"><li class="btn-nav <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</li></a><?php endif; ?>
             <?php if (Auth::can('usuarios')): ?><a href="/usuarios"><li class="btn-nav <?= in_array($path, ['/usuarios', '/users'], true) ? 'ativo' : ''; ?>">Equipe / Licenças</li></a><?php endif; ?>
-            <?php if (Auth::can('logs')): ?><a href="/logs"><li class="btn-nav <?= $path === '/logs' ? 'ativo' : ''; ?>">Auditoria / Logs</li></a><?php endif; ?>
+            <?php if (!$plataforma && Auth::can('logs')): ?><a href="/logs"><li class="btn-nav <?= $path === '/logs' ? 'ativo' : ''; ?>">Auditoria / Logs</li></a><?php endif; ?>
             <a href="/logout"><li class="btn-nav at_vermelho">Deslogar</li></a>
         </ul>
     </div>
@@ -104,7 +110,7 @@ use App\Models\PerfilModel;
                 </div>
                 <a href="/" title="Início"><span class="btn-nav p-3">Início</span></a>
                 <?php if ($isSuperAdmin): ?>
-                    <a href="/perfis" title="Super Admin"><span class="btn-nav p-3 <?= in_array($path, ['/perfis', '/assinaturas', '/configuracoes'], true) ? 'ativo' : ''; ?>">Super Admin</span></a>
+                    <a class="admin-inicio" href="/plataforma">Administração</a>
                 <?php elseif (Auth::can('meu_plano')): ?>
                     <a href="/meu-plano" title="Meu Plano"><span class="btn-nav p-3 <?= $path === '/meu-plano' ? 'ativo' : ''; ?>">Meu Plano</span></a>
                 <?php endif; ?>
@@ -214,7 +220,7 @@ use App\Models\PerfilModel;
                                         ['href' => '/lojistas', 'label' => 'Lojistas', 'icon' => 'store', 'active' => $path === '/lojistas'],
                                         ['href' => '/perfis', 'label' => 'Perfis & Permissões', 'icon' => 'shield', 'active' => $path === '/perfis'],
                                         ['href' => '/assinaturas', 'label' => 'Assinaturas', 'icon' => 'file-signature', 'active' => $path === '/assinaturas'],
-                                        ['href' => '/configuracoes', 'label' => 'Config. Home', 'icon' => 'settings', 'active' => $path === '/configuracoes'],
+                                        ['href' => '/configuracoes', 'label' => 'Página inicial', 'icon' => 'settings', 'active' => $path === '/configuracoes'],
                                         ['href' => '/instalador', 'label' => 'Instalador & Backup', 'icon' => 'shield', 'active' => $path === '/instalador'],
                                     ],
                                 ];
@@ -259,11 +265,12 @@ use App\Models\PerfilModel;
                             }
 
                             if ($plataforma) {
-                                $itensPlataforma=$navGroups['super_admin']['items'] ?? [];
-                                array_unshift($itensPlataforma,['href'=>'/plataforma','label'=>'Gestão e suporte','icon'=>'shield','active'=>$path==='/plataforma']);
+                                $itensPlataforma=array_values(array_filter($navGroups['super_admin']['items'] ?? [],
+                                    fn($i)=>$i['href']!=='/instalador' || !\App\Core\Empresas::ativa()));
+                                array_unshift($itensPlataforma,['href'=>'/plataforma','label'=>'Empresas e suporte','icon'=>'shield','active'=>$path==='/plataforma']);
                                 if ($isSuperAdmin) {
-                                    foreach (['/planos/recursos'=>'Licenças e módulos','/pagamentos'=>'Cobranças SaaS','/pagamentos/central?escopo=plataforma'=>'Receita e churn','/integracoes'=>'Integrações','/logs'=>'Auditoria'] as $href=>$rotulo) {
-                                        $itensPlataforma[]=['href'=>$href,'label'=>$rotulo,'icon'=>'settings','active'=>$path===parse_url($href,PHP_URL_PATH)];
+                                    foreach (['/planos/recursos'=>'Planos e limites','/pagamentos'=>'Cobranças','/pagamentos/central?escopo=plataforma'=>'Receita e cancelamentos','/integracoes'=>'Integrações','/logs'=>'Auditoria'] as $href=>$rotulo) {
+                                        $itensPlataforma[]=['href'=>$href,'label'=>$rotulo,'icon'=>match($href){'/pagamentos'=>'cash-register','/logs'=>'shield','/planos/recursos'=>'store','/integracoes'=>'settings',default=>'file-signature'},'active'=>$path===parse_url($href,PHP_URL_PATH)];
                                     }
                                 }
                                 $navGroups=['super_admin'=>['label'=>'Plataforma','icon'=>'shield','super'=>true,'items'=>$itensPlataforma]];

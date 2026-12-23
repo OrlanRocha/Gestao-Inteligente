@@ -350,7 +350,7 @@ class LojaController extends Controller
     public function pedir(): void
     {
         $loja=(new \App\Models\UserModel())->lojaAtual();
-        if (!empty($loja['suspenso_regua']) || ($loja['status'] ?? '')==='cancelado') {
+        if (!empty($loja['suspenso_regua']) || !in_array($loja['status'] ?? '', ['ativo','trial'], true)) {
             throw new InvalidArgumentException('Loja temporariamente indisponível para novos pedidos.');
         }
         $empCheck = $this->empresa->empresa();

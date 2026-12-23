@@ -28,3 +28,4 @@ jobs:
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/pedidos.php
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/empresas.php
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" node tests/fluxo-guia.cjs
+          TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" node tests/fluxo-guia.cjs --rapido

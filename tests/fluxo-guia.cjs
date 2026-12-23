@@ -21,7 +21,7 @@ async function run(){
         reserva.close();
         await once(reserva,'close');
         server=spawn('php',['-S',host,'-t','public','tests/fluxo-guia.php'],{env});
-        server.stderr.on('data',line=>{if(/Fatal|Warning/.test(line)) console.error(line.toString());});
+        server.stderr.on('data',line=>{if(/Fatal|Warning|GEIN .* linha/.test(line)) console.error(line.toString());});
         browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome',headless:true});
         const login=async width=>{
             const p=await browser.newPage({baseURL:'http://'+host,viewport:{width,height:860}});
@@ -66,22 +66,43 @@ async function run(){
         assert.equal(await b.textContent('#op-progress'),'1 de 6');
         await salvar(b,'.op-guide');
         console.log('OK retomada em outra sessão');
-        await abrir(b,'estoque');
-        await b.fill('#np-sku','QA10');
-        await b.fill('#np-desc','Suco de laranja');
-        await b.fill('#np-qtd','5');
-        await b.fill('#np-preco','8.50');
-        await b.click('#gein-side-modal form button[type=submit]');
-        await b.waitForSelector('td code:text("QA10")');
-        console.log('OK estoque');
-        await abrir(a,'produtos');
-        const modal=a.locator('#gein-side-modal form');
-        await modal.locator('[name=sku]').fill('SUCO');
-        await modal.locator('[name=nome]').fill('Suco natural');
-        await modal.locator('[name=preco_venda]').fill('8.50');
-        await modal.locator('[name=estoque_id]').selectOption({index:1});
-        await modal.locator('button[type=submit]').click();
-        await a.waitForSelector('td strong:text("Suco natural")');
+        if (process.argv.includes('--rapido')) {
+            const form=b.locator('#op-quick');
+            await form.locator('[name=nome]').fill('Suco natural');
+            await form.locator('[name=quantidade]').fill('1');
+            await b.waitForSelector('#op-unit-tip');
+            await form.locator('[name=quantidade]').fill('5');
+            await form.locator('[name=preco]').fill('0');
+            await form.locator('button').click();
+            await b.waitForSelector('#op-quick [role=alert]');
+            await form.locator('[name=preco]').fill('8,50');
+            const created = b.waitForResponse(r=>r.url().endsWith('/dashboard/produto'));
+            await form.locator('button').click();
+            const result=await created;
+            if (result.status() !== 201) assert.fail((await result.text()).slice(0,180));
+            await b.waitForFunction(()=>document.querySelector('#op-progress')?.textContent==='3 de 6');
+            await b.click('#op-all');
+            await b.waitForSelector('[data-step=delivery] summary');
+            await b.click('#op-all');
+            console.log('OK cadastro rápido e revisão das etapas');
+        } else {
+            await abrir(b,'estoque');
+            await b.fill('#np-sku','QA10');
+            await b.fill('#np-desc','Suco de laranja');
+            await b.fill('#np-qtd','5');
+            await b.fill('#np-preco','8.50');
+            await b.click('#gein-side-modal form button[type=submit]');
+            await b.waitForSelector('td code:text("QA10")');
+            console.log('OK estoque');
+            await abrir(a,'produtos');
+            const modal=a.locator('#gein-side-modal form');
+            await modal.locator('[name=sku]').fill('SUCO');
+            await modal.locator('[name=nome]').fill('Suco natural');
+            await modal.locator('[name=preco_venda]').fill('8.50');
+            await modal.locator('[name=estoque_id]').selectOption({index:1});
+            await modal.locator('button[type=submit]').click();
+            await a.waitForSelector('td strong:text("Suco natural")');
+        }
         await a.goto('/dashboard');
         assert.equal(await a.textContent('#op-progress'),'3 de 6');
         const vitrine=a.waitForEvent('popup');
@@ -93,6 +114,8 @@ async function run(){
         console.log('OK cadastro no cardápio e conferência da vitrine');
         await abrir(b,'caixa');
         assert.equal(await b.textContent('.op-heading h1'),'Caixa');
+        await b.click('#caixa-sem-troco');
+        assert.equal(await b.inputValue('#caixa-abertura'),'0');
         await b.fill('#caixa-abertura','50');
         await b.click('form[action="/caixa/abrir"] button[type=submit]');
         await b.waitForSelector('#fechamento-valor');

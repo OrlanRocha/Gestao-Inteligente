@@ -238,7 +238,7 @@ $categoriasLista = array_keys($categorias);
                         </label>
 
                         <label id="pos-finalizar-wrap" class="pos-switch-row">
-                            <span>Já recebi o valor integral. Concluir venda.</span>
+                            <span>Já recebi o valor total</span>
                             <span class="gein-switch sm">
                                 <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1">
                                 <span class="gein-switch-slider"></span>
@@ -738,7 +738,7 @@ $categoriasLista = array_keys($categorias);
         } else if (tipoInput.value === 'comanda') {
             submitLabel.textContent = 'Abrir Comanda e enviar à cozinha (F9)';
         } else {
-            submitLabel.textContent = finalizarCheck.checked ? 'Confirmar venda paga (F9)' : 'Registrar pedido (F9)';
+            submitLabel.textContent = finalizarCheck.checked ? 'Concluir venda paga (F9)' : 'Salvar para receber depois (F9)';
         }
 
         submitBtn.disabled = !caixaAberto || cart.size === 0;

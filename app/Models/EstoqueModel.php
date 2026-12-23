@@ -62,7 +62,37 @@ class EstoqueModel extends Model
         return $row ?: null;
     }
 
+    public function cadastrarUnidade(array $dados, int $usuarioId): int
+    {
+        $nome = trim((string) ($dados['nome'] ?? ''));
+        $preco = str_replace(',', '.', trim((string) ($dados['preco'] ?? '')));
+        $quantidade = trim((string) ($dados['quantidade'] ?? ''));
+        $codigo = (string) ($dados['codigo'] ?? '');
+        if ($nome === '' || mb_strlen($nome) > 100) {
+            throw new DomainException('Escreva o nome do produto com até 100 caracteres.');
+        }
+        if (!preg_match('/^[0-9]{1,7}([.][0-9]{1,2})?$/D', $preco) || (float) $preco <= 0) {
+            throw new DomainException('Informe o preço de uma unidade em reais. Por exemplo, 8,50.');
+        }
+        if (!preg_match('/^[1-9][0-9]{0,5}$/D', $quantidade)) {
+            throw new DomainException('Informe quantas unidades você tem, de 1 a 999999.');
+        }
+        if (!preg_match('/^[A-F0-9]{12}$/D', $codigo)) {
+            throw new DomainException('Atualize o painel e tente novamente.');
+        }
+        return $this->gravarItem([
+            'sku'=>'UN-'.$codigo, 'descricao'=>$nome, 'categoria'=>'Geral',
+            'quantidade'=>$quantidade, 'preco_venda'=>$preco, 'custo_medio'=>0,
+            'estoque_minimo'=>0, 'venda_direta'=>1,
+        ], $usuarioId, true);
+    }
+
     public function create(array $data, ?int $usuarioId = null): int
+    {
+        return $this->gravarItem($data, $usuarioId, false);
+    }
+
+    private function gravarItem(array $data, ?int $usuarioId, bool $publicar): int
     {
         $unidade = strtolower(trim((string) ($data['unidade'] ?? 'un')));
         if (!in_array($unidade, LoteModel::UNIDADES, true)) {
@@ -91,6 +121,12 @@ class EstoqueModel extends Model
                 (new LoteModel($this->db))->movimentar($id, 'entrada', $quantidade, (float) $data['custo_medio'],
                     'Cadastro inicial', $usuarioId, null, (string) ($data['lote'] ?? ''), $data['validade'] ?? null);
             }
+            if ($publicar) {
+                (new ProdutoModel($this->db))->create([
+                    'sku'=>$data['sku'], 'nome'=>$data['descricao'], 'categoria'=>$data['categoria'],
+                    'preco_venda'=>$data['preco_venda'], 'estoque_id'=>$id,
+                ]);
+            }
             $this->db->commit();
             return $id;
         } catch (\Throwable $exception) {
@@ -98,7 +134,8 @@ class EstoqueModel extends Model
                 $this->db->rollBack();
             }
             if ((int) $exception->getCode() === 23000) {
-                throw new DomainException('Já existe um produto cadastrado com este SKU.', 422, $exception);
+                throw new DomainException($publicar ? 'Este código já foi usado. Confira o estoque antes de cadastrar de novo.'
+                    : 'Já existe um produto cadastrado com este SKU.', 422, $exception);
             }
             throw $exception;
         }

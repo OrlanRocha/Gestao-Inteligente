@@ -108,7 +108,7 @@ final class Regua
                 $data=date('d/m/Y',strtotime($l['vence']));
                 $prazo=$dias<0 ? "vence em $data" : ($dias===0 ? 'vence hoje' : "venceu em $data");
                 $texto="GEIN · Seu plano $prazo. Consulte Meu Plano para verificar a renovação. Se já pagou, desconsidere.";
-                $base=rtrim((string)getenv('GEIN_PUBLIC_URL'),'/');
+                $base=rtrim((string)\App\Core\Empresas::url('GEIN_PUBLIC_URL'),'/');
                 if (preg_match('~^https://[a-z0-9.-]+(:[0-9]+)?$~iD',$base)) $texto.=" $base/meu-plano";
                 try {
                     $ok=$this->transporte ? ($this->transporte)($canal,$destino,$texto)

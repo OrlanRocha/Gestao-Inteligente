@@ -5,7 +5,24 @@ $csrf='<input type="hidden" name="csrf" value="'.$e($csrfToken).'">';
 ?>
 <?php if (Auth::isSuperAdmin()): ?>
 <section class="gein-card">
-    <h2>Contratos e licenças</h2>
+    <?php if (!empty($empresas)): ?>
+    <h2>Empresas da plataforma</h2>
+    <p class="gein-muted">Abra o domínio da empresa para gerenciar o contrato com a conta administrativa correspondente.</p>
+    <div class="gein-table-wrap"><table class="gein-table">
+        <thead><tr><th>Empresa</th><th>Contrato</th><th>Mensalidade</th><th>Recebido no mês</th><th>Filiais</th><th>Administração</th></tr></thead>
+        <tbody><?php foreach ($empresas as $id=>$item): ?>
+        <tr><td><?= $e($item['nome_fantasia'] ?? $id) ?></td>
+        <?php if (isset($item['plano'])): ?>
+        <td><?= $e($item['plano'].' · '.$item['status']) ?></td>
+        <td>R$ <?= number_format((float)$item['valor_mensal'],2,',','.') ?></td>
+        <td>R$ <?= number_format((float)$item['recebido'],2,',','.') ?></td>
+        <td><?= (int)$item['filiais'] ?></td>
+        <?php else: ?><td colspan="4">Dados indisponíveis</td><?php endif ?>
+        <td><a href="<?= $e($item['url']) ?>/plataforma"><?= $e($id) ?> ↗</a></td></tr>
+        <?php endforeach ?></tbody>
+    </table></div>
+    <?php endif ?>
+    <h2>Contratos e licenças desta empresa</h2>
     <div class="gein-inline">
         <a class="gein-btn" href="/lojistas">Gerenciar lojistas</a>
         <a class="gein-btn secondary" href="/assinaturas">Assinaturas</a>

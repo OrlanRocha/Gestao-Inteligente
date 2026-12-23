@@ -88,7 +88,7 @@ setTimeout(consultar,3000);
 <?php elseif ($estado==='revisao'): ?><p>Procure o responsável antes de tentar pagar novamente.</p>
 <?php elseif ($estado!=='simulado'): ?><p>Se você já pagou, confirme com o responsável antes de gerar outra cobrança.</p><?php endif ?>
 <?php if (\App\Core\Auth::isSuperAdmin() && $c['finalidade']==='plano' && $ativo): ?>
-    <label>Link para o lojista<input readonly onclick="this.select()" value="<?= $e(rtrim((string)getenv('GEIN_PUBLIC_URL'),'/').'/pagar/'.$c['chave']) ?>"></label>
+    <label>Link para o lojista<input readonly onclick="this.select()" value="<?= $e(rtrim((string)\App\Core\Empresas::url('GEIN_PUBLIC_URL'),'/').'/pagar/'.$c['chave']) ?>"></label>
 <?php endif ?>
 <footer><span><?= $pix?'Pix':'Checkout Pro' ?></span>
 <a href="<?= $c['finalidade']==='plano'?'/meu-plano':'/loja' ?>">Voltar</a></footer>

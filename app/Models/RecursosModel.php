@@ -64,7 +64,7 @@ final class RecursosModel extends Model
     public function uso(string $tipo,bool $lock=false): int
     {
         if ($tipo==='armazenamento') {
-            $dir=dirname(__DIR__,2).'/public/assets/uploads';
+            $dir=\App\Core\Empresas::uploads();
             $total=0;
             if (is_dir($dir)) {
                 foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir,\FilesystemIterator::SKIP_DOTS)) as $f) {

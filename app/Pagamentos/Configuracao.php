@@ -59,11 +59,11 @@ final class Configuracao
             }
             $o['ambiente'] = $ambiente;
         }
-        $prefixo = 'GEIN_MP_'.strtoupper($conta.'_'.$o['ambiente']).'_';
+        $prefixo = \App\Core\Empresas::prefixo().'GEIN_MP_'.strtoupper($conta.'_'.$o['ambiente']).'_';
         $o['conta'] = $conta;
         $o['prefixo'] = $prefixo;
         $o['recebedor'] = trim((string)getenv($prefixo.'USER_ID'));
-        $o['base'] = rtrim(trim((string)getenv('GEIN_PUBLIC_URL')),'/');
+        $o['base'] = rtrim(trim((string)\App\Core\Empresas::url('GEIN_PUBLIC_URL')),'/');
         $o['webhook'] = $o['base'].'/webhooks/mercadopago/'.$conta.'/'.$o['ambiente'];
         $o['pronto'] = function_exists('curl_init') && ctype_digit($o['recebedor'])
             && trim((string)getenv($prefixo.'ACCESS_TOKEN')) !== '' && trim((string)getenv($prefixo.'WEBHOOK_SECRET')) !== ''

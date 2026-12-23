@@ -19,7 +19,7 @@ class Database
         }
 
         $config = require __DIR__ . '/../Config/config.php';
-        $db = $config['database'];
+        $db = Empresas::banco($config['database']);
 
         $dsn = sprintf(
             '%s:host=%s;port=%s;dbname=%s;charset=%s',

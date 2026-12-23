@@ -113,7 +113,7 @@ O limite de usuários mantém o valor do plano e a convenção de 999 para ilimi
 
 ### Rede e plataforma
 
-Cada banco atende um lojista com matriz e filiais. O contrato e as credenciais de pagamento são da rede. Para empresas independentes use instalações separadas.
+Uma instalação pode atender várias empresas em domínios diferentes. Cada banco atende um lojista com matriz e filiais. O contrato e as credenciais de pagamento são da rede. Consulte [Operação multiempresa](docs/multiempresa.md) para cadastrar empresas e configurar cobranças.
 
 - O administrador acessa /plataforma para gerir contratos, licenças, cobranças e suporte. O perfil suporte_gein atende chamados. Restrinja o instalador e os backups a administradores técnicos de confiança.
 - O dono cadastra filiais em /meu-plano e usa /rede para trocar de unidade, atribuir equipe, transferir estoque e consultar o consolidado por período. Os saldos e caixas abertos representam a situação atual.

@@ -135,7 +135,7 @@ class ProdutoController extends Controller
         if (!in_array($ext, ['png', 'jpg', 'jpeg', 'webp', 'gif'], true)) {
             throw new InvalidArgumentException('Formato de imagem inválido. Use PNG, JPG, WEBP ou GIF.');
         }
-        $dir = dirname(__DIR__, 2) . '/public/assets/uploads/produtos';
+        $dir = \App\Core\Empresas::uploads().'/produtos';
         if (!is_dir($dir)) {
             mkdir($dir, 0775, true);
         }

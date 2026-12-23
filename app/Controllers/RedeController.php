@@ -77,6 +77,9 @@ final class RedeController extends Controller
         $db=Database::connection();
         $dados=['chamados'=>(new RedeModel())->chamados(true)];
         if (Auth::isSuperAdmin()) {
+            if (\App\Core\Empresas::id()==='principal' && \App\Core\Empresas::ativa()) {
+                $dados['empresas']=\App\Services\CarteiraEmpresas::resumo();
+            }
             $dados['contratos']=$db->query("SELECT l.id,l.nome_fantasia,l.status,l.vencimento,p.nome,p.valor_mensal,
                 p.limite_usuarios,(SELECT COUNT(*) FROM usuarios u WHERE u.lojista_id=l.id AND u.ativo=1) licencas,
                 (SELECT COUNT(*) FROM filiais f WHERE f.lojista_id=l.id AND f.ativa=1) filiais

@@ -9,7 +9,7 @@ final class MercadoPagoService
 {
     public static function habilitado(): bool
     {
-        return function_exists('curl_init') && trim((string)getenv('GEIN_MP_ACCESS_TOKEN')) !== '';
+        return function_exists('curl_init') && trim((string)getenv(\App\Core\Empresas::prefixo().'GEIN_MP_ACCESS_TOKEN')) !== '';
     }
 
     public function consultar(array $c, string $email): array
@@ -18,7 +18,7 @@ final class MercadoPagoService
             throw new DomainException('Configure o Pix no servidor.');
         }
         $url = 'https://api.mercadopago.com/v1/payments';
-        $headers = ['Authorization: Bearer '.trim(getenv('GEIN_MP_ACCESS_TOKEN')), 'Content-Type: application/json'];
+        $headers = ['Authorization: Bearer '.trim(getenv(\App\Core\Empresas::prefixo().'GEIN_MP_ACCESS_TOKEN')), 'Content-Type: application/json'];
         $opcoes = [CURLOPT_RETURNTRANSFER=>true, CURLOPT_CONNECTTIMEOUT=>4, CURLOPT_TIMEOUT=>12];
         if ($c['provedor_id']) {
             $url .= '/'.rawurlencode($c['provedor_id']);

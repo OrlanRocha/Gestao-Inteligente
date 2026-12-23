@@ -24,3 +24,4 @@ jobs:
             -e MARIADB_ROOT_PASSWORD -e MARIADB_ROOT_HOST='%' mariadb:10.11
           timeout 90 bash -c 'until docker exec gein-db healthcheck.sh --connect --innodb_initialized; do sleep 2; done'
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/pedidos.php
+          TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/empresas.php

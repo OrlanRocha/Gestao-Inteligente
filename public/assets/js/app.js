@@ -285,6 +285,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sideSubtitle.textContent = subtitle;
             sideSubtitle.style.display = subtitle ? 'block' : 'none';
             sideBody.innerHTML = html;
+            window.iniciarPassos(sideBody);
             sideModal.classList.add('open');
             sideBackdrop?.classList.add('open');
             sideModal.setAttribute('aria-hidden', 'false');

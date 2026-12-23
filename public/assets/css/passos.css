@@ -1,0 +1,13 @@
+form.passos [hidden]{display:none!important}
+.passos :is(.passos-topo,.passos-resumo,.passos-nav,[data-final]){grid-column:1/-1}
+.passos-topo,.passos-nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.passos-topo{padding:16px;background:rgba(61,191,167,.09);border-radius:14px;line-height:1.5}
+.passos-topo strong{scroll-margin-top:120px}
+.passos-topo progress{flex:1 0 100%;width:100%;height:9px;accent-color:#10806e}
+.passos-topo span{flex-basis:100%;font-size:.94rem}
+.passos h3{margin:6px 0}
+.passos-nav [data-avancar]{margin-left:auto}
+.passos-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.passos-resumo div{overflow-wrap:anywhere;border-bottom:1px solid #97aaa960;padding-bottom:10px;font-weight:600}
+.passos-resumo small{display:block;font-weight:400;margin-bottom:4px}
+@media(max-width:560px){form.passos .gein-form-grid{grid-template-columns:1fr}.passos-nav .gein-btn{flex:auto}}

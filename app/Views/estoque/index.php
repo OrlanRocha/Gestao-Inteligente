@@ -172,9 +172,10 @@
             subtitle: 'Adicione um item ao estoque e ao catálogo de vendas',
             html: `
                 <form method="post" action="/estoque" class="gein-form-stack">
+                    <h3 data-ajuda="Escolha um código único, como SUCO01. Se não quiser separar por categoria, deixe Geral.">Qual é o produto?</h3>
                     <div class="gein-form-grid">
                         <div>
-                            <label for="np-sku">Código do item (SKU) *</label>
+                            <label for="np-sku">Código do item *</label>
                             <input id="np-sku" type="text" name="sku" placeholder="Ex.: BEB-002" required>
                         </div>
                         <div>
@@ -183,12 +184,13 @@
                         </div>
                     </div>
                     <div>
-                        <label for="np-desc">Descrição do Produto *</label>
+                        <label for="np-desc">Nome do produto *</label>
                         <input id="np-desc" type="text" name="descricao" placeholder="Nome do produto" required>
                     </div>
+                    <h3 data-ajuda="Use un para unidades ou kg para quilos. Preencha lote e validade apenas se precisar. O mínimo indica quando repor.">Quanto você tem?</h3>
                     <div class="gein-form-grid">
                         <div>
-                            <label>Unidade base
+                            <label>Como você conta?
                                 <select name="unidade"><option>un</option><option>kg</option><option>g</option><option>l</option><option>ml</option></select>
                             </label>
                             <label>Lote inicial<input name="lote"></label>
@@ -202,6 +204,7 @@
                             <input id="np-min" type="number" step="0.000001" name="estoque_minimo" min="0" value="5" required>
                         </div>
                     </div>
+                    <h3 data-ajuda="Custo é quanto você pagou. Preço é quanto o cliente paga. Para ingredientes que não vende separadamente, escolha a segunda opção.">Quanto custa?</h3>
                     <div class="gein-form-grid">
                         <div>
                             <label for="np-custo">Custo médio (R$) *</label>
@@ -210,12 +213,12 @@
                         <div>
                             <label for="np-preco">Preço de venda (R$) *</label>
                             <input id="np-preco" type="number" step="0.01" min="0" name="preco_venda" value="0.00" required>
-                            <label>Venda direta no PDV
-                                <select name="venda_direta"><option value="1">Sim, com preço positivo</option><option value="0" >Não, somente insumo</option></select>
+                            <label>Vende no balcão?
+                                <select name="venda_direta"><option value="1">Sim, com preço positivo</option><option value="0" >Não, só uso no preparo</option></select>
                             </label>
                         </div>
                     </div>
-                    <div class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
+                    <div data-final class="gein-inline" style="justify-content:flex-end; margin-top:0.5rem;">
                         <button type="button" class="gein-btn secondary" onclick="window.GeinSideModal.close()">Cancelar</button>
                         <button type="submit" class="gein-btn">Cadastrar Produto</button>
                     </div>

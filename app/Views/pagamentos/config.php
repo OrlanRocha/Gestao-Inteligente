@@ -27,7 +27,7 @@ $labels = ['pix_minutos'=>'Validade do Pix direto (min)','checkout_minutos'=>'Te
         <p>Cadastre a URL HTTPS abaixo no Mercado Pago e marque pagamentos, reclamações e contestações.</p>
     <?php endif ?>
     <input style="width:100%" aria-label="URL do webhook" readonly onclick="this.select()" value="<?= $e($o['webhook']) ?>">
-    <p class="gein-muted">No servidor, defina GEIN_PUBLIC_URL e as variáveis com prefixo <code><?= $e($o['prefixo']) ?></code> seguido de USER_ID, ACCESS_TOKEN e WEBHOOK_SECRET. Cada ambiente usa chaves próprias. Salve o ambiente antes de testar.</p>
+    <p class="gein-muted">Confira a URL pública da empresa e defina no servidor as variáveis com prefixo <code><?= $e($o['prefixo']) ?></code> seguido de USER_ID, ACCESS_TOKEN e WEBHOOK_SECRET. Cada ambiente usa chaves próprias. Salve o ambiente antes de testar.</p>
     <form method="post">
         <input type="hidden" name="csrf" value="<?= $e($csrfToken) ?>">
         <button class="gein-btn secondary" name="acao" value="testar">Verificar conta e meios disponíveis</button>

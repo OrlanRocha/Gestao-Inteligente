@@ -7,3 +7,7 @@ app/Config/db.local.php
 storage/installer.lock
 storage/backups/*.sql
 /public/assets/uploads/
+/app/Config/empresas.local.json
+/storage/empresas/
+/app/Config/empresas.local.json.lock
+/app/Config/novo-*

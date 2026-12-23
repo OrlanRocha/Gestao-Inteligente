@@ -19,6 +19,10 @@ class InstallerController extends Controller
 
     private function guardAccess(): bool
     {
+        if (\App\Core\Empresas::ativa()) {
+            http_response_code(403);
+            return false;
+        }
         if (!$this->installer->isLocked() || Auth::isSuperAdmin()) {
             return true;
         }

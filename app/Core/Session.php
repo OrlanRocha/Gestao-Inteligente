@@ -9,6 +9,10 @@ final class Session
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            if (Empresas::ativa()) {
+                ini_set('session.use_strict_mode', '1');
+                session_name('GEIN'.hash('sha256', Empresas::id()));
+            }
             session_set_cookie_params([
                 'lifetime' => 0,
                 'path' => '/',
@@ -16,6 +20,17 @@ final class Session
                 'samesite' => 'Lax',
             ]);
             session_start();
+            if (Empresas::ativa()) {
+                if ($_SESSION !== [] && ($_SESSION['_empresa'] ?? null) !== Empresas::id()) {
+                    session_abort();
+                    session_id('');
+                    unset($_COOKIE[session_name()]);
+                    session_start();
+                    session_regenerate_id(false);
+                    $_SESSION = [];
+                }
+                $_SESSION['_empresa'] = Empresas::id();
+            }
         }
     }
 

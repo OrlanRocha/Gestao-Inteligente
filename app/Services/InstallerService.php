@@ -646,7 +646,7 @@ class InstallerService
     }
 
     /** Divide um script SQL em instruções individuais respeitando strings e comentários */
-    private function splitSqlStatements(string $sql): array
+    public function splitSqlStatements(string $sql): array
     {
         $sql = preg_replace('/^\xEF\xBB\xBF/', '', $sql) ?? $sql;
         $stmts = [];

@@ -2,6 +2,7 @@ Options -Indexes
 
 <IfModule mod_rewrite.c>
     RewriteEngine On
+    RewriteRule ^assets/uploads/ index.php [NC,L]
 
     # Redireciona barras finais (exceto diretórios reais)
     RewriteCond %{REQUEST_FILENAME} !-d

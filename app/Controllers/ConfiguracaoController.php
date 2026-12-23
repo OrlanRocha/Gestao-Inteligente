@@ -110,7 +110,7 @@ class ConfiguracaoController extends Controller
             throw new InvalidArgumentException('Formato de imagem inválido. Use PNG, JPG, WEBP, GIF ou SVG.');
         }
 
-        $uploadDir = dirname(__DIR__, 2) . '/public/assets/uploads';
+        $uploadDir = \App\Core\Empresas::uploads();
         if (!is_dir($uploadDir) && !mkdir($uploadDir, 0775, true) && !is_dir($uploadDir)) {
             throw new InvalidArgumentException('Não foi possível criar o diretório de uploads.');
         }

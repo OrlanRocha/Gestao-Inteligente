@@ -102,7 +102,7 @@ class AuthController extends Controller
             throw new InvalidArgumentException('Informe um e-mail válido para recuperação.');
         }
 
-        $base = rtrim(trim((string) getenv('APP_URL')), '/');
+        $base = rtrim(trim((string) \App\Core\Empresas::url('APP_URL')), '/');
         $cfg = (new \App\Models\IntegracaoModel())->getByEscopo('plataforma');
         if (filter_var($base, FILTER_VALIDATE_URL) && parse_url($base, PHP_URL_SCHEME) === 'https'
             && !empty($cfg['smtp_host']) && in_array($cfg['smtp_seguranca'], ['tls', 'ssl'], true)) {

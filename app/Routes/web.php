@@ -10,6 +10,8 @@ return static function (Router $router): void {
     $router->add('POST', '/pagar/{chave}', 'PagamentoController@pagina');
     $router->add('POST', '/pagamentos/reembolsar', 'PagamentoController@reembolsar', auth: true, roles: ['admin','dono']);
     $router->add('POST', '/meu-plano/recorrencia', 'PagamentoController@recorrencia', auth: true, roles: ['admin','dono']);
+    $router->add('POST', '/pagamentos/beneficio', 'PagamentoController@beneficio', auth: true, roles: ['admin']);
+    $router->add('POST', '/meu-plano/ciclo', 'PagamentoController@ciclo', auth: true, roles: ['admin','dono']);
     $router->add('POST', '/pagamentos/regua', 'PagamentoController@regua', auth: true, roles: ['admin']);
     $router->add('GET', '/pagamentos/central', 'PagamentoController@central', auth: true, roles: ['admin','dono']);
     $router->add('GET', '/pagamentos', 'PagamentoController@painel', auth: true, roles: ['admin','dono']);

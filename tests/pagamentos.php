@@ -139,6 +139,7 @@ function testarPagamentos(PDO $db): void
     $evento(90,'plataforma','loja2');
     verificar($venc()===$antes && $val('SELECT status FROM lojistas WHERE id=2')==='suspenso' && $g->obter($outra)['motivo']!==null,
         'pagamento preserva suspensão manual e assinatura local');
+    require __DIR__.'/saas.php';
     $config('plataforma','teste');
     $sim = $g->reservar('plano',$loja,'checkout');
     $g->iniciar($sim,'');

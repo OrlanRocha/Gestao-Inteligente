@@ -37,6 +37,43 @@ final class PagamentoController extends Controller
         return 'loja_'.$this->loja();
     }
 
+    public function ciclo(): void
+    {
+        $d=$this->entrada();
+        $acao=(string)($d['acao'] ?? '');
+        if (!in_array(Auth::role(),['admin','dono'],true) || !in_array($acao,['downgrade','cancelar','desfazer'],true)) {
+            throw new DomainException('Operação restrita ao responsável.');
+        }
+        $g=new Cobrancas(Database::connection());
+        if ($acao==='cancelar' && !empty($d['contrato'])) {
+            $g->programarEncerramento($this->loja(),(string)$d['contrato']);
+        } else {
+            $g->agendar($this->loja(),$acao,(int)($d['plano_id'] ?? 0));
+        }
+        $this->redirect('/meu-plano','success',$acao==='desfazer'?'Agendamento removido.':'Alteração agendada para o fim da vigência.');
+    }
+
+    public function beneficio(): void
+    {
+        if (!Auth::isSuperAdmin()) throw new DomainException('Acesso restrito.');
+        $d=$this->entrada();
+        $g=new Cobrancas(Database::connection());
+        switch ($d['acao'] ?? '') {
+            case 'teste':
+                $g->agendar((int)($d['loja'] ?? 0),'teste',(int)($d['dias'] ?? 0));
+                break;
+            case 'cupom':
+                $g->promocao((string)($d['codigo'] ?? ''),(int)($d['percentual'] ?? 0),(string)($d['validade'] ?? ''));
+                break;
+            case 'desativar':
+                $g->desativarCupom((string)($d['codigo'] ?? ''));
+                break;
+            default:
+                throw new DomainException('Operação inválida.');
+        }
+        $this->redirect('/pagamentos/central?escopo=plataforma','success','Benefício atualizado.');
+    }
+
     public function regua(): void
     {
         if (!Auth::isSuperAdmin()) throw new DomainException('Acesso restrito.');
@@ -52,7 +89,7 @@ final class PagamentoController extends Controller
         $inicio = (string)($_GET['inicio'] ?? date('Y-m-01'));
         $fim = (string)($_GET['fim'] ?? date('Y-m-d'));
         $dados = (new Cobrancas($db))->central($conta,$ambiente,$inicio,$fim);
-        if ($conta==='plataforma') $dados+=(new Regua($db))->painel();
+        if ($conta==='plataforma') $dados+=(new Regua($db))->painel()+(new Cobrancas($db))->indicadores();
         $this->render('pagamentos/central',$dados+compact('conta','ambiente','inicio','fim')+['title'=>'Central financeira']);
     }
 
@@ -152,7 +189,7 @@ final class PagamentoController extends Controller
 
     private function abrir(string $tipo, int $id, array $dados): void
     {
-        $chave = (new Cobrancas(Database::connection()))->reservar($tipo,$id,(string)($dados['canal'] ?? ''),(int)($dados['plano_id'] ?? 0));
+        $chave = (new Cobrancas(Database::connection()))->reservar($tipo,$id,(string)($dados['canal'] ?? ''),(int)($dados['plano_id'] ?? 0),(string)($dados['cupom'] ?? ''));
         if ($this->wantsJson()) {
             $this->json(['url'=>'/pagar/'.$chave]);
             return;

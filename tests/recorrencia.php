@@ -65,7 +65,11 @@ verificar((int)$val("SELECT avisos FROM gateway_atrasos WHERE fatura='555' AND t
 verificar((bool)$val("SELECT recuperado FROM gateway_atrasos WHERE fatura='555'"),'recuperação automática confirmada');
 $mensal=$val("SELECT chave FROM gateway_cobrancas WHERE pagamento='999'");
 verificar($mensal && $venc()>$antes && (int)$val("SELECT COUNT(*) FROM pagamentos_plano WHERE referencia='$mensal'")===1,'fatura mensal única por webhook e consulta');
-foreach (['paused','authorized','cancelled'] as $acao) $g->alterarContrato($loja,$ref,$acao);
+foreach (['paused','authorized'] as $acao) $g->alterarContrato($loja,$ref,$acao);
+recusar(fn()=>$g->programarEncerramento($loja,'invalido'));
+$g->programarEncerramento($loja,$ref);
+verificar($g->ciclo($loja)['acao']==='cancelar' && $contrato['status']==='cancelled','para débitos e programa o encerramento');
+$g->agendar($loja,'desfazer');
 verificar(!$g->recorrencia($loja) && $venc()>$antes,'cancelamento preserva o período pago');
 recusar(fn()=>$g->solicitarReembolso($mensal,"loja_$loja",1));
 $op=bin2hex(random_bytes(16));

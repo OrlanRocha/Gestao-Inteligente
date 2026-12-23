@@ -1260,3 +1260,40 @@ CREATE TABLE IF NOT EXISTS gateway_lembretes (
     PRIMARY KEY(loja,vencimento,etapa,canal),
     INDEX fila(estado,proxima)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 029_saas.sql
+ALTER TABLE gateway_cobrancas
+    ADD COLUMN IF NOT EXISTS mensalidade DECIMAL(12,2) NULL,
+    ADD COLUMN IF NOT EXISTS proporcional_ate DATE NULL,
+    ADD COLUMN IF NOT EXISTS plano_origem BIGINT UNSIGNED NULL,
+    ADD COLUMN IF NOT EXISTS promocao VARCHAR(32) NULL,
+    ADD COLUMN IF NOT EXISTS desconto_plano DECIMAL(12,2) NOT NULL DEFAULT 0;
+
+CREATE TABLE IF NOT EXISTS saas_cupons (
+    codigo VARCHAR(32) PRIMARY KEY,
+    percentual INT NOT NULL CHECK (percentual BETWEEN 1 AND 99),
+    validade DATE NOT NULL,
+    ativo TINYINT NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS saas_ciclos (
+    loja INT UNSIGNED PRIMARY KEY,
+    teste_ate DATE NULL,
+    acao VARCHAR(20) NULL,
+    destino BIGINT UNSIGNED NULL,
+    efetivar DATE NULL,
+    encerrado DATE NULL,
+    INDEX agenda(efetivar)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS saas_base (
+    mes DATE NOT NULL,
+    loja INT UNSIGNED NOT NULL,
+    valor DECIMAL(12,2) NOT NULL,
+    cancelou DATE NULL,
+    PRIMARY KEY(mes,loja)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS saas_meses (
+    mes DATE PRIMARY KEY,
+    capturado DATE NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

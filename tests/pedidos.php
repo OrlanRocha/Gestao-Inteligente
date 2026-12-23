@@ -30,6 +30,7 @@ function recusar(callable $acao): void
 function conectar(): PDO
 {
     return new PDO('mysql:host=127.0.0.1;charset=utf8mb4', getenv('TEST_USER') ?: 'root', getenv('TEST_PASSWORD') ?: '', [
+        PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone='".date('P')."'",
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);

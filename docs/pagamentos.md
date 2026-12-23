@@ -99,3 +99,15 @@ Habilite SMTP e Evolution API nas integrações da plataforma e os canais corres
 A vigência usa a maior data entre lojista e assinatura local. A suspensão começa no dia seguinte ao fim da tolerância. O dono pode regularizar pelo Meu Plano. Operadores e novos pedidos da loja ficam bloqueados. Pagamento confirmado reativa a suspensão por atraso e preserva bloqueios administrativos. Desativar a régua interrompe novas suspensões e não desfaz as anteriores.
 
 MRR soma os valores mensais contratados em produção nas lojas ativas com contrato autorizado. ARR projeta doze meses de MRR. São estimativas brutas, independentes dos recebimentos liquidados no período. O risco soma faturas de produção ainda sem recuperação.
+
+## Ciclo de assinatura SaaS
+
+Aplique a migração 029 após backup e mantenha a fila de pagamentos ativa. O PHP e a sessão do banco usam o fuso da aplicação.
+
+Em Meu Plano, o upgrade de uma vigência paga cobra a diferença mensal multiplicada pelos dias restantes, incluindo hoje, dividida por 30 e arredondada ao centavo. Períodos antecipados superiores a um mês entram no cálculo. O pagamento mantém o maior vencimento da loja e da assinatura. Fora da vigência paga, a contratação avulsa cobra 30 dias. O downgrade troca plano e limite no dia seguinte ao fim da vigência, sem crédito retroativo e sem excluir usuários. A renovação seguinte usa o novo preço.
+
+Para trocar um plano com débito automático, encerre a recorrência e autorize novamente o novo valor após a troca. O encerramento programado de um plano recorrente interrompe os débitos futuros no Mercado Pago e agenda o fim do acesso após confirmação. Desfazer a programação local não restaura a autorização. Se houver falha depois do cancelamento remoto, confira o estado no provedor e o agendamento no GEIN. Consulte o [gerenciamento de assinaturas](https://www.mercadopago.com.br/developers/pt/docs/subscriptions/subscription-management).
+
+Na central da plataforma, o administrador pode criar descontos de 1 a 99% com validade inclusiva. Cada código é permitido uma vez por loja em produção, em renovação ou upgrade avulso. A reserva congela o desconto e o preço regular permanece para o próximo ciclo. O período gratuito de 1 a 90 dias inclui o dia da concessão. Exige loja sem vigência atual, pagamentos de plano anteriores ou recorrência ativa. A expiração sem pagamento suspende o acesso operacional.
+
+A primeira execução mensal registra lojas ativas com mensalidade positiva e o preço naquele momento. O churn de lojas divide cancelamentos efetivados dessa base pelo número inicial de lojas. O churn de receita divide suas mensalidades perdidas pela receita mensal inicial. Testes gratuitos, suspensões, reduções de preço e simples interrupções de débito não contam como cancelamentos. O primeiro mês começa na data de captura, sem reconstrução retroativa.

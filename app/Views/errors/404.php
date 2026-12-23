@@ -1,8 +1,4 @@
-<section class="gein-card" style="text-align:center; padding: 3rem 1.5rem;">
-    <h2 style="font-size: 3rem; margin: 0; color: #0c63e4;">404</h2>
-    <p style="font-size: 1.15rem; margin: 0.75rem 0 1.5rem;">
-        A página <code><?= htmlspecialchars($requestedPath ?? '', ENT_QUOTES, 'UTF-8'); ?></code> não foi encontrada.
-    </p>
-    <a class="gein-btn" href="/">Voltar para o início</a>
-</section>
-
+<?php
+$errorStatus=404;
+$errorMessage='Confira se o endereço está correto. A página pode ter mudado de lugar.';
+require __DIR__.'/error.php';

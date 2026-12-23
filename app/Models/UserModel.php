@@ -179,7 +179,11 @@ class UserModel extends Model
             $stmt->bindValue(':senha', password_hash((string) $data['senha'], PASSWORD_DEFAULT));
             $stmt->bindValue(':perfil', $perfil);
             $stmt->bindValue(':ativo', $ativo, PDO::PARAM_INT);
-            $stmt->execute();
+            $criar=function () use ($stmt) {
+                $stmt->execute();
+                return (int)$this->db->lastInsertId();
+            };
+            return $lojaId && $ativo ? (new RecursosModel($this->db))->reservar('usuarios',$criar) : $criar();
         } catch (PDOException $exception) {
             if ((int) $exception->getCode() === 23000) {
                 throw new DomainException('E-mail ou CPF já cadastrado no sistema.', 422, $exception);
@@ -187,7 +191,6 @@ class UserModel extends Model
             throw $exception;
         }
 
-        return (int) $this->db->lastInsertId();
     }
 
     public function update(int $id, array $data): void
@@ -230,7 +233,11 @@ class UserModel extends Model
         $stmt->bindValue(':perfil', $perfil);
         $stmt->bindValue(':ativo', $ativo, PDO::PARAM_INT);
         $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-        $stmt->execute();
+        if ($ativo && !$existing['ativo'] && $perfil!=='admin') {
+            (new RecursosModel($this->db))->reservar('usuarios',fn()=>$stmt->execute());
+        } else {
+            $stmt->execute();
+        }
 
         if (!empty($data['senha'])) {
             $this->updatePassword($id, (string) $data['senha']);

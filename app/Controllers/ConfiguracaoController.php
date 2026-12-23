@@ -124,7 +124,7 @@ class ConfiguracaoController extends Controller
             throw new InvalidArgumentException('Arquivo temporário de upload inválido.');
         }
 
-        if (!move_uploaded_file($tmpName, $destPath)) {
+        if (!(new \App\Models\RecursosModel())->upload($tmpName, $destPath)) {
             if (!copy($tmpName, $destPath)) {
                 throw new InvalidArgumentException('Falha ao salvar a imagem enviada.');
             }

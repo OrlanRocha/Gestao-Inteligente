@@ -44,6 +44,7 @@ class MeuPlanoController extends Controller
         $this->render('meuplano/index', [
             'recorrente' => $cfg['ativo'] && $cfg['recorrencia'] && $cfg['pronto'],
             'ambiente' => $cfg['ambiente'],
+            'consumo' => (new \App\Models\RecursosModel($db))->resumo(),
             'ciclo' => (new \App\Pagamentos\Cobrancas($db))->ciclo((int)($empresa['lojista_id'] ?? 0)),
             'contrato' => (new \App\Pagamentos\Cobrancas($db))->recorrencia((int)($empresa['lojista_id'] ?? 0)),
             'canais' => \App\Pagamentos\Configuracao::canais(\App\Core\Database::connection(),'plataforma'),
@@ -132,7 +133,7 @@ class MeuPlanoController extends Controller
         $dest = $uploadDir . '/' . $fileName;
         $tmp = (string) ($file['tmp_name'] ?? '');
 
-        if (!move_uploaded_file($tmp, $dest)) {
+        if (!(new \App\Models\RecursosModel())->upload($tmp, $dest)) {
             if (!copy($tmp, $dest)) {
                 throw new InvalidArgumentException('Falha ao salvar a logo.');
             }

@@ -104,3 +104,11 @@ Gestao-Inteligente/
 ├── LICENSE
 └── README.md
 ```
+
+## Recursos da assinatura
+
+Aplique a migração 030 após backup. Em Meu Plano → Configurar recursos (/planos/recursos), o administrador define as cotas e os módulos de cada plano. A instalação usa a assinatura vinculada à empresa. Permissões de usuário continuam obrigatórias. Os módulos operacionais podem ser desativados, enquanto administração, acesso à conta e renovação continuam disponíveis.
+
+O limite de usuários mantém o valor do plano e a convenção de 999 para ilimitado. As novas cotas começam em branco, sem limite. Zero bloqueia inclusões e a redução preserva os registros anteriores. São contados usuários ativos da loja sem administradores da plataforma, produtos ativos, pedidos criados no mês civil inclusive cancelados, filiais adicionais e arquivos em public/assets/uploads em MiB. O armazenamento considera também arquivos antigos que permanecem no disco. A instalação opera uma loja e as filiais são cadastros vinculados a ela, com caixa e estoque compartilhados.
+
+Meu Plano apresenta o consumo e sugere o plano mais barato acima do atual que comporte a próxima inclusão. Um upload bloqueado considera o tamanho real do arquivo. O bloqueio retorna HTTP 403. A loja pública recebe uma mensagem sem dados comerciais do plano.

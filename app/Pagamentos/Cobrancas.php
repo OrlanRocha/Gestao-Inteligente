@@ -344,7 +344,8 @@ final class Cobrancas
         $this->executar('INSERT INTO pedido_pagamentos(pedido_id,forma_pagamento,valor,cobranca) VALUES (?,?,?,?)',
             [$c['alvo'],$p['meio'],$c['valor'],$c['chave']]);
         $this->executar("UPDATE pedidoloja SET pagamento_status='pago',valor_pago=total,pago_em=NOW(),forma_pagamento=?,
-            kds_status=IF(aguarda_gateway=1,'pendente',kds_status),aguarda_gateway=0 WHERE id=?",[$p['meio'],$c['alvo']]);
+            kds_status=IF(aguarda_gateway=1 AND ?=1,'pendente',kds_status),aguarda_gateway=0 WHERE id=?",
+            [$p['meio'],(int)\App\Models\RecursosModel::permite((new \App\Models\RecursosModel($this->db))->plano(),'kds'),$c['alvo']]);
         return true;
     }
 

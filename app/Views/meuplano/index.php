@@ -106,6 +106,7 @@ $licIlimitado = !empty($licencas['ilimitado']);
 
 <?php if (in_array(\App\Core\Auth::role(),['admin','dono'],true)): ?>
 <section class="gein-card">
+    <?php require __DIR__.'/recursos.php'; ?>
     <h3>Próximo ciclo</h3>
     <?php if (!empty($ciclo['teste_ate']) && $ciclo['teste_ate']>=date('Y-m-d') && $assinatura['fim_vigencia']===$ciclo['teste_ate']): ?>
         <p>Período gratuito até <?= htmlspecialchars($ciclo['teste_ate']) ?>.</p>

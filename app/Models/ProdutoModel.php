@@ -83,8 +83,10 @@ class ProdutoModel extends Model
             $stmt->bindValue(':img', trim((string) ($data['imagem'] ?? '')) ?: null);
             $stmt->bindValue(':pers', !empty($data['permite_personalizar']) ? 1 : 0, PDO::PARAM_INT);
             $stmt->bindValue(':est_id', $estId > 0 ? $estId : null, $estId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
-            $stmt->execute();
-            return (int) $this->db->lastInsertId();
+            return (new RecursosModel($this->db))->reservar('produtos',function () use ($stmt) {
+                $stmt->execute();
+                return (int)$this->db->lastInsertId();
+            });
         } catch (PDOException $e) {
             if ((int) $e->getCode() === 23000) {
                 throw new DomainException('Já existe um produto cadastrado com este SKU.', 422, $e);
@@ -136,7 +138,11 @@ class ProdutoModel extends Model
             $stmt->bindValue(':est_id', $estId > 0 ? $estId : null, $estId > 0 ? PDO::PARAM_INT : PDO::PARAM_NULL);
             $stmt->bindValue(':ativo', isset($data['ativo']) ? (int) (bool) $data['ativo'] : (int) $existing['ativo'], PDO::PARAM_INT);
             $stmt->bindValue(':id', $id, PDO::PARAM_INT);
-            $stmt->execute();
+            if (!$existing['ativo'] && !empty($data['ativo'])) {
+                (new RecursosModel($this->db))->reservar('produtos',fn()=>$stmt->execute());
+            } else {
+                $stmt->execute();
+            }
         } catch (PDOException $e) {
             if ((int) $e->getCode() === 23000) {
                 throw new DomainException('SKU já utilizado por outro produto.', 422, $e);

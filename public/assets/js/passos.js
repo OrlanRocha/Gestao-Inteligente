@@ -24,9 +24,45 @@ function iniciarPassos(root) {
         const [titulo, modo, barra, dica] = topo.children;
         const [voltar, avancar] = nav.children;
         const campos = [...form.querySelectorAll('input:not([type=hidden]),select')];
+        const {sku, empresa, empresa_id, url} = form.elements;
+        if (sku && !sku.value) {
+            sku.value = Array.from(crypto.getRandomValues(new Uint8Array(6)),
+                byte => byte.toString(16).padStart(2,'0')).join('').toUpperCase();
+        }
+        if (empresa && empresa_id && url) {
+            const local = ['127.0.0.1','localhost'].includes(location.hostname) && location.protocol === 'http:';
+            let codigo = '', endereco = '';
+            function sugerir() {
+                if (!empresa_id.value || empresa_id.value === codigo) {
+                    const nome = empresa.value.trim().toLowerCase().normalize('NFD')
+                        .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+                    codigo = (/^[0-9]/.test(nome) || nome === 'principal' ? 'loja_' + nome : nome).slice(0,32);
+                    empresa_id.value = codigo;
+                }
+                if (local && (!url.value || url.value === endereco)) {
+                    const loja = empresa_id.value.replaceAll('_','-');
+                    endereco = loja ? 'http://' + loja + '.localhost' + (location.port ? ':' + location.port : '') : '';
+                    url.value = endereco;
+                }
+            }
+            empresa.addEventListener('input', sugerir);
+            empresa_id.addEventListener('input', () => {
+                codigo = null;
+                if (empresa_id.value) sugerir();
+            });
+        }
         const fim = grupos.length;
         barra.max = fim + 1;
         let atual = 0, todos = false;
+        let corrigindo = false;
+        function etapa(campo) {
+            return grupos.findIndex(grupo => grupo.some(el => el.contains(campo)));
+        }
+        function revelar(campo) {
+            const extra = campo.closest('details.passos-extra');
+            if (extra) extra.open = true;
+            campo.focus();
+        }
         function revisar() {
             resumo.replaceChildren();
             for (const campo of campos) {
@@ -38,11 +74,25 @@ function iniciarPassos(root) {
                 if (campo.type === 'date') valor = valor.split('-').reverse().join('/');
                 if (['custo_medio','preco_venda'].includes(campo.name)) valor = Number(valor).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:6});
                 linha.append(nome, valor);
+                const alterar = document.createElement('button');
+                alterar.type = 'button';
+                alterar.className = 'passos-alterar';
+                alterar.textContent = 'Alterar';
+                alterar.setAttribute('aria-label','Alterar ' + nome.textContent);
+                alterar.onclick = () => {
+                    corrigindo = true;
+                    mostrar(etapa(campo));
+                    revelar(campo);
+                };
+                linha.append(alterar);
                 resumo.append(linha);
             }
         }
         function mostrar(i, focar = true) {
+            aviso.hidden = true;
             atual = i;
+            if (todos || i === fim) corrigindo = false;
+            if (todos) form.querySelectorAll('.passos-extra').forEach(el => el.open = true);
             const revisao = !todos && i === fim;
             grupos.forEach((grupo, indice) => grupo.forEach(el => el.hidden = !todos && indice !== i));
             titulo.textContent = todos ? 'Cadastro completo' : 'Etapa ' + (i+1) + ' de ' + (fim+1) + (revisao ? ' · Confira os dados' : '');
@@ -55,18 +105,42 @@ function iniciarPassos(root) {
             nav.hidden = todos;
             voltar.hidden = !i;
             avancar.hidden = revisao;
-            avancar.textContent = i === fim-1 ? 'Conferir dados' : 'Continuar →';
+            avancar.textContent = corrigindo ? 'Voltar à conferência' : i === fim-1 ? 'Conferir dados' : 'Continuar →';
             enviar.hidden = !todos && !revisao;
             form.noValidate = enviar.hidden;
             if (focar) titulo.focus();
         }
+        const aviso = document.createElement('p');
+        aviso.className = 'passos-aviso';
+        aviso.setAttribute('role','alert');
+        aviso.hidden = true;
+        nav.before(aviso);
+        form.addEventListener('input', () => aviso.hidden = true);
+        form.addEventListener('invalid', event => {
+            const campo = event.target;
+            if (!campos.includes(campo)) return;
+            if (!todos && etapa(campo) !== atual) mostrar(etapa(campo));
+            const extra = campo.closest('details.passos-extra');
+            if (extra) extra.open = true;
+        }, true);
         function proximo() {
             const erro = campos.find(campo => !campo.validity.valid && grupos[atual].some(el => el.contains(campo)));
-            if (erro) return erro.reportValidity();
-            mostrar(atual+1);
+            if (erro) {
+                const nome = erro.labels[0].firstChild.textContent.replace('*','').trim();
+                const motivo = erro.validity.valueMissing ? 'Preencha este campo para continuar.'
+                    : erro.validity.tooShort ? 'Use pelo menos ' + erro.minLength + ' caracteres.'
+                    : erro.validity.patternMismatch ? erro.title
+                    : erro.validity.rangeUnderflow ? 'O valor mínimo é ' + erro.min + '.'
+                    : erro.validationMessage;
+                aviso.textContent = nome + ' — ' + motivo;
+                aviso.hidden = false;
+                revelar(erro);
+                return erro.reportValidity();
+            }
+            mostrar(corrigindo ? fim : atual+1);
         }
         avancar.onclick = proximo;
-        voltar.onclick = () => mostrar(atual-1);
+        voltar.onclick = () => { corrigindo = false; mostrar(atual-1); };
         modo.onclick = () => { todos = !todos; mostrar(0); };
         form.addEventListener('submit', event => {
             if (!todos && atual < fim) {

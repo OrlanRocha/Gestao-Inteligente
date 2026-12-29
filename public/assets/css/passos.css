@@ -11,3 +11,9 @@ form.passos [hidden]{display:none!important}
 .passos-resumo div{overflow-wrap:anywhere;border-bottom:1px solid #97aaa960;padding-bottom:10px;font-weight:600}
 .passos-resumo small{display:block;font-weight:400;margin-bottom:4px}
 @media(max-width:560px){form.passos .gein-form-grid{grid-template-columns:1fr}.passos-nav .gein-btn{flex:auto}}
+
+.passos-extra{padding:12px;border:1px solid #97aaa980;border-radius:12px}
+.passos-extra summary{cursor:pointer;font-weight:600;line-height:1.5}
+.passos-extra label{display:block;margin-top:12px}
+.passos-alterar{display:block;background:none;border:0;color:inherit;font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
+.passos-aviso{grid-column:1/-1;border-left:4px solid #e38727;padding:12px;background:#e387271a;margin:0}

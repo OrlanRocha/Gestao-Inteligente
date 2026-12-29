@@ -30,9 +30,9 @@ $rota='/plataforma/saas';
             <label>Nome da empresa<input name="empresa" required maxlength="140"></label>
             <label>CPF ou CNPJ<input name="documento" required maxlength="20"></label>
             <label>Responsável<input name="responsavel" required maxlength="120"></label>
-            <h3 data-ajuda="Use o endereço autorizado no servidor. O código identifica a loja e não poderá ser alterado.">Onde a loja vai funcionar?</h3>
-            <label>Código permanente<input name="empresa_id" required pattern="[a-z][a-z0-9_]{0,31}" placeholder="loja_sul" title="Use letras minúsculas, números e sublinhado. Comece com uma letra."><small>Use letras minúsculas, números e sublinhado.</small></label>
-            <label>Endereço do site<input name="url" type="url" required placeholder="http://sul.localhost:8300"><small>Use um domínio liberado no servidor.</small></label>
+            <h3 data-ajuda="Confira o código sugerido antes de continuar. Ele será permanente.">Onde a loja vai funcionar?</h3>
+            <label>Código da loja<input name="empresa_id" required pattern="[a-z][a-z0-9_]{0,31}" placeholder="loja_sul" title="Use letras minúsculas, números e sublinhado. Comece com uma letra."><small>Use letras minúsculas, números e sublinhado.</small></label>
+            <label>Endereço do site<input name="url" type="url" required placeholder="http://sul.localhost:8300"><small>Em testes locais, sugerimos um endereço. Para uma loja online, informe o endereço HTTPS já autorizado.</small></label>
             <h3 data-ajuda="Este acesso é para o dono da loja gerenciar as vendas.">Quem é o proprietário?</h3>
             <label>E-mail do proprietário<input type="email" name="email" required maxlength="140"></label>
             <label>Senha do proprietário<input type="password" name="senha" required minlength="12" placeholder="Mínimo de 12 caracteres" autocomplete="new-password"></label>

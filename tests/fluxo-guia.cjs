@@ -42,7 +42,10 @@ async function run(){
             const html=require('node:child_process').execFileSync('php',['-r',
                 'require "app/autoload.php"; $_SESSION["_auth_user"]=["perfil"=>"admin"]; $fila=$eventos=$acessosSaas=[]; $csrf=""; require "app/Views/rede/painel.php";'
             ],{encoding:'utf8'});
-            await admin.setContent('<body class="gein-admin">'+html+'</body>');
+            await admin.route('http://localhost:8300/teste', route=>route.fulfill({
+                contentType:'text/html; charset=utf-8',body:'<body class="gein-admin">'+html+'</body>'
+            }));
+            await admin.goto('http://localhost:8300/teste');
             await admin.addStyleTag({path:'public/assets/css/passos.css'});
             for (const file of ['passos','administrativo']) await admin.addScriptTag({path:'public/assets/js/'+file+'.js'});
             await admin.click('#novo-cadastro summary');
@@ -52,8 +55,11 @@ async function run(){
             };
             await next();
             assert.equal(await admin.isVisible('[name=url]'),false);
+            assert.match(await admin.innerText('.passos-aviso'),/Preencha/);
             await fill({empresa:'Loja Sul',documento:'123',responsavel:'Ana'});
             await next();
+            assert.equal(await admin.inputValue('[name=empresa_id]'),'loja_sul');
+            assert.equal(await admin.inputValue('[name=url]'),'http://loja-sul.localhost:8300');
             await fill({empresa_id:'sul',url:'http://sul.localhost:8300'});
             await next();
             await fill({email:'ana@example.org',senha:'teste-secreto-1'});
@@ -126,16 +132,20 @@ async function run(){
             console.log('OK cadastro rápido e revisão das etapas');
         } else {
             await abrir(b,'estoque');
-            await b.fill('#np-sku','QA10');
+            const codigo=await b.inputValue('#np-sku');
+            assert.match(codigo,/^[A-F0-9]{12}$/);
             await b.fill('#np-desc','Suco de laranja');
             await b.click('[data-avancar]');
-            await b.fill('#np-qtd','5');
+            await b.fill('#np-qtd','4');
             await b.click('[data-avancar]');
             await b.fill('#np-preco','8.50');
             await b.click('[data-avancar]');
             await b.waitForSelector('.passos-resumo:has-text("Suco de laranja")');
+            await b.click('[aria-label="Alterar Quantidade inicial"]');
+            await b.fill('#np-qtd','5');
+            await b.click('[data-avancar]');
             await b.click('#gein-side-modal form button[type=submit]');
-            await b.waitForSelector('td code:text("QA10")');
+            await b.waitForSelector('td code:text("'+codigo+'")');
             console.log('OK estoque');
             await abrir(a,'produtos');
             const modal=a.locator('#gein-side-modal form');

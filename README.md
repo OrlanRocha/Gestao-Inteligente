@@ -162,4 +162,15 @@ A administração vê chamados em aberto e, na instalação principal multiempre
 
 Em **Ponto**, escolha a pessoa e confirme a entrada. O horário padrão é o da confirmação no servidor. O formulário permite indicar uma entrada anterior sem sobrepor outro turno. A saída encerra o turno após confirmação. As marcações não geram rascunhos nem são enviadas automaticamente. Clientes que usam a API devem enviar o token CSRF e a unidade ativa nas marcações, pelos campos csrf e _uo ou pelos cabeçalhos X-CSRF-Token e X-GEIN-UO.
 
-A central mostra turnos em andamento para quem tem acesso ao ponto da unidade. O histórico filtra por nome e dia da entrada. O total soma apenas os intervalos entre entrada e saída dos turnos encerrados que atendem aos filtros, sem descontar pausas internas.
+A central mostra turnos em andamento para quem tem acesso ao ponto da unidade. O histórico filtra por nome e dia da entrada. O total considera apenas turnos encerrados e já desconta as pausas registradas.
+
+### Intervalos, banco de horas e relatórios
+
+Antes de atualizar, aplique [036_jornada.sql](database/migrations/036_jornada.sql) em cada empresa e na base principal. O SQL consolidado já inclui as novas tabelas.
+
+1. No **Ponto**, use **Intervalo de refeição** ou **Outra pausa** e depois **Retomar trabalho**. O tempo registrado em ambos os tipos é integralmente descontado. É necessário voltar antes de encerrar o turno.
+2. Como dono, selecione a unidade e abra **Banco de horas e extras**. Em **Definir horas por dia**, informe a jornada líquida por pessoa e dia da semana. Use 00:00 para folgas. Uma nova configuração vale a partir da data informada até a próxima. Se repetir a data, prevalece a configuração mais recente. Datas retroativas recalculam saldos.
+3. Escolha se as extras vão para o banco ou ficam separadas para conferência. Abaixo da jornada, a diferença é debitada. Dias sem registro e dias sem jornada não geram diferenças automáticas. Lance compensações e correções com motivo. Para desfazer um ajuste, registre o valor inverso.
+4. Filtre por funcionário, filial e período. O proprietário pode consultar todas as unidades, inclusive arquivadas. Outros perfis com acesso ao ponto consultam a unidade ativa. O CSV mostra minutos por dia e o saldo anterior.
+
+Os turnos são agrupados por pessoa, unidade e data da entrada, inclusive na virada de dia. As pausas são descontadas em segundos. Enquanto houver turno aberto no dia, a diferença aguarda a última saída. O banco é calculado por unidade. Não há cálculo de valores de folha, adicionais, feriados ou regras de convenção coletiva.

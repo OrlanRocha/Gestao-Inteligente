@@ -145,3 +145,18 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 .ponto details label{margin:8px 0}
 .ponto-entrada{border-left:4px solid var(--adm-action)}
 @media(max-width:620px){.ponto :is(form,.gein-btn,details,label){width:100%;flex-basis:100%}}
+
+.ponto-acoes,.ponto-acoes form{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.ponto-acoes form:last-child{order:-1}
+.jornada>.gein-btn{margin-bottom:16px}
+.jornada .gein-card{margin-bottom:16px}
+.jornada-semana,.jornada-totais{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,126px),1fr))}
+.jornada-semana input{text-align:center}
+.jornada-totais div{background:var(--adm-soft);padding:14px;border-radius:10px;color:var(--adm-dim);font-size:.92rem}
+.jornada-totais strong{display:block;font-size:1.15rem;margin-top:6px}
+.jornada-totais div:last-child{background:var(--adm-tint)}
+.jornada :is(button,a.gein-btn){white-space:normal;text-align:center}
+.jornada form{padding:10px 0}
+.jornada summary{line-height:1.5}
+.jornada .ponto-filtros label{flex-basis:160px}
+@media(max-width:620px){.ponto-acoes,.ponto-acoes form{width:100%}.jornada .ponto-filtros label{flex-basis:100%}}

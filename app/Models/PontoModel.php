@@ -53,53 +53,76 @@ class PontoModel extends Model
         return (int) $this->db->lastInsertId();
     }
 
+
     public function encerrar(int $registroId, string $fim): void
     {
-        $check = $this->db->prepare('SELECT id, inicio, status FROM uo_registros_ponto WHERE id = :id LIMIT 1');
-        $check->bindValue(':id', $registroId, PDO::PARAM_INT);
-        $check->execute();
-        $registro = $check->fetch();
+        $this->marcar($registroId,'saida',$fim,0);
+    }
 
-        if (!$registro) {
-            throw new DomainException('Registro de ponto não encontrado.');
+    public function marcar(int $id,string $acao,string $hora,int $autor): void
+    {
+        $this->db->beginTransaction();
+        try {
+            $q=$this->db->prepare("SELECT inicio FROM uo_registros_ponto WHERE id=? AND status='aberto' FOR UPDATE");
+            $q->execute([$id]);
+            $inicio=$q->fetchColumn();
+            if (!$inicio) throw new DomainException('Turno indisponível ou já encerrado.');
+            $q=$this->db->prepare('SELECT id,inicio,fim FROM ponto_pausas WHERE turno=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
+            $q->execute([$id]);
+            $ultima=$q->fetch(PDO::FETCH_ASSOC);
+            $parado=$ultima && $ultima['fim']===null;
+            if ($hora<($ultima['fim'] ?? $ultima['inicio'] ?? $inicio)) {
+                throw new DomainException('O horário não pode ser anterior à última marcação.');
+            }
+            if ($acao==='voltar') {
+                if (!$parado) throw new DomainException('Não há pausa para encerrar.');
+                $this->db->prepare('UPDATE ponto_pausas SET fim=?,fechado_por=? WHERE id=? AND fim IS NULL')
+                    ->execute([$hora,$autor,$ultima['id']]);
+            } elseif ($parado) {
+                throw new DomainException('Registre a volta da pausa antes de continuar.');
+            } elseif ($acao==='saida') {
+                $this->db->prepare("UPDATE uo_registros_ponto SET fim=?,status='encerrado',updated_at=NOW() WHERE id=?")->execute([$hora,$id]);
+            } elseif (in_array($acao,['pausa','intervalo'],true)) {
+                $this->db->prepare('INSERT INTO ponto_pausas(turno,tipo,inicio,aberto_por) VALUES(?,?,?,?)')->execute([$id,$acao,$hora,$autor]);
+            } else throw new DomainException('Escolha uma marcação válida.');
+            $this->db->commit();
+        } catch (\Throwable $erro) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $erro;
         }
-
-        if ($registro['status'] === 'encerrado') {
-            throw new DomainException('Este registro de ponto já foi encerrado.');
-        }
-
-        if ($fim < $registro['inicio']) throw new DomainException('A saída não pode ser anterior à entrada.');
-
-        $sql = 'UPDATE uo_registros_ponto
-                SET fim = :fim, status = :status, updated_at = NOW()
-                WHERE id = :id AND fim IS NULL';
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindValue(':fim', $fim);
-        $stmt->bindValue(':status', 'encerrado');
-        $stmt->bindValue(':id', $registroId, PDO::PARAM_INT);
-        $stmt->execute();
-        if (!$stmt->rowCount()) throw new DomainException('A saída já foi registrada.');
     }
 
     public function abertos(): array
     {
-        $sql = "SELECT p.id, p.colaborador_id, u.nome AS colaborador_nome, p.inicio, p.observacao,
-                       TIMESTAMPDIFF(MINUTE, p.inicio, NOW()) AS minutos_decorridos
-                FROM uo_registros_ponto p
-                LEFT JOIN uo_usuarios u ON u.id = p.colaborador_id
-                WHERE p.status = 'aberto'
-                ORDER BY p.inicio DESC";
-        return $this->db->query($sql)->fetchAll();
+        return $this->listar(true);
     }
 
     public function todos(): array
     {
-        $sql = 'SELECT p.id, p.colaborador_id, u.nome AS colaborador_nome, p.inicio, p.fim,
-                       p.observacao, p.status,
-                       TIMESTAMPDIFF(MINUTE, p.inicio, COALESCE(p.fim, NOW())) AS duracao_minutos
-                FROM uo_registros_ponto p
-                LEFT JOIN uo_usuarios u ON u.id = p.colaborador_id
-                ORDER BY p.created_at DESC, p.id DESC';
-        return $this->db->query($sql)->fetchAll();
+        return $this->listar(false);
+    }
+
+    private function listar(bool $abertos): array
+    {
+        $sql="SELECT p.id,p.colaborador_id,u.nome colaborador_nome,p.inicio,p.fim,p.observacao,p.status,
+                     TIMESTAMPDIFF(SECOND,p.inicio,COALESCE(p.fim,NOW())) bruto
+              FROM uo_registros_ponto p LEFT JOIN uo_usuarios u ON u.id=p.colaborador_id";
+        $where=$abertos ? " WHERE p.status='aberto'" : '';
+        $registros=$this->db->query($sql.$where.' ORDER BY p.inicio DESC,p.id DESC')->fetchAll(PDO::FETCH_ASSOC);
+        $pausas=[];
+        foreach ($this->db->query("SELECT i.turno,i.tipo,i.inicio,i.fim,TIMESTAMPDIFF(SECOND,i.inicio,COALESCE(i.fim,NOW())) segundos
+            FROM ponto_pausas i JOIN uo_registros_ponto p ON p.id=i.turno".$where.' ORDER BY i.id', PDO::FETCH_ASSOC) as $i) {
+            $pausas[$i['turno']][]=$i;
+        }
+        foreach ($registros as &$r) {
+            $lista=$pausas[$r['id']] ?? [];
+            $ultima=end($lista);
+            $r['pausas']=$lista;
+            $r['em_pausa']=$ultima && !$ultima['fim'] ? $ultima['tipo'] : null;
+            $r['desconto']=array_sum(array_column($lista,'segundos'));
+            $r['liquido']=max(0,$r['bruto']-$r['desconto']);
+            $r['minutos_decorridos']=$r['duracao_minutos']=intdiv($r['liquido'],60);
+        }
+        return $registros;
     }
 }

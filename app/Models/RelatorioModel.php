@@ -103,10 +103,11 @@ class RelatorioModel extends Model
         $stmt = $this->db->prepare(
             "SELECT COALESCE(u.nome, CONCAT('Colaborador #', r.colaborador_id)) AS colaborador,
                     COUNT(*) AS turnos,
-                    COALESCE(SUM(TIMESTAMPDIFF(MINUTE, r.inicio, COALESCE(r.fim, NOW()))), 0) AS minutos_totais
+                    FLOOR(SUM(TIMESTAMPDIFF(SECOND,r.inicio,r.fim) -
+                    COALESCE((SELECT SUM(TIMESTAMPDIFF(SECOND,i.inicio,i.fim)) FROM ponto_pausas i WHERE i.turno=r.id),0))/60) AS minutos_totais
              FROM uo_registros_ponto r
              LEFT JOIN uo_usuarios u ON u.id = r.colaborador_id
-             WHERE DATE(r.inicio) BETWEEN :inicio AND :fim
+             WHERE r.status='encerrado' AND DATE(r.inicio) BETWEEN :inicio AND :fim
              GROUP BY r.colaborador_id, u.nome
              ORDER BY minutos_totais DESC"
         );

@@ -12,6 +12,7 @@ $campos=static function () use($csrfToken,$e) { ?>
 <?php };
 ?>
 <div class="ponto" data-agora="<?= time() ?>">
+    <a class="central-link" href="/ponto/horas">Banco de horas e extras <span>Ver relatório →</span></a>
     <?php if ($editar && $livres): ?>
     <section class="gein-card ponto-entrada">
         <h2>Quem está começando o turno?</h2>
@@ -44,7 +45,7 @@ $campos=static function () use($csrfToken,$e) { ?>
     <section class="gein-card gein-tab-panel active" id="ponto-tab-abertos">
         <h2>Quem está trabalhando?</h2>
         <?php if (!$abertos): ?><p>Ninguém registrou entrada ainda nesta unidade.</p>
-        <?php elseif ($editar): ?><p>Quando a pessoa terminar o turno, confirme a saída ao lado do nome dela.</p><?php endif ?>
+        <?php elseif ($editar): ?><p>Ao sair para uma pausa, escolha uma opção. Ao voltar, toque em Retomar trabalho. O sistema desconta as pausas automaticamente.</p><?php endif ?>
         <?php foreach ($abertos as $registro):
             $nome=$registro['colaborador_nome'] ?? ('Pessoa #'.$registro['colaborador_id']); ?>
             <article>
@@ -52,13 +53,26 @@ $campos=static function () use($csrfToken,$e) { ?>
                     <h3><?= $e($nome) ?><?= (int)$registro['colaborador_id']===Auth::id()?' (você)':'' ?></h3>
                     <p>Entrada em <?= $data($registro['inicio']) ?></p>
                     <?php if ($registro['observacao']): ?><p><?= $e($registro['observacao']) ?></p><?php endif ?>
-                    <strong data-inicio="<?= strtotime($registro['inicio']) ?>"><?= $duracao($registro['minutos_decorridos']) ?></strong> em turno
+                    <strong <?= !$registro['em_pausa']?'data-inicio="'.(strtotime($registro['inicio'])+$registro['desconto']).'"':'' ?>><?= $duracao($registro['minutos_decorridos']) ?></strong> trabalhados
+                    <?php if ($registro['em_pausa']): ?><p class="central-aviso">Em <?= $registro['em_pausa'] ?> desde <?= $data(end($registro['pausas'])['inicio']) ?></p><?php endif ?>
                 </div>
                 <?php if ($editar): ?>
+                <div class="ponto-acoes">
+                <?php if (!$registro['em_pausa']): ?>
                 <form method="post" action="/ponto/<?= (int)$registro['id'] ?>/encerrar" data-pessoa="<?= $e($nome) ?>">
                     <?php $campos() ?>
                     <button type="submit" class="gein-btn secondary">Registrar saída</button>
                 </form>
+                <?php endif ?>
+                <form method="post" action="/ponto/<?= (int)$registro['id'] ?>/pausa" data-pessoa="<?= $e($nome) ?>">
+                    <?php $campos(); if ($registro['em_pausa']): ?>
+                        <button class="gein-btn" name="acao" value="voltar">Retomar trabalho</button>
+                    <?php else: ?>
+                        <button class="gein-btn" name="acao" value="intervalo">Intervalo de refeição</button>
+                        <button class="gein-btn secondary" name="acao" value="pausa">Outra pausa</button>
+                    <?php endif ?>
+                </form>
+                </div>
                 <?php endif ?>
             </article>
         <?php endforeach ?>
@@ -74,14 +88,19 @@ $campos=static function () use($csrfToken,$e) { ?>
         <?php foreach ($registros as $registro):
             $nome=$registro['colaborador_nome'] ?? ('Pessoa #'.$registro['colaborador_id']); ?>
             <article data-nome="<?= $e($nome) ?>" data-dia="<?= substr($registro['inicio'],0,10) ?>"
-                data-segundos="<?= $registro['fim']?max(0,strtotime($registro['fim'])-strtotime($registro['inicio'])):'' ?>">
+                data-segundos="<?= $registro['fim']?$registro['liquido']:'' ?>">
                 <div>
                     <h3><?= $e($nome) ?></h3>
                     <p>Entrada em <?= $data($registro['inicio']) ?></p>
                     <p><?= $registro['fim']?'Saída em '.$data($registro['fim']):'Em andamento' ?></p>
                     <?php if ($registro['observacao']): ?><p><?= $e($registro['observacao']) ?></p><?php endif ?>
                 </div>
-                <strong <?= !$registro['fim']?'data-inicio="'.strtotime($registro['inicio']).'"':'' ?>><?= $duracao($registro['duracao_minutos']) ?></strong>
+                    <?php if ($registro['pausas']): ?>
+                        <details><summary>Pausas · <?= $duracao(intdiv($registro['desconto'],60)) ?></summary>
+                        <?php foreach ($registro['pausas'] as $i): ?><p><?= ucfirst($i['tipo']) ?> · <?= $data($i['inicio']) ?> até <?= $i['fim']?$data($i['fim']):'agora' ?></p><?php endforeach ?>
+                        </details>
+                    <?php endif ?>
+                <strong <?= !$registro['fim'] && !$registro['em_pausa']?'data-inicio="'.(strtotime($registro['inicio'])+$registro['desconto']).'"':'' ?>><?= $duracao($registro['duracao_minutos']) ?></strong>
             </article>
         <?php endforeach ?>
     </section>

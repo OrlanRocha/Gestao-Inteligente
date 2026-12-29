@@ -163,9 +163,11 @@
 </div>
 
 <section class="gein-card gein-tab-panel" id="rel-tab-ponto">
-    <h3>Horas Trabalhadas por Colaborador (Ponto)</h3>
+    <h3>Horas trabalhadas por pessoa</h3>
+    <p>Somente turnos encerrados, com as pausas já descontadas.</p>
+    <?php if (\App\Core\Auth::can('ponto')): ?><a class="gein-btn secondary" href="/ponto/horas?<?= htmlspecialchars(http_build_query(compact('inicio','fim'))) ?>">Ver extras e banco de horas</a><?php endif ?>
     <?php if (empty($horasPonto)): ?>
-        <p class="gein-muted">Nenhum turno registrado no período.</p>
+        <p class="gein-muted">Nenhum turno encerrado no período.</p>
     <?php else: ?>
         <div class="gein-table-wrap">
             <table class="gein-table">

@@ -13,7 +13,7 @@
     for (const form of ponto.querySelectorAll('form')) {
         form.addEventListener('submit',event=>{
             const pessoa=form.dataset.pessoa || form.elements.colaborador_id.selectedOptions[0].textContent;
-            const tipo=form.dataset.pessoa ? 'saída' : 'entrada';
+            const tipo=({intervalo:'intervalo de refeição',pausa:'pausa',voltar:'retorno'})[event.submitter?.value] || (form.dataset.pessoa ? 'saída' : 'entrada');
             const valor=form.elements.inicio?.value;
             const hora=valor ? 'em '+new Date(valor).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : 'agora';
             if (!confirm('Confirmar '+tipo+' de '+pessoa+' '+hora+'?')) event.preventDefault();
@@ -36,7 +36,7 @@
         const resumo=document.querySelector('#ponto-resumo');
         resumo.textContent=total ? (total===1?'1 turno encontrado':total+' turnos encontrados') : 'Nenhum turno encontrado.';
         if (encerrados) {
-            resumo.textContent+=' · '+Math.floor(segundos/3600)+'h '+String(Math.floor(segundos/60)%60).padStart(2,'0')+'min nos turnos encerrados';
+            resumo.textContent+=' · '+Math.floor(segundos/3600)+'h '+String(Math.floor(segundos/60)%60).padStart(2,'0')+'min nos turnos encerrados, já descontadas as pausas';
         }
     }
     nome.oninput=dia.oninput=filtrar;

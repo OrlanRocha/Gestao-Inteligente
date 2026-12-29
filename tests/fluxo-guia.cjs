@@ -231,7 +231,12 @@ async function run(){
             await b.waitForSelector('#ponto-tab-abertos article');
             await b.goto(central);
             await b.click('a[href="/ponto"]:has-text("Conferir ponto")');
-            const saida=b.locator('#ponto-tab-abertos form').first();
+            for (const passo of ['intervalo','voltar','pausa','voltar']) {
+                b.once('dialog',d=>d.accept());
+                await b.click('#ponto-tab-abertos button[value='+passo+']');
+                await b.waitForSelector('#ponto-tab-abertos button[value='+(passo==='voltar'?'intervalo':'voltar')+']');
+            }
+            const saida=b.locator('#ponto-tab-abertos form[action$="/encerrar"]').first();
             const erros=await saida.evaluate(async (form,colaborador)=>{
                 const dados=new FormData(form);
                 const enviar=async (url)=> (await fetch(url,{method:'POST',headers:{Accept:'application/json'},body:dados})).status;
@@ -258,7 +263,21 @@ async function run(){
             await b.waitForSelector('#ponto-resumo:has-text("min nos turnos encerrados")');
             await b.goto(central);
             assert.equal(await b.locator('a:has-text("Conferir ponto")').count(),0);
-            console.log('OK entrada, pendência, validação de horários, saída e histórico de ponto');
+            await b.goto('/ponto/horas');
+            await b.click('#definir-jornada summary');
+            await b.selectOption('#definir-jornada select[name=pessoa]',escolhido[0]);
+            await b.locator('.jornada-semana input').first().fill('08:00');
+            await b.click('#copiar-jornada');
+            await b.click('#definir-jornada button[type=submit]');
+            await b.click('#gm-confirm');
+            await b.waitForSelector('summary:has-text("Consultar jornadas")');
+            await b.click('summary:has-text("Conferir dia a dia")');
+            await b.waitForSelector('.jornada-pessoa:has-text("Saldo final")');
+            const csv=await b.request.get('http://'+host+'/ponto/horas?formato=csv');
+            assert.match(await csv.text(),/Saldo anterior/);
+            assert.ok(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+            if (process.env.GEIN_QA_HORAS) await b.screenshot({path:process.env.GEIN_QA_HORAS,fullPage:true});
+            console.log('OK entrada, pausas, saída, histórico, jornada e relatório CSV');
             await abrir(b,'estoque');
             const codigo=await b.inputValue('#np-sku');
             assert.match(codigo,/^[A-F0-9]{12}$/);

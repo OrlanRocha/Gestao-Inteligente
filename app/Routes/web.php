@@ -159,6 +159,9 @@ return static function (Router $router): void {
     $router->add('DELETE', '/fornecedores/{id}', 'FornecedorController@destroy', auth: true, permission: 'fornecedores');
 
     // Marcação de Ponto (permissão: ponto)
+    $router->add('POST', '/ponto/{id}/pausa', 'PontoController@pausa', auth: true, permission: 'ponto');
+    $router->add('GET', '/ponto/horas', 'PontoController@horas', auth: true, permission: 'ponto');
+    $router->add('POST', '/ponto/horas', 'PontoController@configurar', auth: true, roles: ['dono'], permission: 'ponto');
     $router->add('GET', '/ponto', 'PontoController@index', auth: true, permission: 'ponto');
     $router->add('POST', '/ponto', 'PontoController@abrir', auth: true, permission: 'ponto');
     $router->add('PUT', '/ponto/{id}/encerrar', 'PontoController@encerrar', auth: true, permission: 'ponto');

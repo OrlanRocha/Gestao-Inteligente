@@ -1,5 +1,9 @@
 // Cada campo marca o início de uma etapa. Preservamos os controles e regras do formulário original.
 const etapasCadastro = {
+    '/plataforma': [
+        ['nome','Quem vai atender os lojistas?', 'Informe o nome e o e-mail de trabalho do atendente.'],
+        ['senha','Como a pessoa vai entrar?', 'Crie uma senha inicial de pelo menos 12 caracteres. Ela não fica no rascunho.']
+    ],
     '/clientes': [
         ['razao_social','Quem é o cliente?', 'Use o nome completo ou a razão social e o CPF ou CNPJ.'],
         ['email','Como entrar em contato?', 'Se não tiver os dados de contato, pode continuar sem eles.']

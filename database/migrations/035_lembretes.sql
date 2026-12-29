@@ -1,0 +1,1 @@
+ALTER TABLE cadastro_rascunhos ADD COLUMN IF NOT EXISTS lembrar_em DATETIME NULL;

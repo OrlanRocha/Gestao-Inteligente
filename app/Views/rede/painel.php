@@ -44,7 +44,7 @@ $rota='/plataforma/saas';
         </form>
     </details>
     <?php if ($fila): ?>
-    <details open class="saas-empresa"><summary>Andamento dos cadastros</summary>
+    <details open id="andamento" class="saas-empresa"><summary>Andamento dos cadastros</summary>
         <div class="gein-table-wrap"><table class="gein-table"><thead><tr><th>Empresa</th><th>URL</th><th>Estado</th><th>Atualização</th></tr></thead>
         <tbody><?php foreach ($fila as $f): ?><tr><td><?= $e($f['empresa']) ?></td><td><?= $e($f['url']) ?></td><td><?= $e(['concluido'=>'Concluído','pendente'=>'Aguardando','processando'=>'Em andamento','falhou'=>'Falhou. Confira o domínio e contate o administrador.'][$f['estado']]) ?></td><td><?= date('d/m/Y H:i',strtotime($f['atualizado'])) ?></td></tr><?php endforeach ?></tbody></table></div>
         <a href="/plataforma">Atualizar andamento</a>

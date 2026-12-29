@@ -1563,3 +1563,6 @@ CREATE TABLE IF NOT EXISTS cadastro_rascunhos (
     PRIMARY KEY (usuario_id, unidade_id, cadastro),
     INDEX (atualizado)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 035_lembretes.sql
+ALTER TABLE cadastro_rascunhos ADD COLUMN IF NOT EXISTS lembrar_em DATETIME NULL;

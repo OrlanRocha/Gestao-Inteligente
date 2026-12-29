@@ -147,3 +147,13 @@ Abra o mesmo cadastro com o mesmo usuário, empresa e filial para continuar em o
 Há um rascunho por cadastro e por usuário na unidade. A ficha técnica é separada por produto. Os rascunhos podem incluir documentos, endereços e contatos. Restrinja o acesso ao banco e aos backups. Após 30 dias sem alterações o rascunho expira. A próxima consulta remove registros expirados em lotes. Uma confirmação bem-sucedida limpa a versão enviada. Em caso de conflito, reabra o formulário antes de continuar.
 
 O guia cobre novos registros de empresas, lojistas, assinaturas, perfis, cupons dos planos, clientes, fornecedores, usuários, entregadores, produtos, ingredientes, cupons da loja, caixas, filiais, contas, compras e avisos. O cadastro rápido da primeira venda conserva a tela única com rascunho. Edições, operações de caixa, pagamentos e configurações de integração não são rascunhos.
+
+### Central de rascunhos e pendências
+
+Depois da 034, aplique [035_lembretes.sql](database/migrations/035_lembretes.sql) na base principal e nas bases das lojas antes de publicar a atualização. Para instalações novas, use o SQL consolidado.
+
+Abra **Rascunhos e pendências** no menu ou no início do painel. A rota é `/dashboard/pendencias`. A central respeita o usuário, a filial ativa e as permissões atuais. Escolha **Continuar** para retomar a etapa salva. Se um campo obrigatório estiver faltando, o guia volta até ele.
+
+Em **Lembrete e opções**, escolha uma hora ou 24 horas. O aviso aparece dentro do GEIN ao abrir uma página após o horário escolhido, na mesma unidade. Não há envio externo. Você pode cancelar o lembrete ou descartar o rascunho. O lembrete não renova o prazo de 30 dias.
+
+A administração vê chamados em aberto e, na instalação principal multiempresa, falhas entre os 20 cadastros mais recentes. A loja vê pedidos em aberto, estoque baixo e avisos não lidos conforme o perfil.

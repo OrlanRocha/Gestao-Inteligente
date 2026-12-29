@@ -23,3 +23,25 @@ form.passos [hidden]{display:none!important}
 form.passos.gein-form-stack{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-width:0}
 form.passos.gein-form-stack :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;min-width:0}
 form.passos .passos-resumo{width:100%}
+
+.central-link,.central-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 20px;padding:16px 20px;border-radius:14px;background:var(--adm-tint);color:var(--adm-teal);font-weight:600}
+.central-link span{margin-left:auto}
+.central{line-height:1.5;color:var(--adm-ink);overflow-wrap:anywhere}
+.central-intro details{max-width:32rem;font-weight:400}
+.central-intro ol{padding-left:22px}
+.central summary{cursor:pointer;font-weight:600;color:var(--adm-teal);padding:10px 0}
+.central-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
+.central h2{font-size:1.2rem;margin:0 0 14px}
+.central h3{font-size:1.1rem;margin:4px 0 10px}
+.central :is(h2,h3) span{background:var(--adm-tint);color:var(--adm-teal);padding:2px 9px;border-radius:20px;font-size:.9rem}
+.central p,.central small{color:var(--adm-dim);font-weight:400;margin:6px 0 14px}
+.central small{font-size:.9rem}
+.central .central-intro p{margin:3px 0}
+.central .central-item{border-left:4px solid var(--adm-action)}
+.central progress{display:block;accent-color:var(--adm-action);width:100%;height:9px;margin-bottom:8px}
+.central-aviso{display:block;width:fit-content;padding:4px 10px;background:#fff1ce;color:#744200;border-radius:6px;margin-bottom:8px}
+.central-acoes,.central-acoes form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.central-acoes details[open],.central-acoes small{flex-basis:100%}
+.central-acoes small{margin:0}
+form.passos,#op-quick,#titulo-tarefas,#chamados{scroll-margin-top:110px}
+@media(max-width:840px){.central-grid{grid-template-columns:1fr}.central .gein-btn{width:100%}.central-acoes{gap:4px}}

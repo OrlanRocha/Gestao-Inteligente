@@ -26,7 +26,15 @@ try {
         'email'=>'dono@example.org','admin'=>'gestao@example.org','senha'=>$senha,'senha_admin'=>strrev($senha),'plano'=>2]);
     echo $senha.PHP_EOL;
     flush();
-    if (trim((string)fgets(STDIN))!=='verificar') return;
+    $comando=trim((string)fgets(STDIN));
+    if ($comando==='lembrete') {
+        $db->exec("UPDATE cadastro_rascunhos SET lembrar_em=NOW()-INTERVAL 1 MINUTE, atualizado=atualizado
+            WHERE cadastro='/clientes' AND lembrar_em IS NOT NULL");
+        echo "OK simulação do horário do lembrete".PHP_EOL;
+        flush();
+        $comando=trim((string)fgets(STDIN));
+    }
+    if ($comando!=='verificar') return;
     if ((int)$db->query("SELECT COUNT(*) FROM cadastro_rascunhos")->fetchColumn()!==0) {
         throw new RuntimeException('Rascunho concluído ou descartado ainda presente.');
     }

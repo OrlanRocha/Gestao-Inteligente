@@ -163,8 +163,11 @@ async function run(){
             await gestor.fill('[name=nome_fantasia]','Flor de Maio');
             await gestor.fill('[name=senha_inicial]','segredo-de-teste');
             await salvo(gestor);
-            await gestor.reload();
-            await gestor.click('#btn-novo-lojista');
+            const central='/dashboard/pendencias';
+            await gestor.goto(central);
+            await gestor.click('.central-item:has-text("Flor de Maio") a');
+            await a.goto(central);
+            assert.equal(await a.locator('.central-item').count(),0);
             await gestor.waitForSelector('.passos-rascunho:has-text("Retomamos")');
             assert.equal(await gestor.inputValue('[name=nome_fantasia]'),'Flor de Maio');
             assert.equal(await gestor.inputValue('[name=senha_inicial]'),'');
@@ -179,8 +182,28 @@ async function run(){
                 await a.waitForSelector('form.passos:has([name='+field+']) .passos-rascunho:has-text("Salvamos")',{state:'attached'});
             }
             for (const p of [a,b]) {
-                await p.goto('/clientes');
-                await p.click('#btn-novo-cliente');
+                if (p===a) {
+                    await p.goto('/clientes');
+                    await p.click('#btn-novo-cliente');
+                } else {
+                    await p.goto(central);
+                    const item=p.locator('.central-item[data-cadastro="/clientes"]');
+                    await item.locator('summary').click();
+                    await item.locator('button[value=hora]').click();
+                    await item.getByText(/Lembrete marcado/).waitFor();
+                    const simulado=once(fixture.stdout,'data');
+                    fixture.stdin.write('lembrete\n');
+                    await simulado;
+                    await p.goto('/dashboard');
+                    await p.locator('.central-link:has-text("Lembretes de cadastro (1)")').click();
+                    await item.getByText('Hora de continuar').waitFor();
+                    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+                    if (process.env.GEIN_QA_CENTRAL) await p.screenshot({path:process.env.GEIN_QA_CENTRAL});
+                    await item.locator('summary').click();
+                    await item.locator('button[value=cancelar]').click();
+                    await p.waitForFunction(()=>document.querySelector('.central-item') && !document.querySelector('.central-item button[value=cancelar]'));
+                    await item.locator('a').click();
+                }
                 if (p===a) {
                     await p.fill('#nc-nome','Ana');
                     await p.fill('#nc-doc','12345678901');
@@ -197,6 +220,9 @@ async function run(){
             await a.waitForSelector('.passos-rascunho:has-text("outra janela")');
             await descartar(b);
             assert.equal(await b.inputValue('#nc-nome'),'');
+            await b.goto(central);
+            assert.equal(await b.locator('.central-item').count(),0);
+            console.log('OK central, acesso por perfil, atalhos e lembretes');
             console.log('OK rascunhos administrativos, senha excluída, retomada em outra sessão, conflito e descarte');
             await abrir(b,'estoque');
             const codigo=await b.inputValue('#np-sku');

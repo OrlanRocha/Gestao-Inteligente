@@ -60,11 +60,18 @@ use App\Models\PerfilModel;
         $lojaLogo = (string) ($empresaInfo['logo'] ?? '/assets/images/defaultLoja.png');
         $planoNome = (string) ($empresaInfo['plano_nome'] ?? 'Profissional');
         $path = (string) ($currentPath ?? '/');
+        $central='/dashboard/pendencias';
+        $mostrarCentral=Auth::check() && empty($authUser['somente_plano']);
+        $lembretes=0;
+        if ($mostrarCentral && $path!==$central) {
+            $lembretes=count(\App\Services\Rascunhos::listar(true));
+        }
         $breadcrumbTitle = (string) ($title ?? 'Dashboard');
     ?>
 
     <div class="nav-mobile">
         <ul class="nav">
+            <?php if ($mostrarCentral): ?><a href="<?= $central ?>"><li class="btn-nav">Rascunhos e pendências</li></a><?php endif ?>
             <?php if ($plataforma): ?>
             <a href="/plataforma"><li class="btn-nav">Empresas e suporte</li></a>
             <?php if ($isSuperAdmin): foreach (['/planos/recursos'=>'Planos e limites','/pagamentos'=>'Cobranças','/pagamentos/central?escopo=plataforma'=>'Receita e cancelamentos','/integracoes'=>'Integrações','/logs'=>'Histórico de ações'] as $link=>$nome): ?>
@@ -285,6 +292,9 @@ use App\Models\PerfilModel;
                                 array_unshift($navGroups['vendas']['items'],['href'=>'/rede','label'=>'Unidades da rede','icon'=>'store','active'=>$path==='/rede']);
                             }
                             $activeGroupKey = null;
+                            if ($mostrarCentral) array_unshift($navGroups[$plataforma?'super_admin':'gestao']['items'],[
+                                'href'=>$central,'label'=>'Rascunhos e pendências','icon'=>'bell','active'=>$path===$central,
+                            ]);
                             foreach ($navGroups as $gKey => $grp) {
                                 foreach ($grp['items'] as $it) {
                                     if (!empty($it['active'])) {
@@ -342,6 +352,11 @@ use App\Models\PerfilModel;
                         <?php endif; ?>
 
                         <?php if (!$plataforma): require __DIR__.'/atalhos.php'; endif ?>
+                        <?php if ($mostrarCentral && ($lembretes || in_array($path,['/dashboard','/painel','/plataforma'],true))): ?>
+                            <a class="central-link" href="<?= $central ?>"><?= Icon::svg('bell') ?>
+                                <?= $lembretes ? 'Lembretes de cadastro ('.$lembretes.')' : 'Rascunhos e pendências' ?> <span>Ver agora →</span>
+                            </a>
+                        <?php endif ?>
                         <?= $content ?? '' ?>
                     </div>
                 </div>
@@ -389,5 +404,6 @@ use App\Models\PerfilModel;
     <script src="/assets/js/rascunhos.js" data-csrf="<?= htmlspecialchars($csrfToken,ENT_QUOTES,'UTF-8') ?>" data-uo="<?= Auth::unidade() ?>"></script>
     <script src="/assets/js/passos.js"></script>
     <script src="/assets/js/app.js"></script>
+    <script defer src="/assets/js/pendencias.js"></script>
 </body>
 </html>

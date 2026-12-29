@@ -18,11 +18,19 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
 ?>
 <div class="ponto jornada">
     <a class="gein-btn secondary" href="/ponto">← Voltar ao ponto</a>
+    <div class="gein-tabs" role="tablist" aria-label="Banco de horas">
+        <button type="button" role="tab" class="gein-tab-btn active" data-tab-target="horas-resumo">Resumo</button>
+        <button type="button" role="tab" class="gein-tab-btn" data-tab-target="horas-equipe">Por pessoa</button>
+        <?php if (Auth::isDono()): ?>
+        <button type="button" role="tab" class="gein-tab-btn" data-tab-target="horas-jornada">Jornada</button>
+        <button type="button" role="tab" class="gein-tab-btn" data-tab-target="horas-ajustes">Ajustes</button>
+        <?php endif ?>
+    </div>
     <?php if (Auth::isDono()): ?>
-    <section class="gein-card">
+    <section class="gein-card gein-tab-panel" id="horas-jornada">
         <h2>Configurar <?= $e($unidades[Auth::unidade()]) ?></h2>
         <p>Primeiro informe a jornada de cada pessoa. Sem essa informação, só contamos o tempo trabalhado.</p>
-        <details id="definir-jornada">
+        <details open id="definir-jornada">
             <summary>Definir horas por dia</summary>
             <form method="post" action="/ponto/horas" class="gein-form-stack" data-confirm="A nova jornada recalcula os dias desde a data escolhida até a próxima jornada cadastrada. Deseja continuar?">
                 <input type="hidden" name="acao" value="jornada">
@@ -38,7 +46,15 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
                 <button type="submit" class="gein-btn">Salvar jornada</button>
             </form>
         </details>
-        <details>
+        <?php if ($escalas): ?><details class="escalas" data-paginar="4"><summary>Consultar jornadas cadastradas</summary>
+            <?php foreach ($escalas as $j): ?><p><strong><?= $e($j['nome'] ?? '#'.$j['colaborador_id']) ?></strong> · Desde <?= date('d/m/Y',strtotime($j['desde'])) ?> · <?= $j['destino']==='banco'?'Extras no banco':'Extras à parte' ?><br>
+                <?php foreach (json_decode($j['semana'],true) as $i=>$m): ?><?= $dias[$i] ?> <?= $tempo($m*60) ?> · <?php endforeach ?>
+            </p><?php endforeach ?>
+        </details><?php endif ?>
+    </section>
+    <section class="gein-card gein-tab-panel" id="horas-ajustes">
+        <h2>Ajustar o banco · <?= $e($unidades[Auth::unidade()]) ?></h2>
+        <details open>
             <summary>Registrar folga compensada ou corrigir saldo</summary>
             <p>Use apenas para horas que ainda não foram contabilizadas. Uma folga de dia inteiro sem ponto precisa de um débito para consumir o saldo.</p>
             <form method="post" action="/ponto/horas" class="ponto-filtros" data-confirm="Este lançamento ficará no histórico. Confirmar o ajuste?">
@@ -51,15 +67,11 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
                 <button type="submit" class="gein-btn">Confirmar ajuste</button>
             </form>
         </details>
-        <?php if ($escalas): ?><details><summary>Consultar jornadas cadastradas</summary>
-            <?php foreach ($escalas as $j): ?><p><strong><?= $e($j['nome'] ?? '#'.$j['colaborador_id']) ?></strong> · Desde <?= date('d/m/Y',strtotime($j['desde'])) ?> · <?= $j['destino']==='banco'?'Extras no banco':'Extras à parte' ?><br>
-                <?php foreach (json_decode($j['semana'],true) as $i=>$m): ?><?= $dias[$i] ?> <?= $tempo($m*60) ?> · <?php endforeach ?>
-            </p><?php endforeach ?>
-        </details><?php endif ?>
     </section>
     <?php endif ?>
-    <section class="gein-card">
-        <h2>Relatório de horas</h2>
+    <section class="gein-card" id="horas-filtro">
+        <details>
+        <summary>Filtrar ou baixar CSV · <?= $e($filial==='todas'?'Todas as filiais':$unidades[(int)$filial]) ?> · <?= $e($pessoas[$pessoa] ?? 'Todos') ?> · <?= date('d/m/Y',strtotime($inicio)) ?> a <?= date('d/m/Y',strtotime($fim)) ?></summary>
         <form method="get" action="/ponto/horas" class="ponto-filtros">
             <label>Filial<select name="filial">
                 <?php if (Auth::isDono()): ?><option value="todas" <?= $filial==='todas'?'selected':'' ?>>Todas as filiais</option><?php endif ?>
@@ -73,12 +85,14 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
             <button class="gein-btn">Ver relatório</button>
             <button class="gein-btn secondary" name="formato" value="csv">Baixar CSV</button>
         </form>
+        </details>
         <details><summary>Como calculamos as horas?</summary>
             <p>Somamos os turnos encerrados no dia da entrada, mesmo quando terminam no dia seguinte. Subtraímos os intervalos e as outras pausas. Se houver turno aberto, a diferença desse dia aguarda a saída.</p>
             <p>O tempo abaixo da jornada reduz o saldo. O que passar dela vira hora extra e só aumenta o saldo se a jornada indicar essa opção. Um dia sem entrada não gera débito automático. O saldo considera também os ajustes e dias anteriores ao período escolhido.</p>
         </details>
         <?php if (!$relatorio): ?><p>Nenhum turno ou saldo para estes filtros. Confira o período e a filial.</p><?php endif ?>
     </section>
+    <div class="gein-tab-panel active" id="horas-resumo">
     <?php
     $totais=[];
     foreach ($relatorio as $r) {
@@ -87,7 +101,7 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
         }
     }
     if ($totais): ?>
-        <section class="gein-card">
+        <section class="gein-card" data-paginar="5">
             <h2>Totais por filial</h2>
             <?php foreach ($totais as $id=>$t): ?>
                 <article><div>
@@ -98,6 +112,8 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
             <?php endforeach ?>
         </section>
     <?php endif ?>
+    </div>
+    <div class="gein-tab-panel" id="horas-equipe" data-paginar="3">
     <?php foreach ($relatorio as $r): ?>
         <section class="gein-card jornada-pessoa">
             <h2><?= $e($r['nome']) ?> · #<?= (int)$r['id'] ?> · <?= $e($r['filial']) ?></h2>
@@ -106,7 +122,7 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
                     <div><?= $nome ?><strong><?= $tempo($r[$k]) ?></strong></div>
                 <?php endforeach ?>
             </div>
-            <?php if ($r['dias']): ?><details><summary>Conferir dia a dia</summary>
+            <?php if ($r['dias']): ?><details data-paginar="5"><summary>Conferir dia a dia</summary>
                 <?php foreach ($r['dias'] as $dia=>$v): ?>
                     <article><div>
                         <h3><?= date('d/m/Y',strtotime($dia)) ?></h3>
@@ -120,7 +136,9 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
             </details><?php endif ?>
         </section>
     <?php endforeach ?>
+    </div>
 </div>
+<script defer src="/assets/js/paginacao-ponto.js"></script>
 <script>
 document.querySelector('#copiar-jornada')?.addEventListener('click',event=>{
     const dias=event.target.form.querySelectorAll('.jornada-semana input');

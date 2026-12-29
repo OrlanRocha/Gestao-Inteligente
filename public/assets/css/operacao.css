@@ -160,3 +160,12 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 .jornada summary{line-height:1.5}
 .jornada .ponto-filtros label{flex-basis:160px}
 @media(max-width:620px){.ponto-acoes,.ponto-acoes form{width:100%}.jornada .ponto-filtros label{flex-basis:100%}}
+
+.ponto .fora-pagina,.ponto [hidden]{display:none!important}
+.ponto .paginas-ponto{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px}
+.ponto .paginas-ponto .gein-btn{width:auto;flex:0 1 auto}
+.ponto .paginas-ponto span{white-space:nowrap}
+.ponto .gein-tab-panel,.ponto [data-paginar]{scroll-margin-top:104px}
+.ponto .gein-tabs{margin:14px 0}
+.ponto .gein-tab-btn{flex:1;justify-content:center}
+.jornada #horas-filtro{padding-top:6px;padding-bottom:6px}

@@ -13,10 +13,15 @@ $campos=static function () use($csrfToken,$e) { ?>
 ?>
 <div class="ponto" data-agora="<?= time() ?>">
     <a class="central-link" href="/ponto/horas">Banco de horas e extras <span>Ver relatório →</span></a>
+    <div class="gein-tabs" role="tablist">
+        <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="ponto-tab-abertos">Em turno (<?= count($abertos) ?>)</button>
+        <?php if ($editar && $livres): ?><button type="button" class="gein-tab-btn" role="tab" data-tab-target="ponto-tab-entrada">Entrada</button><?php endif ?>
+        <button type="button" class="gein-tab-btn" role="tab" data-tab-target="ponto-tab-historico">Histórico</button>
+    </div>
     <?php if ($editar && $livres): ?>
-    <section class="gein-card ponto-entrada">
+    <section class="gein-card gein-tab-panel ponto-entrada" id="ponto-tab-entrada">
         <h2>Quem está começando o turno?</h2>
-        <p>Escolha a pessoa e confirme a entrada. Quem já entrou aparece na lista abaixo.</p>
+        <p>Escolha a pessoa e confirme a entrada. Veja quem já entrou na aba Em turno.</p>
         <form method="post" action="/ponto" id="ponto-entrada">
             <?php $campos() ?>
             <label>Nome da pessoa
@@ -38,11 +43,7 @@ $campos=static function () use($csrfToken,$e) { ?>
     <?php elseif ($editar && !$abertos): ?>
         <p class="gein-card">Não há pessoas ativas nesta unidade. Confira o cadastro da equipe.</p>
     <?php endif ?>
-    <div class="gein-tabs" role="tablist">
-        <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="ponto-tab-abertos">Em turno (<?= count($abertos) ?>)</button>
-        <button type="button" class="gein-tab-btn" role="tab" data-tab-target="ponto-tab-historico">Histórico</button>
-    </div>
-    <section class="gein-card gein-tab-panel active" id="ponto-tab-abertos">
+    <section class="gein-card gein-tab-panel active" id="ponto-tab-abertos" data-paginar="5">
         <h2>Quem está trabalhando?</h2>
         <?php if (!$abertos): ?><p>Ninguém registrou entrada ainda nesta unidade.</p>
         <?php elseif ($editar): ?><p>Ao sair para uma pausa, escolha uma opção. Ao voltar, toque em Retomar trabalho. O sistema desconta as pausas automaticamente.</p><?php endif ?>
@@ -105,4 +106,5 @@ $campos=static function () use($csrfToken,$e) { ?>
         <?php endforeach ?>
     </section>
 </div>
+<script defer src="/assets/js/paginacao-ponto.js"></script>
 <script defer src="/assets/js/ponto.js"></script>

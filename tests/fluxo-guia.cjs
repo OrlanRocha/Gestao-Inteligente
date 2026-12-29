@@ -91,6 +91,7 @@ async function run(){
             const item=p.locator('[data-step="'+etapa+'"]');
             if(!await item.evaluate(e=>e.open)) await item.locator('summary').click();
             await item.locator('a').click();
+            if (['estoque','produtos'].includes(etapa)) await p.waitForSelector('#gein-side-modal form.passos:not([inert])');
         };
         assert.equal(await a.textContent('#op-progress'),'0 de 6');
         const invalido=await a.request.post('/dashboard/guia',{data:{_uo:'0',alteracoes:{delivery:true}}});
@@ -261,16 +262,35 @@ async function run(){
             await b.waitForSelector('#ponto-resumo:has-text("Nenhum")');
             await b.click('#ponto-limpar');
             await b.waitForSelector('#ponto-resumo:has-text("min nos turnos encerrados")');
+            // Simula uma lista longa no navegador sem alterar o ponto no banco.
+            await b.locator('#ponto-tab-historico article').first().evaluate(linha=>{
+                for (let i=0;i<6;i++) {
+                    const copia=linha.cloneNode(true);
+                    copia.dataset.nome='Registro '+i;
+                    linha.after(copia);
+                }
+            });
+            await b.click('#ponto-limpar');
+            const historico=b.locator('#ponto-tab-historico');
+            assert.equal(await historico.locator('article:visible').count(),5);
+            await historico.getByText('Próxima',{exact:true}).click();
+            assert.equal(await historico.locator('article:visible').count(),2);
+            await b.fill('#ponto-nome','Registro 5');
+            assert.equal(await historico.locator('article:visible').count(),1);
+            assert.equal(await historico.locator('.paginas-ponto').isVisible(),false);
             await b.goto(central);
             assert.equal(await b.locator('a:has-text("Conferir ponto")').count(),0);
             await b.goto('/ponto/horas');
-            await b.click('#definir-jornada summary');
+            await b.click('[data-tab-target=horas-jornada]');
             await b.selectOption('#definir-jornada select[name=pessoa]',escolhido[0]);
             await b.locator('.jornada-semana input').first().fill('08:00');
             await b.click('#copiar-jornada');
             await b.click('#definir-jornada button[type=submit]');
             await b.click('#gm-confirm');
-            await b.waitForSelector('summary:has-text("Consultar jornadas")');
+            await b.waitForSelector('summary:has-text("Consultar jornadas")',{state:'attached'});
+            await b.click('[data-tab-target=horas-ajustes]');
+            await b.waitForSelector('#horas-ajustes [name=motivo]');
+            await b.click('[data-tab-target=horas-equipe]');
             await b.click('summary:has-text("Conferir dia a dia")');
             await b.waitForSelector('.jornada-pessoa:has-text("Saldo final")');
             const csv=await b.request.get('http://'+host+'/ponto/horas?formato=csv');

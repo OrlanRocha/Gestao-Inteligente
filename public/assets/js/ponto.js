@@ -22,6 +22,7 @@
     const nome=document.querySelector('#ponto-nome');
     const dia=document.querySelector('#ponto-dia');
     const normalizar=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const paginar=window.paginarPonto(document.getElementById('ponto-tab-historico'),5);
     function filtrar() {
         let total=0, segundos=0, encerrados=0;
         for (const linha of ponto.querySelectorAll('article[data-dia]')) {
@@ -33,6 +34,7 @@
                 encerrados++;
             }
         }
+        paginar();
         const resumo=document.querySelector('#ponto-resumo');
         resumo.textContent=total ? (total===1?'1 turno encontrado':total+' turnos encontrados') : 'Nenhum turno encontrado.';
         if (encerrados) {

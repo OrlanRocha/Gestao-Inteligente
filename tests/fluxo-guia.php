@@ -28,8 +28,10 @@ try {
     flush();
     $comando=trim((string)fgets(STDIN));
     if ($comando==='lembrete') {
-        $db->exec("UPDATE cadastro_rascunhos SET lembrar_em=NOW()-INTERVAL 1 MINUTE, atualizado=atualizado
+        // A conexão da fixture pode estar em UTC. Use o horário gravado pela aplicação.
+        $afetados=$db->exec("UPDATE cadastro_rascunhos SET lembrar_em=lembrar_em-INTERVAL 61 MINUTE, atualizado=atualizado
             WHERE cadastro='/clientes' AND lembrar_em IS NOT NULL");
+        if ($afetados!==1) throw new RuntimeException('Esperado um lembrete de cliente.');
         echo "OK simulação do horário do lembrete".PHP_EOL;
         flush();
         $comando=trim((string)fgets(STDIN));

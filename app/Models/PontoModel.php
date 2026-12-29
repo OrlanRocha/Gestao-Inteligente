@@ -16,6 +16,7 @@ class PontoModel extends Model
 
         $this->db->beginTransaction();
         try {
+            (new FolhaModel($this->db))->exigirAberto($dados['inicio']);
             // Serializa duas tentativas simultâneas de entrada para a mesma pessoa.
             $lock=$this->db->prepare('SELECT id FROM uo_usuarios WHERE id=? AND ativo=1 FOR UPDATE');
             $lock->execute([$colaboradorId]);
@@ -63,9 +64,11 @@ class PontoModel extends Model
     {
         $this->db->beginTransaction();
         try {
+            $ultimo=(new FolhaModel($this->db))->travar();
             $q=$this->db->prepare("SELECT inicio FROM uo_registros_ponto WHERE id=? AND status='aberto' FOR UPDATE");
             $q->execute([$id]);
             $inicio=$q->fetchColumn();
+            if ($inicio && substr($inicio,0,7)<=$ultimo) throw new DomainException('Este turno pertence a um período fechado.');
             if (!$inicio) throw new DomainException('Turno indisponível ou já encerrado.');
             $q=$this->db->prepare('SELECT id,inicio,fim FROM ponto_pausas WHERE turno=? ORDER BY id DESC LIMIT 1 FOR UPDATE');
             $q->execute([$id]);

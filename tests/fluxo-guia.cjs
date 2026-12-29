@@ -149,6 +149,8 @@ async function run(){
             });
             assert.deepEqual(status,[403,403,403,422]);
             const gestor=await login(1280,true);
+            const restrito=await gestor.request.get('http://'+host+'/ponto/folha?csv=1',{headers:{Accept:'application/json'}});
+            assert.equal(restrito.status(),403);
             const verificarGuia=async (p,url,botao)=>{
                 console.log('Verificando',url);
                 await p.goto(url);
@@ -283,6 +285,7 @@ async function run(){
             await b.goto('/ponto/horas');
             await b.click('[data-tab-target=horas-jornada]');
             await b.selectOption('#definir-jornada select[name=pessoa]',escolhido[0]);
+            await b.fill('#definir-jornada input[name=dia]','2025-04-30');
             await b.locator('.jornada-semana input').first().fill('08:00');
             await b.click('#copiar-jornada');
             await b.click('#definir-jornada button[type=submit]');
@@ -298,6 +301,28 @@ async function run(){
             assert.ok(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
             if (process.env.GEIN_QA_HORAS) await b.screenshot({path:process.env.GEIN_QA_HORAS,fullPage:true});
             console.log('OK entrada, pausas, saída, histórico, jornada e relatório CSV');
+            await b.goto('/ponto/folha?mes=2025-04');
+            const pagamento=b.locator('#folha-dados');
+            await pagamento.locator('select[name=modo]').selectOption('folha');
+            await pagamento.locator('[name=salario]').fill('2200,00');
+            await pagamento.locator('[name=divisor]').fill('220');
+            await pagamento.locator('[name=entrada]').fill('08:00');
+            await pagamento.locator('[name=inss]').fill('150');
+            await pagamento.locator('[name=irrf]').fill('0');
+            assert.ok(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+            if (process.env.GEIN_QA_FOLHA) await b.screenshot({path:process.env.GEIN_QA_FOLHA,fullPage:true});
+            await pagamento.getByText('Salvar e conferir o ponto').click();
+            await b.selectOption('select[aria-label="Ausência em 2025-04-30"]','falta');
+            await b.click('text=Salvar e conferir valores');
+            await b.waitForSelector('.folha-linha:has-text("1.970,00")');
+            await b.click('text=Conferir total da filial');
+            await b.check('.folha-check input');
+            await b.click('text=Fechar mês da filial');
+            await b.click('#gm-confirm');
+            await b.waitForSelector('summary:has-text("Reabrir para corrigir")');
+            const pago=await b.request.get('http://'+host+'/ponto/folha?mes=2025-04&csv=1');
+            assert.match(await pago.text(),/1970,00/);
+            console.log('OK fechamento mensal e demonstrativo por filial');
             await abrir(b,'estoque');
             const codigo=await b.inputValue('#np-sku');
             assert.match(codigo,/^[A-F0-9]{12}$/);

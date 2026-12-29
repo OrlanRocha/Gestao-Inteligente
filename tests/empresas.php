@@ -52,6 +52,8 @@ try {
         'arquivos, filiais, faturamento, configurações e contrato isolados');
     require __DIR__.'/jornada.php';
     testarJornada($bancos[$lista['norte']['database']]);
+    require __DIR__.'/folha.php';
+    testarFolha($bancos[$lista['norte']['database']]);
     require __DIR__.'/painel.php';
     $lista['sul']['database']=$lista['norte']['database'];
     file_put_contents($tmp,json_encode($lista));

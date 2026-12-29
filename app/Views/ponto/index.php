@@ -13,6 +13,7 @@ $campos=static function () use($csrfToken,$e) { ?>
 ?>
 <div class="ponto" data-agora="<?= time() ?>">
     <a class="central-link" href="/ponto/horas">Banco de horas e extras <span>Ver relatório →</span></a>
+    <?php if (Auth::isDono()): ?><a class="central-link" href="/ponto/folha">Fechamento mensal <span>Ver folha →</span></a><?php endif ?>
     <div class="gein-tabs" role="tablist">
         <button type="button" class="gein-tab-btn active" role="tab" data-tab-target="ponto-tab-abertos">Em turno (<?= count($abertos) ?>)</button>
         <?php if ($editar && $livres): ?><button type="button" class="gein-tab-btn" role="tab" data-tab-target="ponto-tab-entrada">Entrada</button><?php endif ?>

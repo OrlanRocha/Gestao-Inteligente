@@ -1,0 +1,56 @@
+<?php
+declare(strict_types=1);
+
+use App\Models\{FolhaModel,JornadaModel,PontoModel};
+use App\Services\CalculoFolha;
+
+function testarFolha(PDO $db): void
+{
+    $recusar=static function(callable $fn): void {
+        try { $fn(); } catch (DomainException) { return; }
+        throw new RuntimeException('Esperada recusa do fechamento ou alteração.');
+    };
+    $f=new FolhaModel($db);
+    $p=new PontoModel($db);
+    $j=new JornadaModel($db);
+    $mes='2025-04';
+    $db->exec('SET @gein_uo=1');
+    $regra=['acao'=>'jornada','pessoa'=>2,'semana'=>array_fill(1,7,'08:00'),'dia'=>'2025-04-27','destino'=>'separado'];
+    $j->configurar($regra,2);
+    $id=$p->abrir(['colaborador_id'=>2,'inicio'=>'2025-04-27 20:15:00']);
+    $p->marcar($id,'intervalo','2025-04-27 23:45:00',2);
+    $p->marcar($id,'voltar','2025-04-28 00:15:00',2);
+    $cfg=['mes'=>$mes,'acao'=>'salvar','modo'=>'folha','pessoa'=>2,'salario'=>'2200,00','divisor'=>'220','tolerancia'=>5,'entrada'=>'20:00',
+        'extra'=>'50','noturno'=>'20','percentual'=>'10','adicional'=>'100','desconto'=>'30','inss'=>'150','irrf'=>'0','dependentes'=>'0'];
+    $gravar=static fn($d)=>$f->gravar($d+['mes'=>$mes,'versao'=>$f->resumo($mes)['versao']],2);
+    $gravar($cfg);
+    $fechar=['acao'=>'fechar','conferido'=>1];
+    $recusar(fn()=>$gravar($fechar));
+    $p->encerrar($id,'2025-04-28 05:45:00');
+    $recusar(fn()=>$gravar($fechar));
+    $gravar(['acao'=>'salvar','aba'=>'ponto','pessoa'=>2,'ausencias'=>['2025-04-28'=>'abono','2025-04-29'=>'falta','2025-04-30'=>'folga']]);
+    $antes=$f->resumo($mes);
+    $r=$antes['itens'][2];
+    validarEmpresa($r['faltas']===1 && $r['atraso']===900 && $r['trabalho']===32400 && $r['noturno']===23400,'falta, atraso e horas noturnas sem pausa');
+    validarEmpresa($r['valorNoite']===1486 && $r['valorExtra']===1500 && $r['valorFalta']===8000 && $r['valorPercentual']===22000 && $r['liquido']===228986,'proventos e descontos em centavos');
+    $recusar(fn()=>$f->gravar($fechar+['mes'=>$mes,'versao'=>'desatualizada'],2));
+    $gravar($fechar);
+    $final=$f->resumo($mes);
+    validarEmpresa(isset($final['fechado']) && $final['totais']===$antes['totais'],'fechamento preserva a folha');
+    $recusar(fn()=>$j->configurar($regra,2));
+    $recusar(fn()=>$p->abrir(['colaborador_id'=>2,'inicio'=>'2025-04-29 12:00:00']));
+    $recusar(fn()=>$f->gravar($cfg,2));
+    $db->exec('SET @gein_uo=0');
+    validarEmpresa(empty($f->resumo($mes)['fechado']) && !$f->resumo($mes)['totais']['liquido'],'salário e fechamento isolados por filial');
+    $db->exec('SET @gein_uo=1');
+    $reabrir=['mes'=>$mes,'acao'=>'reabrir','id'=>$final['fechado']];
+    $recusar(fn()=>$f->gravar($reabrir,2));
+    $f->gravar($reabrir+['motivo'=>'Correção de jornada'],2);
+    $j->configurar(array_replace($regra,['destino'=>'banco']),2);
+    $novo=$f->resumo($mes)['itens'][2];
+    validarEmpresa($novo['valorExtra']===0 && $novo['banco']===3600 && $f->historico()[0]['motivo']==='Correção de jornada','reabertura auditada e extra no banco sem pagamento duplo');
+    $db->exec('SET @gein_uo=0');
+    validarEmpresa(CalculoFolha::tributos2026(162100,0)===[12158,0] && CalculoFolha::tributos2026(500000,0)[1]===0 &&
+        CalculoFolha::tributos2026(600000,0)[1]>0 && CalculoFolha::tributos2026(900000,0)[0]===CalculoFolha::tributos2026(1200000,0)[0],
+        'INSS progressivo, teto e redução mensal de IRRF');
+}

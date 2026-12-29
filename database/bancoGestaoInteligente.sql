@@ -1605,3 +1605,26 @@ CREATE TABLE IF NOT EXISTS ponto_ajustes (
     criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX (unidade_id,colaborador_id,dia)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 037_folha.sql
+CREATE TABLE IF NOT EXISTS folha_parametros (
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    mes CHAR(7) NOT NULL,
+    pessoa BIGINT UNSIGNED NOT NULL,
+    dados MEDIUMTEXT NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (unidade_id,mes,pessoa)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS folha_fechamentos (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    mes CHAR(7) NOT NULL,
+    resumo LONGTEXT NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    fechado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reaberto_em DATETIME NULL,
+    reaberto_por BIGINT UNSIGNED NULL,
+    motivo VARCHAR(255) NULL,
+    INDEX (unidade_id,mes,reaberto_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -33,6 +33,19 @@ final class JornadaModel extends Model
 
     public function configurar(array $d,int $autor): void
     {
+        $this->db->beginTransaction();
+        try {
+            (new FolhaModel($this->db))->exigirAberto(self::data($d['dia'] ?? ''));
+            $this->registrar($d,$autor);
+            $this->db->commit();
+        } catch (\Throwable $erro) {
+            $this->db->rollBack();
+            throw $erro;
+        }
+    }
+
+    private function registrar(array $d,int $autor): void
+    {
         $id=(int)($d['pessoa'] ?? 0);
         if (!in_array($id,array_map('intval',array_column((new UserModel($this->db))->ativos(),'id')),true)) {
             throw new DomainException('Escolha uma pessoa ativa nesta filial.');

@@ -83,6 +83,11 @@ final class CalculoFolha
                 next($escalas);
             }
             $lista=$turnos[$dia] ?? [];
+            $eventos=$cfg['verbas'] ?? [];
+            if ($dia>($eventos['saida'] ?? $ultimo) || (isset($eventos['inicio']) && $dia>=$eventos['inicio'] && $dia<=$eventos['fim'])) {
+                if ($lista) $pendencias[]='Há ponto em férias ou após a saída em '.$dia;
+                continue;
+            }
             if (!$regra) {
                 if ($lista) $pendencias[]='Defina a jornada para '.$dia;
                 continue;
@@ -141,15 +146,18 @@ final class CalculoFolha
         $valorNoite=(int)round($hora*$noturno/3150*$cfg['noturno']/10000);
         $valorFalta=(int)round($hora*$perda/3600);
         $valorPercentual=(int)round($cfg['salario']*$cfg['percentual']/10000);
-        $bruto=$cfg['salario']+$valorPercentual+$cfg['adicional']+$valorExtra+$valorNoite;
-        $base=max(0,$bruto-$valorFalta);
+        $outros=$valorPercentual+$cfg['adicional']+$valorExtra+$valorNoite;
+        $verbas=VerbasFolha::calcular($cfg,$outros,$valorFalta);
+        $pendencias=array_merge($pendencias,$verbas['alertas']);
+        $bruto=array_sum($verbas['creditos'])+$outros;
+        $base=$verbas['base'];
         [$inss,$irrf]=str_starts_with($mes,'2026-') ? self::tributos2026($base,$cfg['dependentes'],$cfg['inss']) : [0,0];
         $inss=$cfg['inss'] ?? $inss;
         $irrf=$cfg['irrf'] ?? $irrf;
-        $descontos=$valorFalta+$cfg['desconto']+$inss+$irrf;
+        $descontos=array_sum($verbas['debitos'])+$valorFalta+$cfg['desconto']+$inss+$irrf;
         $liquido=$bruto-$descontos;
         if ($liquido<0) $pendencias[]='Confira os descontos. O valor líquido ficou negativo.';
-        return compact('dias','pendencias','faltas','atraso','extras','banco','noturno','trabalho','pausas',
+        return compact('verbas','dias','pendencias','faltas','atraso','extras','banco','noturno','trabalho','pausas',
             'valorExtra','valorNoite','valorPercentual','valorFalta','bruto','inss','irrf','descontos','liquido');
     }
 }

@@ -180,3 +180,10 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 .folha .gein-form-stack{display:grid;gap:12px}
 .folha label{overflow-wrap:anywhere}
 .folha input,.folha select{box-sizing:border-box;max-width:100%}
+
+#guia-verbas{scroll-margin-top:100px}
+#guia-verbas legend{font-size:1.1rem;font-weight:600}
+#guia-verbas label{margin:14px 0}
+#guia-verbas progress{width:100%;accent-color:var(--adm-teal)}
+.folha .gein-tabs{flex-wrap:wrap}
+@media(max-width:620px){.folha .gein-tabs a:last-child{grid-column:1/-1}}

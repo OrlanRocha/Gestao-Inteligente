@@ -33,7 +33,7 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
         </details>
     </section>
     <nav class="gein-tabs" aria-label="Etapas do fechamento">
-        <?php foreach (['equipe'=>'1. Equipe','ponto'=>'2. Ponto','folha'=>'3. Valores','fechar'=>'4. Fechar'] as $k=>$titulo): ?>
+        <?php foreach (['equipe'=>'1. Equipe','ponto'=>'2. Ponto','verbas'=>'3. Verbas','folha'=>'4. Valores','fechar'=>'5. Fechar'] as $k=>$titulo): ?>
             <a class="gein-tab-btn <?= $aba===$k?'active':'' ?>" <?= $aba===$k?'aria-current="page"':'' ?> href="<?= $link($k) ?>"><?= $titulo ?></a>
         <?php endforeach ?>
     </nav>
@@ -55,7 +55,7 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
                 </select></label>
                 <fieldset id="folha-salario">
                     <div class="ponto-filtros">
-                        <label>Salário do mês (R$)<input required inputmode="decimal" name="salario" placeholder="Ex. 2500,00" value="<?= isset($cfg['salario'])?number_format($cfg['salario']/100,2,',',''):'' ?>"></label>
+                        <label>Salário mensal integral (R$)<input required inputmode="decimal" name="salario" placeholder="Ex. 2500,00" value="<?= isset($cfg['salario'])?number_format($cfg['salario']/100,2,',',''):'' ?>"></label>
                         <label>Divisor mensal em horas<input required type="number" min="1" max="744" name="divisor" placeholder="Ex. 220" value="<?= $cfg['divisor'] ?? '' ?>"></label>
                         <label>Entrada prevista<input required type="time" name="entrada" value="<?= $e($cfg['entrada'] ?? '') ?>"></label>
                     </div>
@@ -105,6 +105,10 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
             </div>
             <p>Somente pessoas com salário configurado entram no total. O fechamento é interno e não envia pagamentos nem eventos ao eSocial.</p>
             <a class="gein-btn secondary" href="/ponto/folha?mes=<?= $mes ?>&amp;csv=1">Baixar folha da filial em CSV</a>
+            <?php if (isset($resumo['totais']['fgts'])): ?>
+                <p>Depósitos de FGTS <?= $reais($resumo['totais']['fgts']) ?> · Multas <?= $reais($resumo['totais']['multa']) ?></p>
+            <?php endif ?>
+            <?php if (array_column($itens,'liquido')): ?><a target="_blank" rel="noopener" class="gein-btn secondary" href="/ponto/folha?mes=<?= $mes ?>&amp;holerite=todos">Holerites da filial</a><?php endif ?>
             <div data-paginar="5">
             <?php foreach ($itens as $id=>$item): ?>
                 <article><div><strong><?= $e($item['nome']) ?></strong>
@@ -140,6 +144,8 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
         <section class="gein-card"><p><?= $cfg?'Somente ponto neste mês. Consulte as horas no banco.':'Escolha uma pessoa e configure a remuneração deste mês.' ?></p>
         <a class="gein-btn" href="<?= $cfg?'/ponto/horas':$link('equipe') ?>"><?= $cfg?'Ver banco de horas':'Configurar equipe' ?></a>
         <a class="gein-btn secondary" href="<?= $link('fechar') ?>">Conferir filial</a></section>
+    <?php elseif ($aba==='verbas'): ?>
+        <?php require __DIR__.'/verbas.php' ?>
     <?php elseif ($aba==='ponto'): ?>
         <section class="gein-card">
             <h2><?= $e($r['nome']) ?> · Conferir marcações</h2>
@@ -161,6 +167,7 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
                     </article>
                 <?php endforeach ?>
                 </div>
+                <p>Para férias ou desligamento, salve o ponto e abra a aba Verbas. O sistema revisará os dias afetados.</p>
                 <?php if (!$fechada): ?><button class="gein-btn">Salvar e conferir valores →</button><?php endif ?>
             </form>
             <a class="gein-btn secondary" href="/ponto/horas#horas-jornada">Consultar jornada</a>
@@ -170,10 +177,21 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
             <h2><?= $e($r['nome']) ?> · <?= $e($filial) ?></h2>
             <?php if ($r['pendencias']): ?><p class="central-aviso"><?= $e($r['pendencias'][0]) ?> <a href="<?= $link('ponto') ?>">Revisar</a></p><?php endif ?>
             <p>Trabalho <?= $horas($r['trabalho']) ?> · Atrasos <?= $horas($r['atraso']) ?> · Extras para o banco <?= $horas($r['banco']) ?></p>
-            <?php foreach (['Salário'=>$cfg['salario'],'Extras a pagar · '.$horas($r['extras'])=>$r['valorExtra'],'Adicional noturno · '.$horas($r['noturno'])=>$r['valorNoite'],'Adicional de '.($cfg['percentual']/100).'%'=>$r['valorPercentual'],'Outros adicionais'=>$cfg['adicional'],'Bruto'=>$r['bruto'],'Faltas · '.$r['faltas']=>$r['valorFalta'],'INSS'.($cfg['inss']===null?' estimado':'')=>$r['inss'],'IRRF'.($cfg['irrf']===null?' estimado':'')=>$r['irrf'],'Outros descontos'=>$cfg['desconto'],'Total de descontos'=>$r['descontos'],'Líquido'=>$r['liquido']] as $nome=>$valor): ?>
-                <div class="folha-linha"><span><?= $nome ?></span><strong><?= $reais($valor) ?></strong></div>
+            <?php [$mais,$menos]=\App\Services\VerbasFolha::linhas($r); ?>
+            <h3>Proventos</h3>
+            <?php foreach ($mais+['Bruto'=>$r['bruto']] as $nome=>$valor): ?>
+                <div class="folha-linha"><span><?= $e($nome) ?></span><strong><?= $reais($valor) ?></strong></div>
             <?php endforeach ?>
+            <h3>Descontos</h3>
+            <?php foreach ($menos+['Total de descontos'=>$r['descontos'],'Líquido'=>$r['liquido']] as $nome=>$valor): ?>
+                <div class="folha-linha"><span><?= $e($nome) ?></span><strong><?= $reais($valor) ?></strong></div>
+            <?php endforeach ?>
+            <?php if (isset($r['verbas'])): ?>
+                <p>FGTS sobre <?= $reais($r['verbas']['baseFgts']) ?> · <?= $r['verbas']['taxa'] ?>% · Depósito <?= $reais($r['fgts']) ?> · Multa <?= $reais($r['multa']) ?></p>
+            <?php endif ?>
             <p><?= $e($cfg['nota']) ?></p>
+            <?php if (!$fechada): ?><a class="gein-btn secondary" href="<?= $link('verbas') ?>">Configurar FGTS, férias, 13º e rescisão</a><?php endif ?>
+            <a class="gein-btn secondary" target="_blank" rel="noopener" href="<?= $link('folha') ?>&amp;holerite=individual">Abrir holerite</a>
             <details><summary>Como os valores foram calculados?</summary>
                 <p>Salário dividido por <?= $cfg['divisor'] ?> horas. Extras fora do banco recebem a hora mais <?= $cfg['extra']/100 ?>%. O adicional noturno usa <?= $cfg['noturno']/100 ?>% entre 22h e 5h, em unidades de 52min30, sem pausas.</p>
                 <p>Confira com a contabilidade as regras específicas da categoria, o descanso semanal, as prorrogações e os reflexos de adicionais antes de fechar.</p>

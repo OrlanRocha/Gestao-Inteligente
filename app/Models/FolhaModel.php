@@ -73,7 +73,7 @@ final class FolhaModel extends Model
             $r['pausas']=$pausas[$r['id']] ?? [];
             $turnos[$id][substr($r['inicio'],0,10)][]=$r;
         }
-        $totais=['bruto'=>0,'descontos'=>0,'liquido'=>0];
+        $totais=['fgts'=>0,'multa'=>0,'bruto'=>0,'descontos'=>0,'liquido'=>0];
         ksort($equipe);
         foreach ($equipe as $id=>$nome) {
             $cfg=$config[$id] ?? [];
@@ -81,14 +81,18 @@ final class FolhaModel extends Model
             if (!$cfg) $pendencias[]=$nome.' · defina a remuneração ou escolha somente ponto.';
             elseif ($cfg['modo']==='folha') {
                 $item+=CalculoFolha::calcular($mes,$cfg,$regras[$id] ?? [],$item['turnos']);
+                $item['fgts']=$item['verbas']['fgts'];
+                $item['multa']=$item['verbas']['multa'];
                 if ($item['pendencias']) $pendencias[]=$nome.' · '.$item['pendencias'][0];
                 foreach ($totais as $k=>$v) $totais[$k]+=$item[$k];
             }
             $itens[$id]=$item;
         }
         if (!$itens) $pendencias[]='Nenhuma pessoa para fechar.';
-        $versao=hash('sha256',json_encode([$mes,$itens,$pendencias],JSON_THROW_ON_ERROR));
-        return compact('itens','pendencias','totais','versao');
+        $empresa=$this->db->query('SELECT razao_social,documento FROM empresa ORDER BY id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+        $empresa['filial']=(new RedeModel($this->db))->unidades(true)[(int)$this->db->query('SELECT gein_unidade()')->fetchColumn()] ?? 'Unidade';
+        $versao=hash('sha256',json_encode([$mes,$itens,$pendencias,$empresa],JSON_THROW_ON_ERROR));
+        return compact('empresa','itens','pendencias','totais','versao');
     }
 
     public function gravar(array $d,int $autor): void
@@ -112,7 +116,11 @@ final class FolhaModel extends Model
                     $id=(int)($d['pessoa'] ?? 0);
                     if (!isset($resumo['itens'][$id])) throw new DomainException('Pessoa indisponível nesta filial.');
                     $anterior=$resumo['itens'][$id]['cfg'];
-                    if (($d['aba'] ?? '')==='ponto') {
+                    if (($d['aba'] ?? '')==='verbas') {
+                        if (($anterior['modo'] ?? '')!=='folha') throw new DomainException('Configure primeiro o salário.');
+                        $cfg=$anterior;
+                        $cfg['verbas']=\App\Services\VerbasFolha::validar($mes,$d);
+                    } elseif (($d['aba'] ?? '')==='ponto') {
                         if (($anterior['modo'] ?? '')!=='folha') throw new DomainException('Configure primeiro o salário.');
                         $cfg=$anterior;
                         $cfg['ausencias']=[];
@@ -124,6 +132,7 @@ final class FolhaModel extends Model
                     } else {
                         $d['ausencias']=$anterior['ausencias'] ?? [];
                         $cfg=CalculoFolha::parametros($d,$mes);
+                        if ($cfg['modo']==='folha') $cfg['verbas']=$anterior['verbas'] ?? [];
                     }
                     $this->sql('INSERT INTO folha_parametros(unidade_id,mes,pessoa,dados,autor) VALUES(gein_unidade(),?,?,?,?)
                         ON DUPLICATE KEY UPDATE dados=VALUES(dados),autor=VALUES(autor)',[$mes,$id,json_encode($cfg,JSON_THROW_ON_ERROR),$autor]);

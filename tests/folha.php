@@ -53,4 +53,16 @@ function testarFolha(PDO $db): void
     validarEmpresa(CalculoFolha::tributos2026(162100,0)===[12158,0] && CalculoFolha::tributos2026(500000,0)[1]===0 &&
         CalculoFolha::tributos2026(600000,0)[1]>0 && CalculoFolha::tributos2026(900000,0)[0]===CalculoFolha::tributos2026(1200000,0)[0],
         'INSS progressivo, teto e redução mensal de IRRF');
+    $calc=static fn($campos)=>\App\Services\VerbasFolha::calcular(['salario'=>300000,'inss'=>0,'irrf'=>0,
+        'verbas'=>\App\Services\VerbasFolha::validar('2025-04',$campos+['taxa'=>8])],0,0);
+    validarEmpresa($calc([])['fgts']===24000 && $calc(['taxa'=>2])['fgts']===6000,'FGTS comum e aprendiz');
+    $ferias=$calc(['gozo'=>1,'inicio'=>'2025-04-01','fim'=>'2025-04-15','pagoFerias'=>'2000,00']);
+    validarEmpresa(array_sum($ferias['creditos'])===350000 && array_sum($ferias['debitos'])===200000 && $ferias['fgts']===28000,'férias com terço sem duplicar salário');
+    validarEmpresa($calc(['parcela'=>'final','avos'=>12,'adiantado'=>'1500'])['fgts']===36000,'13º desconta primeira parcela na base');
+    $saida=['saida'=>'2025-04-15','diasSaldo'=>15,'avosFerias'=>6,'aviso'=>30,'baseMulta'=>'10000','avos'=>6];
+    $acordo=$calc(['motivo'=>'acordo']+$saida);
+    validarEmpresa($acordo['multa']===200000 && $acordo['fgts']===36000 && array_sum($acordo['creditos'])===650000 &&
+        $calc(['motivo'=>'dispensa']+$saida)['multa']===400000,'acordo e dispensa');
+    $recusar(fn()=>$calc(['taxa'=>7]));
+    $recusar(fn()=>$calc(['gozo'=>1,'inicio'=>'2025-04-01','fim'=>'2025-05-01']));
 }

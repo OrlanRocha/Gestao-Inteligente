@@ -315,6 +315,14 @@ async function run(){
             await b.selectOption('select[aria-label="Ausência em 2025-04-30"]','falta');
             await b.click('text=Salvar e conferir valores');
             await b.waitForSelector('.folha-linha:has-text("1.970,00")');
+            await b.click('a[href*="aba=verbas"]');
+            const guiaVerbas=b.locator('#guia-verbas');
+            await guiaVerbas.locator('[name=taxa]').selectOption('2');
+            for (const botao of ['proximo','voltar','proximo','proximo']) await guiaVerbas.locator('[data-'+botao+']').click();
+            await guiaVerbas.locator('[type=submit]').click();
+            await b.waitForSelector('text=Depósito R$ 42,40');
+            const individual=await b.locator('a[href*="holerite=individual"]').getAttribute('href');
+            assert.match(await (await b.request.get(new URL(individual,b.url()).href)).text(),/PRÉVIA/);
             await b.click('text=Conferir total da filial');
             await b.check('.folha-check input');
             await b.click('text=Fechar mês da filial');
@@ -322,6 +330,9 @@ async function run(){
             await b.waitForSelector('summary:has-text("Reabrir para corrigir")');
             const pago=await b.request.get('http://'+host+'/ponto/folha?mes=2025-04&csv=1');
             assert.match(await pago.text(),/1970,00/);
+            const lote=await (await b.request.get('http://'+host+'/ponto/folha?mes=2025-04&holerite=todos')).text();
+            assert.match(lote,/Fechamento #/);
+            assert.match(lote,/1.970,00/);
             console.log('OK fechamento mensal e demonstrativo por filial');
             await abrir(b,'estoque');
             const codigo=await b.inputValue('#np-sku');

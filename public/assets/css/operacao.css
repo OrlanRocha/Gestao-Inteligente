@@ -131,3 +131,17 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 .gein-operacao .pos-cart .pos-cart-item-name{overflow-wrap:anywhere}
 .gein-operacao .pos-cart .pos-pay-btn.active{background:var(--adm-tint);color:var(--adm-teal)}
 .gein-operacao .pos-top-actions button:disabled{opacity:.6;cursor:not-allowed}
+
+.ponto h2{font-size:1.15rem;margin:0 0 8px}
+.ponto h3{font-size:1rem;margin:0}
+.ponto p{color:var(--adm-dim);margin:6px 0 12px;line-height:1.5}
+.ponto strong,.ponto summary{color:var(--adm-teal);font-weight:600}
+.ponto summary{cursor:pointer;padding:12px 0}
+.ponto :is(article:not([hidden]),.ponto-filtros,#ponto-entrada){display:flex;gap:16px;align-items:end;flex-wrap:wrap}
+.ponto article:not([hidden]){justify-content:space-between;align-items:center;border-top:1px solid var(--adm-line);padding:18px 0;overflow-wrap:anywhere}
+.ponto :is(label,details){min-width:0;flex:1 1 180px}
+.ponto label{display:grid;gap:6px;font-weight:600}
+.ponto :is(input,select){width:100%;font-weight:400}
+.ponto details label{margin:8px 0}
+.ponto-entrada{border-left:4px solid var(--adm-action)}
+@media(max-width:620px){.ponto :is(form,.gein-btn,details,label){width:100%;flex-basis:100%}}

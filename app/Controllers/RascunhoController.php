@@ -28,6 +28,10 @@ final class RascunhoController extends Controller
                 if (Auth::can('pos') && $resumo['pedidosAbertos']) $tarefas[]=['Pedidos em aberto',$resumo['pedidosAbertos'],'Confira o andamento de cada pedido antes de marcar como concluído.','/pos#abertos','Ver pedidos'];
                 if (Auth::can('estoque') && $resumo['estoqueBaixo']) $tarefas[]=['Itens com estoque baixo',$resumo['estoqueBaixo'],'Confira a quantidade na loja e veja o que precisa comprar.','/estoque#reposicao','Conferir estoque'];
             }
+            if (Auth::can('ponto')) {
+                $turnos=(new \App\Models\PontoModel())->abertos();
+                if ($turnos) $tarefas[]=['Turnos em andamento',count($turnos),'Confira quem ainda está trabalhando. Registre a saída somente quando o turno terminar.','/ponto','Conferir ponto'];
+            }
             $avisos=(new \App\Models\NotificacaoModel())->contarNaoLidas(Auth::id());
             if ($avisos) $tarefas[]=['Avisos não lidos',$avisos,'Leia os avisos da equipe e marque os que já conferiu.','/notificacoes','Ler avisos'];
         }

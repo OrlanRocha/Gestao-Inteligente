@@ -157,3 +157,9 @@ Abra **Rascunhos e pendências** no menu ou no início do painel. A rota é `/da
 Em **Lembrete e opções**, escolha uma hora ou 24 horas. O aviso aparece dentro do GEIN ao abrir uma página após o horário escolhido, na mesma unidade. Não há envio externo. Você pode cancelar o lembrete ou descartar o rascunho. O lembrete não renova o prazo de 30 dias.
 
 A administração vê chamados em aberto e, na instalação principal multiempresa, falhas entre os 20 cadastros mais recentes. A loja vê pedidos em aberto, estoque baixo e avisos não lidos conforme o perfil.
+
+### Ponto da equipe
+
+Em **Ponto**, escolha a pessoa e confirme a entrada. O horário padrão é o da confirmação no servidor. O formulário permite indicar uma entrada anterior sem sobrepor outro turno. A saída encerra o turno após confirmação. As marcações não geram rascunhos nem são enviadas automaticamente. Clientes que usam a API devem enviar o token CSRF e a unidade ativa nas marcações, pelos campos csrf e _uo ou pelos cabeçalhos X-CSRF-Token e X-GEIN-UO.
+
+A central mostra turnos em andamento para quem tem acesso ao ponto da unidade. O histórico filtra por nome e dia da entrada. O total soma apenas os intervalos entre entrada e saída dos turnos encerrados que atendem aos filtros, sem descontar pausas internas.

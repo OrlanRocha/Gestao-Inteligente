@@ -6,6 +6,7 @@ namespace App\Controllers;
 
 use App\Core\Auth;
 use App\Core\Controller;
+use App\Core\Session;
 use App\Models\PontoModel;
 use App\Models\UserModel;
 use InvalidArgumentException;
@@ -39,20 +40,43 @@ class PontoController extends Controller
         ]);
     }
 
+    private function dados(): array
+    {
+        $input=$this->input();
+        if (!Session::verifyCsrf($input['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)
+            || (string)($input['_uo'] ?? $_SERVER['HTTP_X_GEIN_UO'] ?? '') !== (string)Auth::unidade()) {
+            throw new \DomainException('Atualize a página e confira a unidade antes de registrar o ponto.');
+        }
+        return $input;
+    }
+
+    private function horario(string $valor): string
+    {
+        $valor=str_replace('T',' ',trim($valor));
+        if ($valor==='') return date('Y-m-d H:i:s');
+        if (strlen($valor)===16) $valor.=':00';
+        $data=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$valor);
+        if (!$data || $data->format('Y-m-d H:i:s')!==$valor || $data->getTimestamp()>time()) {
+            throw new \DomainException('Confira a data e a hora. O ponto precisa ser registrado até o horário atual.');
+        }
+        return $valor;
+    }
+
     public function abrir(): void
     {
-        $input = $this->input();
+        $input = $this->dados();
         $colaborador = (int) ($input['colaborador_id'] ?? Auth::id() ?? 0);
-        $inicio = trim((string) ($input['inicio'] ?? '')) ?: date('Y-m-d H:i:s');
+        $inicio = $this->horario((string) ($input['inicio'] ?? ''));
         $observacao = trim((string) ($input['observacao'] ?? ''));
 
+        if (mb_strlen($observacao)>255) throw new InvalidArgumentException('Use até 255 caracteres na observação.');
         if ($colaborador <= 0 || !in_array($colaborador,array_map('intval',array_column($this->users->ativos(),'id')),true)) {
             throw new InvalidArgumentException('Selecione um colaborador válido.');
         }
 
         $id = $this->ponto->abrir([
             'colaborador_id' => $colaborador,
-            'inicio' => str_replace('T', ' ', $inicio),
+            'inicio' => $inicio,
             'observacao' => $observacao,
         ]);
 
@@ -74,9 +98,9 @@ class PontoController extends Controller
             throw new InvalidArgumentException('Registro de ponto inválido.');
         }
 
-        $input = $this->input();
-        $fim = trim((string) ($input['fim'] ?? '')) ?: date('Y-m-d H:i:s');
-        $this->ponto->encerrar($id, str_replace('T', ' ', $fim));
+        $input = $this->dados();
+        $fim = $this->horario((string) ($input['fim'] ?? ''));
+        $this->ponto->encerrar($id, $fim);
 
         if ($this->wantsJson()) {
             $this->json(['message' => 'Ponto encerrado com sucesso.']);

@@ -14,13 +14,31 @@ class PontoModel extends Model
     {
         $colaboradorId = (int) $dados['colaborador_id'];
 
+        $this->db->beginTransaction();
+        try {
+            // Serializa duas tentativas simultâneas de entrada para a mesma pessoa.
+            $lock=$this->db->prepare('SELECT id FROM uo_usuarios WHERE id=? AND ativo=1 FOR UPDATE');
+            $lock->execute([$colaboradorId]);
+            if (!$lock->fetchColumn()) throw new DomainException('Escolha uma pessoa ativa nesta unidade.');
+            $id=$this->registrarEntrada($dados,$colaboradorId);
+            $this->db->commit();
+            return $id;
+        } catch (\Throwable $erro) {
+            if ($this->db->inTransaction()) $this->db->rollBack();
+            throw $erro;
+        }
+    }
+
+    private function registrarEntrada(array $dados, int $colaboradorId): int
+    {
         $check = $this->db->prepare(
-            "SELECT id FROM uo_registros_ponto WHERE colaborador_id = :colaborador_id AND status = 'aberto' LIMIT 1"
+            "SELECT status FROM uo_registros_ponto WHERE colaborador_id = :colaborador_id AND (status = 'aberto' OR fim > :inicio) LIMIT 1 FOR UPDATE"
         );
         $check->bindValue(':colaborador_id', $colaboradorId, PDO::PARAM_INT);
+        $check->bindValue(':inicio',$dados['inicio']);
         $check->execute();
-        if ($check->fetch()) {
-            throw new DomainException('Este colaborador já possui um turno em aberto.');
+        if ($status=$check->fetchColumn()) {
+            throw new DomainException($status==='aberto' ? 'Esta pessoa já registrou a entrada.' : 'A entrada deve ser posterior ao último turno.');
         }
 
         $sql = 'INSERT INTO uo_registros_ponto (colaborador_id, inicio, observacao, status, created_at, updated_at)
@@ -50,14 +68,17 @@ class PontoModel extends Model
             throw new DomainException('Este registro de ponto já foi encerrado.');
         }
 
+        if ($fim < $registro['inicio']) throw new DomainException('A saída não pode ser anterior à entrada.');
+
         $sql = 'UPDATE uo_registros_ponto
                 SET fim = :fim, status = :status, updated_at = NOW()
-                WHERE id = :id';
+                WHERE id = :id AND fim IS NULL';
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':fim', $fim);
         $stmt->bindValue(':status', 'encerrado');
         $stmt->bindValue(':id', $registroId, PDO::PARAM_INT);
         $stmt->execute();
+        if (!$stmt->rowCount()) throw new DomainException('A saída já foi registrada.');
     }
 
     public function abertos(): array

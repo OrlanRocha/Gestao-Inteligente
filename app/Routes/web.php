@@ -67,6 +67,7 @@ return static function (Router $router): void {
     $router->add('POST', '/redefinir-senha', 'AuthController@resetPassword');
 
     $router->add('POST','/dashboard/produto','EstoqueController@rapido',auth:true,roles:['dono'],permission:'estoque');
+    $router->add('POST','/dashboard/rascunho','RascunhoController@sincronizar',auth:true);
     $router->add('POST','/dashboard/guia','DashboardController@salvarGuia',auth:true,roles:['dono']);
     // Dashboard (permissão: dashboard)
     $router->add('GET','/rede','RedeController@index',auth:true);

@@ -72,6 +72,9 @@
         const quick = document.querySelector('#op-quick');
         if (quick) {
             const qty = quick.elements.quantidade;
+            const salvarRascunho = window.rascunhoCadastro(quick, quick.querySelector('button'),
+                () => [quick.elements.nome,quick.elements.preco,qty], () => 0,
+                () => { quick.querySelector('#op-unit-tip').hidden = Number(qty.value) !== 1; });
             qty.addEventListener('input', () => {
                 quick.querySelector('#op-unit-tip').hidden = Number(qty.value) !== 1;
             });
@@ -84,6 +87,7 @@
                 submit.textContent = 'Salvando…';
                 error.hidden = true;
                 try {
+                    await salvarRascunho();
                     const response = await fetch(quick.action, {
                         method:'POST', headers:{Accept:'application/json'}, body:new FormData(quick)
                     });

@@ -151,13 +151,13 @@ foreach (($cupons ?? []) as $c) {
     };
 
     document.getElementById('btn-novo-cupom')?.addEventListener('click', () => {
-        window.GeinSideModal?.open('Novo Cupom de Desconto', 'Crie uma promoção para o Cardápio Online', formHtml(null));
+        window.GeinSideModal?.open({title:'Novo cupom de desconto', subtitle:'Crie uma promoção para o cardápio online', html:formHtml(null)});
     });
 
     document.querySelectorAll('.btn-edit-cupom').forEach((btn) => {
         btn.addEventListener('click', () => {
             const data = JSON.parse(btn.dataset.cupom || '{}');
-            window.GeinSideModal?.open('Editar Cupom', `Código: ${data.codigo || ''}`, formHtml(data));
+            window.GeinSideModal?.open({title:'Editar cupom', subtitle:data.codigo || '', html:formHtml(data)});
         });
     });
 })();

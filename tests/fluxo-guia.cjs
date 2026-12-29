@@ -23,15 +23,15 @@ async function run(){
         server=spawn('php',['-S',host,'-t','public','tests/fluxo-guia.php'],{env});
         server.stderr.on('data',line=>{if(/Fatal|Warning|GEIN .* linha/.test(line)) console.error(line.toString());});
         browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chrome',headless:true});
-        const login=async width=>{
+        const login=async (width,gestao=false)=>{
             const p=await browser.newPage({baseURL:'http://'+host,viewport:{width,height:860}});
             p.setDefaultTimeout(6000);
             p.on('pageerror',e=>console.error(e.message));
             await p.goto('/login');
-            await p.fill('input[name=email]','dono@example.org');
-            await p.fill('input[name=senha]',senha);
+            await p.fill('input[name=email]',gestao?'gestao@example.org':'dono@example.org');
+            await p.fill('input[name=senha]',gestao?[...senha].reverse().join(''):senha);
             await p.click('form.form-login button[type=submit]');
-            await p.waitForURL('**/dashboard');
+            await p.waitForURL(gestao?'**/plataforma':'**/dashboard');
             return p;
         };
 
@@ -118,11 +118,11 @@ async function run(){
             await b.waitForSelector('#op-unit-tip');
             await form.locator('[name=quantidade]').fill('5');
             await form.locator('[name=preco]').fill('0');
-            await form.locator('button').click();
+            await form.locator('button[type=submit]').click();
             await b.waitForSelector('#op-quick [role=alert]');
             await form.locator('[name=preco]').fill('8,50');
             const created = b.waitForResponse(r=>r.url().endsWith('/dashboard/produto'));
-            await form.locator('button').click();
+            await form.locator('button[type=submit]').click();
             const result=await created;
             if (result.status() !== 201) assert.fail((await result.text()).slice(0,180));
             await b.waitForFunction(()=>document.querySelector('#op-progress')?.textContent==='3 de 6');
@@ -131,6 +131,73 @@ async function run(){
             await b.click('#op-all');
             console.log('OK cadastro rápido e revisão das etapas');
         } else {
+            const salvo=async p=>p.waitForSelector('.passos-rascunho:has-text("Rascunho salvo")');
+            const descartar=async p=>{
+                p.once('dialog',dialog=>dialog.accept());
+                await p.click('text=Descartar rascunho');
+                await p.waitForSelector('.passos-rascunho:has-text("descartado")');
+            };
+            const status=await a.evaluate(async ()=>{
+                const {csrf,uo}=document.querySelector('script[data-uo][data-csrf]').dataset;
+                const tentar=async dados=>(await fetch('/dashboard/rascunho',{
+                    method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
+                    body:JSON.stringify({csrf,_uo:Number(uo),rota:'/clientes',acao:'ler',...dados})
+                })).status;
+                return [await tentar({csrf:'invalido'}),await tentar({_uo:Number(uo)+1}),
+                    await tentar({rota:'/lojistas'}),await tentar({acao:'salvar',versao:'',dados:{campos:{senha:'teste'}}})];
+            });
+            assert.deepEqual(status,[403,403,403,422]);
+            const gestor=await login(1280,true);
+            const verificarGuia=async (p,url,botao)=>{
+                console.log('Verificando',url);
+                await p.goto(url);
+                if (url==='/caixa') await p.click('[data-tab-target=caixa-tab-terminais]');
+                await p.click('#btn-'+botao);
+                await p.waitForSelector('#gein-side-modal form.passos .passos-rascunho:has-text("Salvamos")');
+            };
+            await verificarGuia(gestor,'/perfis','novo-perfil');
+            await verificarGuia(gestor,'/assinaturas','nova-assinatura');
+            await gestor.goto('/lojistas');
+            await gestor.click('#btn-novo-lojista');
+            await gestor.click('text=Ver todos os campos');
+            await gestor.fill('[name=nome_fantasia]','Flor de Maio');
+            await gestor.fill('[name=senha_inicial]','segredo-de-teste');
+            await salvo(gestor);
+            await gestor.reload();
+            await gestor.click('#btn-novo-lojista');
+            await gestor.waitForSelector('.passos-rascunho:has-text("Retomamos")');
+            assert.equal(await gestor.inputValue('[name=nome_fantasia]'),'Flor de Maio');
+            assert.equal(await gestor.inputValue('[name=senha_inicial]'),'');
+            await descartar(gestor);
+            await gestor.close();
+            for (const [url,botao] of [['fornecedores','novo-fornecedor'],['usuarios','novo-usuario'],
+                ['motoboys','novo-motoboy'],['cupons','novo-cupom'],['caixa','novo-terminal'],['notificacoes','nova-notif']]) {
+                await verificarGuia(a,'/'+url,botao);
+            }
+            for (const [url,field] of [['/financeiro','vencimento'],['/meu-plano','endereco']]) {
+                await a.goto(url);
+                await a.waitForSelector('form.passos:has([name='+field+']) .passos-rascunho:has-text("Salvamos")',{state:'attached'});
+            }
+            for (const p of [a,b]) {
+                await p.goto('/clientes');
+                await p.click('#btn-novo-cliente');
+                if (p===a) {
+                    await p.fill('#nc-nome','Ana');
+                    await p.fill('#nc-doc','12345678901');
+                    await p.click('[data-avancar]');
+                    await salvo(p);
+                }
+            }
+            await b.waitForSelector('.passos-rascunho:has-text("Retomamos")');
+            assert.equal(await b.inputValue('#nc-nome'),'Ana');
+            assert.ok(await b.isVisible('#nc-tel'));
+            await b.fill('#nc-email','ana@example.org');
+            await salvo(b);
+            await a.fill('#nc-email','outra@example.org');
+            await a.waitForSelector('.passos-rascunho:has-text("outra janela")');
+            await descartar(b);
+            assert.equal(await b.inputValue('#nc-nome'),'');
+            console.log('OK rascunhos administrativos, senha excluída, retomada em outra sessão, conflito e descarte');
             await abrir(b,'estoque');
             const codigo=await b.inputValue('#np-sku');
             assert.match(codigo,/^[A-F0-9]{12}$/);
@@ -151,8 +218,10 @@ async function run(){
             const modal=a.locator('#gein-side-modal form');
             await modal.locator('[name=sku]').fill('SUCO');
             await modal.locator('[name=nome]').fill('Suco natural');
+            await modal.locator('[data-avancar]').click();
             await modal.locator('[name=preco_venda]').fill('8.50');
             await modal.locator('[name=estoque_id]').selectOption({index:1});
+            await modal.locator('[data-avancar]').click();
             await modal.locator('button[type=submit]').click();
             await a.waitForSelector('td strong:text("Suco natural")');
         }

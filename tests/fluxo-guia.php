@@ -23,10 +23,13 @@ try {
     $db->exec("USE $base");
     $senha=bin2hex(random_bytes(16));
     ProvisionarEmpresa::criar($db,['empresa'=>'Vitrine','documento'=>'123','responsavel'=>'Teste',
-        'email'=>'dono@example.org','admin'=>'gestao@example.org','senha'=>$senha,'senha_admin'=>bin2hex(random_bytes(16)),'plano'=>2]);
+        'email'=>'dono@example.org','admin'=>'gestao@example.org','senha'=>$senha,'senha_admin'=>strrev($senha),'plano'=>2]);
     echo $senha.PHP_EOL;
     flush();
     if (trim((string)fgets(STDIN))!=='verificar') return;
+    if ((int)$db->query("SELECT COUNT(*) FROM cadastro_rascunhos")->fetchColumn()!==0) {
+        throw new RuntimeException('Rascunho concluído ou descartado ainda presente.');
+    }
     $pedido=$db->query('SELECT pagamento_status,total,forma_pagamento FROM pedidoloja')->fetchAll(PDO::FETCH_ASSOC);
     if (count($pedido)!==1 || $pedido[0]['pagamento_status']!=='pago' || $pedido[0]['forma_pagamento']!=='dinheiro'
         || (float)$pedido[0]['total']!==17.0 || (float)$db->query('SELECT quantidade FROM estoque')->fetchColumn()!==3.0

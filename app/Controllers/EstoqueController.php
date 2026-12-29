@@ -61,6 +61,7 @@ class EstoqueController extends Controller
         $id = $this->estoque->cadastrarUnidade($d, Auth::id());
         Audit::log('estoque','cadastro_rapido','Item de estoque e cardápio #'.$id);
         if ($this->wantsJson()) {
+            $this->concluirRascunho();
             $this->json(['id'=>$id],201);
             return;
         }

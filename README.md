@@ -137,3 +137,13 @@ Aplique a migração [033_guia.sql](database/migrations/033_guia.sql) em cada ba
 O teste de navegador usa Chrome, Node.js e playwright-core 1.66.1. Execute `node tests/fluxo-guia.cjs` a partir da raiz com TEST_USER e TEST_PASSWORD de um MariaDB de teste local, sem db.local.php. Repita com `node tests/fluxo-guia.cjs --rapido` para validar o cadastro simplificado. O teste provisiona uma empresa temporária, alterna entre duas sessões, valida o pedido pago, o saldo e a gaveta e remove a base ao final.
 
 A venda pausada no PDV continua no navegador, separada por usuário e unidade. Retome vendas pausadas antes de atualizar de uma versão que usava uma chave compartilhada.
+
+### Cadastros guiados e rascunhos
+
+Aplique [034_rascunhos.sql](database/migrations/034_rascunhos.sql) na base principal e em cada empresa existente. Novas instalações já incluem a tabela no SQL consolidado.
+
+Abra o mesmo cadastro com o mesmo usuário, empresa e filial para continuar em outro dispositivo. Antes de sair, aguarde “Rascunho salvo”. Para começar de novo, use “Descartar rascunho”. A opção “Ver todos os campos” mantém o salvamento automático. É necessário informar as senhas novamente e selecionar os arquivos outra vez.
+
+Há um rascunho por cadastro e por usuário na unidade. A ficha técnica é separada por produto. Os rascunhos podem incluir documentos, endereços e contatos. Restrinja o acesso ao banco e aos backups. Após 30 dias sem alterações o rascunho expira. A próxima consulta remove registros expirados em lotes. Uma confirmação bem-sucedida limpa a versão enviada. Em caso de conflito, reabra o formulário antes de continuar.
+
+O guia cobre novos registros de empresas, lojistas, assinaturas, perfis, cupons dos planos, clientes, fornecedores, usuários, entregadores, produtos, ingredientes, cupons da loja, caixas, filiais, contas, compras e avisos. O cadastro rápido da primeira venda conserva a tela única com rascunho. Edições, operações de caixa, pagamentos e configurações de integração não são rascunhos.

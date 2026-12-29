@@ -385,6 +385,8 @@ use App\Models\PerfilModel;
         </footer>
     </div>
 
+    <script src="/assets/js/cadastros.js"></script>
+    <script src="/assets/js/rascunhos.js" data-csrf="<?= htmlspecialchars($csrfToken,ENT_QUOTES,'UTF-8') ?>" data-uo="<?= Auth::unidade() ?>"></script>
     <script src="/assets/js/passos.js"></script>
     <script src="/assets/js/app.js"></script>
 </body>

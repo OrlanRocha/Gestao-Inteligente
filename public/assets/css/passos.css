@@ -17,3 +17,9 @@ form.passos [hidden]{display:none!important}
 .passos-extra label{display:block;margin-top:12px}
 .passos-alterar{display:block;background:none;border:0;color:inherit;font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
 .passos-aviso{grid-column:1/-1;border-left:4px solid #e38727;padding:12px;background:#e387271a;margin:0}
+
+.passos-rascunho{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;line-height:1.5}
+.passos-rascunho button{font:inherit;font-size:.85rem;text-decoration:underline;background:none;color:inherit;border:0;padding:8px;cursor:pointer}
+form.passos.gein-form-stack{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-width:0}
+form.passos.gein-form-stack :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;min-width:0}
+form.passos .passos-resumo{width:100%}

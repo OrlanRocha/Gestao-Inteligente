@@ -95,6 +95,10 @@ use App\Models\PerfilModel;
             <?php if (Auth::can('fornecedores')): ?><a href="/fornecedores"><li class="btn-nav <?= $path === '/fornecedores' ? 'ativo' : ''; ?>">Fornecedores</li></a><?php endif; ?>
             <?php if (!$plataforma): ?><a href="/rede"><li class="btn-nav">Unidade · <?= $unidadeAtual ?></li></a>
             <a href="/loja?uo=<?= Auth::unidade() ?>" target="_blank"><li class="btn-nav">Cardápio Online</li></a><?php endif ?>
+            <?php $dpLinks=['portal'=>'Meu portal','pessoal'=>'Departamento pessoal','fiscal'=>'Notas fiscais','folha'=>'Folha de pagamento'];
+            foreach ($dpLinks as $chave=>$nomeLink) if (Auth::can($chave) && ($chave!=='folha'||Auth::isDono())): ?>
+            <a href="/<?= $chave==='folha'?'ponto/folha':$chave ?>"><li class="btn-nav"><?= $nomeLink ?></li></a>
+            <?php endif ?>
             <?php if (Auth::can('ponto')): ?><a href="/ponto"><li class="btn-nav <?= $path === '/ponto' ? 'ativo' : ''; ?>">Ponto</li></a><?php endif; ?>
             <?php if (Auth::can('clientes')): ?><a href="/clientes"><li class="btn-nav <?= $path === '/clientes' ? 'ativo' : ''; ?>">Clientes</li></a><?php endif; ?>
             <?php if (Auth::can('financeiro')): ?><a href="/financeiro"><li class="btn-nav <?= $path === '/financeiro' ? 'ativo' : ''; ?>">Financeiro</li></a><?php endif; ?>
@@ -257,6 +261,10 @@ use App\Models\PerfilModel;
                             if (Auth::can('fornecedores')) $cadastrosItems[] = ['href' => '/fornecedores', 'label' => 'Fornecedores', 'icon' => 'building', 'active' => $path === '/fornecedores'];
                             if (Auth::can('clientes'))     $cadastrosItems[] = ['href' => '/clientes', 'label' => 'Clientes', 'icon' => 'user-friends', 'active' => $path === '/clientes'];
                             if (Auth::can('motoboys'))     $cadastrosItems[] = ['href' => '/motoboys', 'label' => 'Motoboys', 'icon' => 'truck', 'active' => $path === '/motoboys'];
+                            foreach (['portal'=>'Meu portal','pessoal'=>'Departamento pessoal','fiscal'=>'Notas fiscais','folha'=>'Folha de pagamento'] as $chave=>$nomeLink) {
+                                $rota=$chave==='folha'?'/ponto/folha':'/'.$chave;
+                                if (Auth::can($chave) && ($chave!=='folha'||Auth::isDono())) $cadastrosItems[]=['href'=>$rota,'label'=>$nomeLink,'icon'=>'file','active'=>$path===$rota];
+                            }
                             if (Auth::can('ponto'))        $cadastrosItems[] = ['href' => '/ponto', 'label' => 'Marcação de Ponto', 'icon' => 'clock', 'active' => $path === '/ponto'];
                             if (!empty($cadastrosItems)) {
                                 $navGroups['cadastros'] = ['label' => 'Cadastros', 'icon' => 'boxes', 'items' => $cadastrosItems];

@@ -12,7 +12,24 @@ final class RecursosModel extends Model
 {
     public const NOMES=['usuarios'=>'Usuários ativos','produtos'=>'Produtos ativos','pedidos'=>'Pedidos no mês',
         'filiais'=>'Filiais','armazenamento'=>'Arquivos em MiB'];
-    public const MODULOS=['estoque'=>'Estoque e produtos','pos'=>'PDV','caixa'=>'Caixa','delivery'=>'Delivery',
+    public const MODULOS=[
+        'pessoal'=>'Departamento pessoal',
+        'dp_admissao'=>'Admissão',
+        'dp_contratos'=>'Contratos',
+        'dp_ferias'=>'Férias',
+        'dp_afastamentos'=>'Afastamentos',
+        'dp_beneficios'=>'Benefícios',
+        'dp_documentos'=>'Documentos',
+        'portal'=>'Meu portal e ponto',
+        'meu_holerite'=>'Meu holerite',
+        'folha'=>'Folha de pagamento',
+        'mapas'=>'Mapas de entrega',
+        'rastreamento'=>'GPS de entrega',
+        'mesa'=>'Pedidos por mesa',
+        'comanda'=>'Pedidos por comanda',
+        'fiscal'=>'NF-e e NFC-e',
+        'emitir_fiscal'=>'Transmissão à SEFAZ',
+        'estoque'=>'Estoque e produtos','pos'=>'PDV','caixa'=>'Caixa','delivery'=>'Delivery',
         'loja'=>'Loja online','kds'=>'Cozinha','clientes'=>'Clientes','financeiro'=>'Financeiro',
         'fornecedores'=>'Fornecedores','integracoes'=>'Integrações','relatorios'=>'Relatórios','ponto'=>'Ponto',
         'motoboys'=>'Motoboys','minhas_entregas'=>'Entregas','mensagens'=>'Mensagens','logs'=>'Auditoria'];
@@ -65,7 +82,7 @@ final class RecursosModel extends Model
     {
         if ($tipo==='armazenamento') {
             $dir=\App\Core\Empresas::uploads();
-            $total=0;
+            $total=(int)$this->db->query('SELECT SUM(OCTET_LENGTH(arquivo)) FROM pessoal_eventos')->fetchColumn();
             if (is_dir($dir)) {
                 foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($dir,\FilesystemIterator::SKIP_DOTS)) as $f) {
                     if (!$f->isLink() && $f->isFile()) $total+=$f->getSize();

@@ -301,6 +301,17 @@ async function run(){
             assert.ok(await b.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
             if (process.env.GEIN_QA_HORAS) await b.screenshot({path:process.env.GEIN_QA_HORAS,fullPage:true});
             console.log('OK entrada, pausas, saída, histórico, jornada e relatório CSV');
+            await b.goto('/pessoal');
+            await b.fill('#dp-guia [name=descricao]','Atendente');
+            await b.fill('#dp-guia [name=inicio]','2025-01-01');
+            await b.click('#dp-guia [data-next]');
+            await b.click('#dp-guia button:has-text("Salvar para")');
+            await b.waitForSelector('.folha-linha:has-text("Atendente")');
+            await b.goto('/portal?mes=2025-04');
+            await b.waitForSelector('h3:has-text("Meu ponto")');
+            await b.goto('/fiscal');
+            await b.waitForSelector('input[name=nota]');
+            console.log('OK admissão guiada, portal e documentos fiscais');
             await b.goto('/ponto/folha?mes=2025-04');
             const pagamento=b.locator('#folha-dados');
             await pagamento.locator('select[name=modo]').selectOption('folha');

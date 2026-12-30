@@ -29,6 +29,7 @@ class MotoboyController extends Controller
         $this->render('motoboys/index', [
             'title' => 'Gestão de Motoboys / Entregadores',
             'motoboys' => $lista,
+            'equipe'=>(new \App\Models\UserModel())->ativos(),
             'veiculos' => MotoboyModel::VEICULOS,
             'disponibilidades' => MotoboyModel::DISPONIBILIDADE,
             'search' => $search ?? '',

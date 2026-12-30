@@ -211,6 +211,27 @@
                         required
                     >
                 </div>
+                <details class="gein-hint">
+                    <summary>Ajuda para contar notas e moedas</summary>
+                    <div class="gein-form-grid" id="contagem-gaveta">
+                    <?php foreach ([20000,10000,5000,2000,1000,500,200,100,50,25,10,5,1] as $cent): ?>
+                        <label>R$ <?= number_format($cent/100,2,',','.') ?><input type="number" data-cent="<?= $cent ?>" min="0" max="99999" step="1" placeholder="Quantidade"></label>
+                    <?php endforeach ?>
+                    </div>
+                    <button class="gein-btn secondary" type="button" id="somar-gaveta">Usar soma na conferência</button>
+                    <script>
+                    document.querySelector('#somar-gaveta').onclick=()=>{
+                        let total=0;
+                        for(const c of document.querySelectorAll('#contagem-gaveta input')){
+                            if(!c.reportValidity())return;
+                            total+=Number(c.dataset.cent)*Number(c.value);
+                        }
+                        const valor=document.querySelector('#fechamento-valor');
+                        valor.value=(total/100).toFixed(2);
+                        valor.dispatchEvent(new Event('input',{bubbles:true}));
+                    };
+                    </script>
+                </details>
                 <div id="fechamento-diff-box" class="gein-hint">
                     Diferença prevista: <strong id="fechamento-diff-val" aria-live="polite">Informe o valor contado</strong>
                 </div>

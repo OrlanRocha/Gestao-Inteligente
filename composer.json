@@ -7,7 +7,9 @@
     "require": {
         "php": "^8.4",
         "ext-pdo": "*",
-        "ext-pdo_mysql": "*"
+        "ext-pdo_mysql": "*",
+        "nfephp-org/sped-da": "^1.2",
+        "nfephp-org/sped-nfe": "^5.2"
     },
     "autoload": {
         "psr-4": {

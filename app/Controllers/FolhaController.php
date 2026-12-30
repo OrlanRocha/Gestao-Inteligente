@@ -51,7 +51,14 @@ final class FolhaController extends Controller
             fclose($out);
             return;
         }
-        $this->render('ponto/folha',compact('mes','filial','resumo','historico','pessoa','aba')+['title'=>'Fechamento e folha']);
+        $ficha=[];
+        if (!isset($resumo['fechado']) && Auth::can('pessoal')) {
+            foreach ((new \App\Models\PessoalModel())->lista($pessoa) as $evento) {
+                if (!$evento['cancelado'] && Auth::can('dp_'.$evento['tipo']) && $evento['tipo']!=='documentos'
+                    && $evento['inicio']<=date('Y-m-t',strtotime($mes.'-01')) && (!$evento['fim'] || $evento['fim']>=$mes.'-01')) $ficha[]=$evento;
+            }
+        }
+        $this->render('ponto/folha',compact('ficha','mes','filial','resumo','historico','pessoa','aba')+['title'=>'Fechamento e folha']);
     }
 
     public function salvar(): void

@@ -188,3 +188,26 @@ Aplique [037_folha.sql](database/migrations/037_folha.sql) após a 036 em cada b
 Referências para conferência dos cálculos de FGTS, acordo e 13º incluem a [Lei 8.036](https://www.planalto.gov.br/ccivil_03/leis/l8036consol.htm), a [CLT](https://www.planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm), a [Lei 4.090](https://www.planalto.gov.br/ccivil_03/leis/l4090.htm) e a [Lei 4.749](https://www.planalto.gov.br/ccivil_03/leis/l4749.htm).
 
 Referências para revisão das regras e atualização anual incluem a [CLT](https://planalto.gov.br/ccivil_03/decreto-lei/del5452compilado.htm), a [tabela do INSS](https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal/tabela-de-contribuicao-mensal) e as [tabelas de 2026 da Receita Federal](https://www.gov.br/receitafederal/pt-br/assuntos/meu-imposto-de-renda/tabelas/2026).
+
+## Departamento pessoal e operação por unidade
+
+Aplique [038_pessoal.sql](database/migrations/038_pessoal.sql) em cada base já atualizada até 037. Execute **composer install** com PHP 8.4, GD, SOAP, BCMath, DOM, SimpleXML, OpenSSL, cURL, mbstring, ZIP e PDO MySQL. Reinicie o servidor após habilitar extensões.
+
+- Em **Planos e limites**, habilite Departamento pessoal e cada aba desejada, Meu portal e ponto, Meu holerite, Folha, Mapas, GPS, Mesa, Comanda e os módulos fiscais. Em planos com lista explícita, marque os novos módulos antes de liberar o acesso. Confira também as permissões do perfil em **Perfis** e as ferramentas da unidade em **Rede**. A folha coletiva e a transmissão fiscal ficam com o dono. O acesso de gestão da plataforma permanece separado.
+- Em **Usuários**, crie a conta ativa na filial. Em **Departamento pessoal**, abra a ficha, registre admissão, confira e salve. Use as outras abas para contratos, férias, afastamentos com data final, benefícios mensais e PDFs privados de até 2 MB. Cancelar preserva histórico e arquivo. Para corrigir, cancele o lançamento e refaça. Não inclua diagnóstico nos campos livres. O armazenamento contratado inclui os anexos de pessoal.
+- Em **Folha → Equipe**, consulte os registros do mês e lance os valores conferidos. O registro administrativo não altera pagamentos ou abonos automaticamente. O portal mostra entradas, saídas e holerite fechado do próprio usuário por mês e unidade.
+- Em **Motoboys**, selecione uma conta ativa sem criar segunda senha. Libere Minhas Entregas para o funcionário. O vínculo mantém o perfil original. Em uma entrega em rota use **Compartilhar GPS** com HTTPS ou localhost. Mantenha a página aberta. A atualização é solicitada a cada 30 segundos. A gestão consulta a posição recarregando Minhas Entregas. Apenas a última posição temporária é armazenada, por pedido. Ela deixa de aparecer após dois minutos e é apagada ao parar ou concluir pelo portal. Saída e chegada têm seus próprios registros.
+- No PDV, F4 alterna modalidades e F10 recupera contas abertas. Na cozinha, filtre mesas e comandas separadamente e pesquise o número ou cliente. No caixa, expanda a ajuda de contagem e confira a soma antes de fechar.
+
+## NF-e e NFC-e
+
+Em **Notas fiscais**, vincule um XML processado de venda paga. A conferência local compara assinatura, protocolo informado, chave, ambiente, CNPJ e total. Confira os itens e a situação atual da nota na SEFAZ. Não há consulta automática de cancelamentos ou validação da cadeia de confiança do certificado importado. O XML deve ser de fonte confiável.
+
+A impressão usa [NFePHP sped-da](https://github.com/nfephp-org/sped-da). A transmissão usa [NFePHP sped-nfe](https://github.com/nfephp-org/sped-nfe). A emissão requer XML NFe sem assinatura com numeração, destinatário, produtos e tributação já preenchidos. O JSON de prévia do PDV não substitui esse arquivo.
+
+1. Defina GEIN_FISCAL_DIR no servidor para um diretório privado fora da raiz web e do repositório. Proteja o diretório, o certificado A1 e os arquivos de configuração com permissões do sistema operacional.
+2. Crie um JSON por empresa e unidade, por exemplo **norte-0.json** para a matriz. A raiz contém **pfx** (caminho absoluto), **senha** (senha do A1), **producao** (false inicialmente) e **nfe** (configuração do sped-nfe com tpAmb numérico 2, razaosocial, cnpj sem máscara, siglaUF, schemes instalado, versao 4.00, CSC e CSCid para NFC-e). A unidade deve usar o CNPJ cadastrado na empresa. Nunca publique credenciais.
+3. Habilite Transmissão à SEFAZ e Notas fiscais. Teste com a contabilidade e o autorizador da UF em homologação. Só habilite tpAmb 1 e producao true após validação. Confira cada venda e confirme o envio explicitamente.
+4. O sistema reserva a venda e a chave antes da transmissão síncrona. Se faltar confirmação, consulte a chave no autorizador. O XML assinado e a resposta, quando recebida, ficam em fiscal_envios. Importe o XML processado autorizado para reconciliar. Rejeições exigem análise técnica antes de liberar nova tentativa. Não há contingência, cancelamento fiscal ou inutilização automática.
+
+Execute **php tests/fiscal.php** para controles sem transmissão. Um caminho opcional para XML processado de teste também exercita assinatura e DANFE.

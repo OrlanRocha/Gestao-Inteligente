@@ -15,7 +15,9 @@
             <div class="kds-filters" role="group" aria-label="Filtrar por canal">
                 <button type="button" class="kds-filter-btn active" data-kds-filter="todos">Todos</button>
                 <button type="button" class="kds-filter-btn" data-kds-filter="delivery">Delivery</button>
-                <button type="button" class="kds-filter-btn" data-kds-filter="mesa">Mesa/Comanda</button>
+                <button type="button" class="kds-filter-btn" data-kds-filter="mesa">Mesas</button>
+                <button type="button" class="kds-filter-btn" data-kds-filter="comanda">Comandas</button>
+                <input type="search" id="buscar-fila" placeholder="Pedido, mesa ou cliente" aria-label="Buscar na cozinha" style="min-width:0;max-width:100%;border-radius:8px;padding:8px">
                 <button type="button" class="kds-filter-btn" data-kds-filter="balcao">Balcão</button>
             </div>
         </div>
@@ -227,10 +229,13 @@
         return cardsDom.find((c) => Number(c.dataset.kdsCard) === selectedId) || cardsDom[0] || null;
     };
 
+    const busca=document.getElementById('buscar-fila');
+    busca.oninput=()=>renderBoard(pedidosState);
     const matchesFilter = (p) => {
+        if (![p.numero_pedido,p.mesa_comanda,p.cliente_nome].join(' ').toLowerCase().includes(busca.value.trim().toLowerCase())) return false;
         if (activeFilter === 'todos') return true;
         const tipo = String(p.tipo || '').toLowerCase();
-        if (activeFilter === 'mesa') return tipo === 'mesa' || tipo === 'comanda';
+
         return tipo === activeFilter;
     };
 
@@ -282,7 +287,7 @@
 
                 const tituloCli = p.mesa_comanda || p.cliente_nome || 'Cliente';
                 const mins = Math.max(0, Number(p.minutos_espera || 0));
-                const tipoLabel = p.tipo === 'delivery' ? 'Delivery' : (p.tipo === 'mesa' || p.tipo === 'comanda' ? 'Mesa/Comanda' : 'Balcão');
+                const tipoLabel = p.tipo === 'delivery' ? 'Delivery' : (p.tipo === 'mesa' ? 'Mesa' : p.tipo === 'comanda' ? 'Comanda' : 'Balcão');
 
                 return `
                     <article

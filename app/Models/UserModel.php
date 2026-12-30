@@ -55,9 +55,9 @@ class UserModel extends Model
             }
             $conflito = $this->db->prepare(
                 'SELECT 1 FROM lojistas WHERE usuario_id = ? AND id <> ?
-                 UNION ALL SELECT 1 FROM motoboys WHERE usuario_id = ? AND (lojista_id IS NULL OR lojista_id <> ? OR ativo = 0) LIMIT 1'
+                 UNION ALL SELECT 1 FROM motoboys WHERE usuario_id = ? AND (lojista_id IS NULL OR lojista_id <> ? OR (ativo = 0 AND ? = 1)) LIMIT 1'
             );
-            $conflito->execute([$id, $lojaId, $id, $lojaId]);
+            $conflito->execute([$id, $lojaId, $id, $lojaId, (int)($conta['perfil']==='entregador')]);
             if ($conflito->fetchColumn()) {
                 return null;
             }

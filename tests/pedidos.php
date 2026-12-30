@@ -101,6 +101,17 @@ try {
     verificar($saldo() === 10, 'remoção de insumo');
     $pdv->adicionarItens($id, [$direto]);
     verificar($saldo() === 9, 'inclusão na comanda');
+    $db->beginTransaction();
+    try {
+        $db->exec("UPDATE uo_pedidoloja SET tipo='delivery',status='saiu_entrega',motoboy_id=2 WHERE id=$id");
+        $rota=new \App\Models\MotoboyModel($db);
+        recusar(fn()=>$rota->posicao($id,3,-20.1,-40.2));
+        $rota->posicao($id,2,-20.1,-40.2);
+        $lista=array_column($rota->entregasDoDiaParaUsuario(2)['ativas'],null,'id');
+        verificar((float)$lista[$id]['atual_lat']===-20.1,'localização da entrega restrita ao responsável');
+        $rota->posicao($id,2,null,null);
+        verificar(!(int)$db->query('SELECT COUNT(*) FROM entrega_posicao')->fetchColumn(),'encerrar compartilhamento apaga posição');
+    } finally { $db->rollBack(); }
     $paralelo = function (string $acao) use ($base): array {
         $filhos = [];
         for ($i = 0; $i < 2; $i++) {

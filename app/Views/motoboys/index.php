@@ -158,6 +158,10 @@
             subtitle: 'Adicione um entregador com acesso ao Portal de Rotas',
             html: `
                 <form method="post" action="/motoboys" class="gein-form-stack">
+                    <label>Vincular a um funcionário da filial
+                    <select name="usuario_id"><option value="">Sem vínculo ou novo login</option>
+                    <?php foreach ($equipe as $func): ?><option value="<?= (int)$func['id'] ?>">${esc(<?= json_encode($func['nome'],JSON_HEX_TAG|JSON_HEX_QUOT|JSON_HEX_AMP|JSON_HEX_APOS) ?>)}</option><?php endforeach ?>
+                    </select></label><p>Para usar uma conta existente, deixe e-mail e senha em branco. Libere Minhas Entregas no perfil e na filial.</p>
                     <div>
                         <label>Nome Completo *</label>
                         <input type="text" name="nome" required placeholder="Ex: Rafael Mota">

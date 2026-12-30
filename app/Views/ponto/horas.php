@@ -18,7 +18,7 @@ $campos=static function() use($e,$csrfToken,$equipe,$pessoa) { ?>
 ?>
 <div class="ponto jornada">
     <a class="gein-btn secondary" href="/ponto">← Voltar ao ponto</a>
-    <?php if (Auth::isDono()): ?><a class="gein-btn secondary" href="/ponto/folha">Fechamento e folha →</a><?php endif ?>
+    <?php if (Auth::isDono() && Auth::can('folha')): ?><a class="gein-btn secondary" href="/ponto/folha">Fechamento e folha →</a><?php endif ?>
     <div class="gein-tabs" role="tablist" aria-label="Banco de horas">
         <button type="button" role="tab" class="gein-tab-btn active" data-tab-target="horas-resumo">Resumo</button>
         <button type="button" role="tab" class="gein-tab-btn" data-tab-target="horas-equipe">Por pessoa</button>

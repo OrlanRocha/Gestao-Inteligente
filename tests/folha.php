@@ -36,16 +36,28 @@ function testarFolha(PDO $db): void
     $recusar(fn()=>$f->gravar($fechar+['mes'=>$mes,'versao'=>'desatualizada'],2));
     $gravar($fechar);
     $final=$f->resumo($mes);
+    $dp=new \App\Models\PessoalModel($db);
+    $base=['inicio'=>'2025-02-01','descricao'=>'Operação'];
+    $recusar(fn()=>$dp->salvar(2,'ferias',$base,2));
+    $dp->salvar(2,'admissao',$base,2);
+    $dp->salvar(2,'contratos',['valor'=>'2200,00']+$base,2);
+    $dp->salvar(2,'ferias',['fim'=>'2025-02-15']+$base,2);
+    $recusar(fn()=>$dp->salvar(2,'afastamentos',['fim'=>'2025-02-07']+$base,2));
+    $dp->salvar(2,'documentos',$base,2,'%PDF-1.4');
+    validarEmpresa(count($dp->lista(2))===4 && array_keys($dp->recibo(2,$mes)['itens'])===[2] && !$dp->recibo(99999,$mes),'ficha e holerite pessoal');
+
     validarEmpresa(isset($final['fechado']) && $final['totais']===$antes['totais'],'fechamento preserva a folha');
     $recusar(fn()=>$j->configurar($regra,2));
     $recusar(fn()=>$p->abrir(['colaborador_id'=>2,'inicio'=>'2025-04-29 12:00:00']));
     $recusar(fn()=>$f->gravar($cfg,2));
     $db->exec('SET @gein_uo=0');
+    validarEmpresa(!$dp->lista(2) && !$dp->recibo(2,$mes),'portal isolado por unidade');
     validarEmpresa(empty($f->resumo($mes)['fechado']) && !$f->resumo($mes)['totais']['liquido'],'salário e fechamento isolados por filial');
     $db->exec('SET @gein_uo=1');
     $reabrir=['mes'=>$mes,'acao'=>'reabrir','id'=>$final['fechado']];
     $recusar(fn()=>$f->gravar($reabrir,2));
     $f->gravar($reabrir+['motivo'=>'Correção de jornada'],2);
+    validarEmpresa(!$dp->recibo(2,$mes),'reabertura retira holerite do portal');
     $j->configurar(array_replace($regra,['destino'=>'banco']),2);
     $novo=$f->resumo($mes)['itens'][2];
     validarEmpresa($novo['valorExtra']===0 && $novo['banco']===3600 && $f->historico()[0]['motivo']==='Correção de jornada','reabertura auditada e extra no banco sem pagamento duplo');

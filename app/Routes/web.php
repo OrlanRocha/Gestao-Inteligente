@@ -123,6 +123,7 @@ return static function (Router $router): void {
 
     // Portal Exclusivo do Motoboy — Entregas & Sistema de Rotas (permissão: minhas_entregas)
     $router->add('GET', '/minhas-entregas', 'EntregadorPortalController@index', auth: true, permission: 'minhas_entregas');
+    $router->add('POST','/minhas-entregas/{id}/posicao','EntregadorPortalController@posicao',auth:true,permission:'minhas_entregas');
     $router->add('POST', '/minhas-entregas/disponibilidade', 'EntregadorPortalController@disponibilidade', auth: true, permission: 'minhas_entregas');
     $router->add('POST', '/minhas-entregas/{id}/aceitar', 'EntregadorPortalController@aceitar', auth: true, permission: 'minhas_entregas');
     $router->add('POST', '/minhas-entregas/{id}/iniciar-rota', 'EntregadorPortalController@iniciarRota', auth: true, permission: 'minhas_entregas');
@@ -158,8 +159,13 @@ return static function (Router $router): void {
     $router->add('PUT', '/fornecedores/{id}', 'FornecedorController@update', auth: true, permission: 'fornecedores');
     $router->add('DELETE', '/fornecedores/{id}', 'FornecedorController@destroy', auth: true, permission: 'fornecedores');
 
-    $router->add('GET', '/ponto/folha', 'FolhaController@index', auth: true, roles: ['dono'], permission: 'ponto');
-    $router->add('POST', '/ponto/folha', 'FolhaController@salvar', auth: true, roles: ['dono'], permission: 'ponto');
+    $router->add('GET','/portal','PessoalController@portal',auth:true,permission:'portal');
+    foreach (['GET','POST'] as $metodo) {
+        $router->add($metodo,'/pessoal','PessoalController@index',auth:true,permission:'pessoal');
+        $router->add($metodo,'/fiscal','FiscalController@index',auth:true,permission:'fiscal');
+    }
+    $router->add('GET', '/ponto/folha', 'FolhaController@index', auth: true, roles: ['dono'], permission: 'folha');
+    $router->add('POST', '/ponto/folha', 'FolhaController@salvar', auth: true, roles: ['dono'], permission: 'folha');
     // Marcação de Ponto (permissão: ponto)
     $router->add('POST', '/ponto/{id}/pausa', 'PontoController@pausa', auth: true, permission: 'ponto');
     $router->add('GET', '/ponto/horas', 'PontoController@horas', auth: true, permission: 'ponto');

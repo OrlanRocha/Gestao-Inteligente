@@ -44,6 +44,11 @@ $campos=static function() use ($csrfToken,$mes,$e,$pessoa,$aba,$resumo) { ?>
                 <p><?= isset($r['liquido'])?'Salário do mês · '.$reais($cfg['salario']):'Somente ponto' ?></p>
                 <a class="gein-btn" href="<?= $link('folha') ?>">Ver demonstrativo</a>
             <?php else: ?>
+            <?php if ($ficha): ?><details><summary>Conferir dados do departamento pessoal neste mês</summary>
+            <p>Use como referência para preencher a folha. Confira férias e afastamentos nas abas Ponto e Verbas.</p>
+            <?php foreach ($ficha as $item): ?><p><?= \App\Models\PessoalModel::TIPOS[$item['tipo']] ?> · <?= $e($item['descricao']) ?> · <?= date('d/m/Y',strtotime($item['inicio'])) ?>
+            <?= $item['fim']?' até '.date('d/m/Y',strtotime($item['fim'])):'' ?>
+            <?= $item['valor']!==null?$reais((int)round((float)$item['valor']*100)):'' ?></p><?php endforeach ?></details><?php endif ?>
             <p>Escolha quem recebe por esta filial. Para quem trabalha em mais de uma unidade, confira a divisão com a contabilidade para evitar pagamento em dobro.</p>
             <form method="post" action="/ponto/folha" class="gein-form-stack" id="folha-dados">
                 <?php $campos() ?>

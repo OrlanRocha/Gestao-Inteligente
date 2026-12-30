@@ -151,6 +151,13 @@ async function run(){
             const gestor=await login(1280,true);
             const restrito=await gestor.request.get('http://'+host+'/ponto/folha?csv=1',{headers:{Accept:'application/json'}});
             assert.equal(restrito.status(),403);
+            await gestor.goto('/planos/recursos');
+            const areaDP=gestor.locator('.rec-area').first();
+            await areaDP.locator('summary').click();
+            await areaDP.locator('[value=pessoal]').uncheck();
+            assert.equal(await areaDP.locator(':checked').count(),0);
+            await areaDP.locator('[value=dp_ferias]').check();
+            assert.ok(await areaDP.locator('[value=pessoal]').isChecked());
             const verificarGuia=async (p,url,botao)=>{
                 console.log('Verificando',url);
                 await p.goto(url);

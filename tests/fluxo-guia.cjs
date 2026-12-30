@@ -323,6 +323,14 @@ async function run(){
             await b.click('#dp-guia [data-next]');
             await b.click('#dp-guia button:has-text("Salvar para")');
             await b.waitForSelector('.curso-alertas a:has-text("Formação digital")');
+            await b.click('.avisos-dp > summary');
+            await b.fill('.avisos-dp [name=prazos]','45, 10, 0');
+            await b.check('.avisos-dp [name="canais[pessoa][email]"]');
+            await b.click('.avisos-dp button:has-text("Salvar lembretes")');
+            await b.click('#gm-confirm');
+            await b.waitForURL(/avisos=1/);
+            assert.equal(await b.inputValue('.avisos-dp [name=prazos]'),'45, 10, 0');
+            assert.ok(await b.isChecked('.avisos-dp [name="canais[pessoa][email]"]'));
             await b.goto('/portal?mes=2025-04');
             await b.waitForSelector('#certificados .ficha-curso:has-text("1h 7min")');
             const downloadCurso=await b.locator('#certificados a').getAttribute('href');

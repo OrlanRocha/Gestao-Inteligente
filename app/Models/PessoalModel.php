@@ -44,14 +44,14 @@ final class PessoalModel extends Model
         };
     }
 
-    public function alertasCursos(): array
+    public function alertasCursos(int $prazo=30): array
     {
-        return $this->consulta("SELECT e.pessoa,u.nome,e.descricao,e.fim FROM pessoal_eventos e
+        return $this->consulta("SELECT e.id,e.pessoa,u.nome,e.descricao,e.fim FROM pessoal_eventos e
             JOIN uo_usuarios u ON u.id=e.pessoa AND u.ativo=1
             WHERE e.unidade_id=gein_unidade() AND e.tipo='cursos' AND e.cancelado IS NULL AND e.fim<=?
             AND NOT EXISTS (SELECT 1 FROM pessoal_eventos n WHERE n.renovado_de=e.id AND n.cancelado IS NULL
                 AND n.unidade_id=e.unidade_id AND n.pessoa=e.pessoa)
-            ORDER BY e.fim,u.nome",[date('Y-m-d',strtotime('+30 days'))])->fetchAll(PDO::FETCH_ASSOC);
+            ORDER BY e.fim,u.nome",[date('Y-m-d',strtotime('+'.$prazo.' days'))])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function cursos(int $id): array

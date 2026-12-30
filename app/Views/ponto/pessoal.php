@@ -15,6 +15,7 @@ $rotulos=['cursos'=>'Nome do curso','admissao'=>'Cargo e setor','contratos'=>'Ti
 <button class="gein-btn">Abrir ficha</button></form>
 <nav class="gein-tabs" style="flex-wrap:wrap"><?php foreach ($abas as $k=>$nome): ?>
 <a class="gein-tab-btn <?= $aba===$k?'active':'' ?>" href="/pessoal?pessoa=<?= $id ?>&amp;aba=<?= $k ?>"><?= $nome ?></a><?php endforeach ?></nav>
+<?php if ($avisos) require __DIR__.'/avisos-cursos.php' ?>
 <?php if ($alertas): ?>
 <details class="curso-alertas" <?= $aba==='cursos'?'open':'' ?>>
 <summary>Certificados vencidos ou com vencimento em até 30 dias na filial (<?= count($alertas) ?>)</summary>

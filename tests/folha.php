@@ -52,12 +52,45 @@ function testarFolha(PDO $db): void
     $dp->salvar(2,'cursos',$curso,2,$pdf);
     $cid=array_key_first($dp->cursos(2));
     validarEmpresa($dp->arquivo(2,$cid,'cursos')===$pdf && (int)$dp->cursos(2)[$cid]['minutos']===67 && count($dp->alertasCursos())===1,'certificado preservado e alerta de 30 dias');
+    $avisos=new \App\Services\AvisosCursos($db);
+    $captura=[];
+    $transporte=static function($canal,$destino,$texto) use (&$captura) {
+        $captura[]=$canal.' '.$destino.' '.$texto;
+        return true;
+    };
+    $regras=['prazos'=>'30, 7, 0','repetir'=>'7','gestores'=>[2],'canais'=>['pessoa'=>['email'=>1,'whatsapp'=>1],
+        'gestor'=>['email'=>1,'whatsapp'=>1]],'telefones'=>[2=>'(27) 99999-9999']];
+    $recusar(fn()=>$avisos->salvar(['gestores'=>[99999]]+$regras,2));
+    $recusar(fn()=>$avisos->salvar(['prazos'=>'-1']+$regras,2));
+    $avisos->salvar($regras,2);
+    validarEmpresa($avisos->executar(true,$transporte)['previstos']===2 && !$captura,'simulação de avisos sem disparo');
+    validarEmpresa($avisos->executar(false,$transporte)['enviados']===2 && $avisos->executar(false,$transporte)['enviados']===0 &&
+        count($captura)===2 && str_contains($captura[1],'5527999999999'),'e-mail e WhatsApp sem duplicar gestor e funcionário');
+    validarEmpresa($avisos::etapa(-6,$avisos->config())===null && $avisos::etapa(-15,$avisos->config())===-14 &&
+        $avisos::etapa(6,$avisos->config())===7 && $avisos::etapa(0,$avisos->config())===0,'cadência de renovação e recuperação sem acumular mensagens');
+    $db->beginTransaction();
+    try {
+        $db->exec("INSERT INTO usuarios(nome,email,senha,perfil,ativo,lojista_id,unidade_id)
+            VALUES('Pessoa Teste','teste@example.org','bloqueada','operador',1,1,1)");
+        $func=(int)$db->lastInsertId();
+        $db->exec("INSERT INTO pessoal_eventos(unidade_id,pessoa,tipo,descricao,inicio,fim,autor)
+            VALUES(1,$func,'cursos','Formação de equipe','2024-01-01',CURDATE(),2)");
+        $avisos->salvar(['telefones'=>[2=>'27999999999',$func=>'27988888888']]+$regras,2);
+        $captura=[];
+        $envios=$avisos->executar(false,$transporte);
+        validarEmpresa($envios['enviados']===4 && count(array_filter($captura,fn($msg)=>str_contains($msg,'Pessoa Teste')))===2 &&
+            count(array_filter($captura,fn($msg)=>str_contains($msg,'Seu certificado')))===2,'avisos distintos para funcionário e gestor nos dois canais');
+        $db->exec("UPDATE cursos_disparos SET estado='falha',atualizado=NOW()-INTERVAL 2 HOUR WHERE usuario=$func AND canal='email'");
+        validarEmpresa($avisos->executar(false,$transporte)['enviados']===1,'nova tentativa apenas para o canal que falhou');
+    } finally { $db->rollBack(); }
     $recusar(fn()=>$dp->arquivo(2,$cid));
     $recusar(fn()=>$dp->arquivo(99999,$cid,'cursos'));
     $recusar(fn()=>$dp->salvar(2,'cursos',$curso,2));
     $recusar(fn()=>$dp->salvar(2,'cursos',['fim'=>'2023-01-01']+$curso,2));
     $dp->salvar(2,'cursos',['codigo'=>'DEF','inicio'=>date('Y-m-d'),'fim'=>'','renovar'=>$cid]+$curso,2);
     validarEmpresa(!$dp->alertasCursos() && $dp->cursos(2)[$cid]['situacao'][1]==='Renovado','renovação preserva histórico sem alertas antigos');
+    $avisos->salvar(['prazos'=>'31']+$regras,2);
+    validarEmpresa(!$avisos->executar(true,$transporte)['previstos'],'renovação encerra os disparos');
     $dp->salvar(2,'cursos',['cancelar'=>array_key_first($dp->cursos(2))],2);
     validarEmpresa(count($dp->alertasCursos())===1 && $dp::validade('2025-01-01','2025-01-02')[0]==='vencido'
         && $dp::validade('2025-01-02','2025-01-02')[1]==='Vence hoje' && $dp::validade(null)[0]==='neutro','cancelamento restaura aviso e limites de validade');
@@ -67,6 +100,7 @@ function testarFolha(PDO $db): void
     $recusar(fn()=>$f->gravar($cfg,2));
     $db->exec('SET @gein_uo=0');
     $recusar(fn()=>$dp->arquivo(2,$cid,'cursos'));
+    validarEmpresa(!$avisos->historico() && !$avisos->config()['canais'],'histórico e regras de alertas isolados');
     validarEmpresa(!$dp->alertasCursos(),'alertas isolados por filial');
     validarEmpresa(!$dp->lista(2) && !$dp->recibo(2,$mes),'portal isolado por unidade');
     validarEmpresa(empty($f->resumo($mes)['fechado']) && !$f->resumo($mes)['totais']['liquido'],'salário e fechamento isolados por filial');

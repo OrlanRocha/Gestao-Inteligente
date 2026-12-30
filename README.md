@@ -222,3 +222,9 @@ Após a migração 038, aplique [039_cursos.sql](database/migrations/039_cursos.
 4. Use **Registrar renovação** para preservar o histórico e substituir o aviso da versão antiga. Cancelar a renovação restaura o status anterior. O PDF fica no banco da empresa e entra no limite de armazenamento. O download respeita a unidade, a pessoa e o tipo de documento.
 
 Para testar com um PDF privado sem incluí-lo no repositório, defina GEIN_QA_CERTIFICADO com o caminho local e execute **php tests/empresas.php** em ambiente de teste. O teste usa bases temporárias.
+
+### Lembretes de renovação por filial
+
+Aplique a migração 040_avisos_cursos.sql em cada base. Habilite Departamento pessoal, Cursos e certificados, Avisos de renovação e Integrações no plano. O dono configura **Departamento pessoal → Cursos e certificados → Configurar e-mail e WhatsApp da filial**. Selecione canais, gestores com acesso aos cursos e números brasileiros autorizados. O e-mail vem da conta de usuário. Confira SMTP e Evolution API em Integrações. Os canais começam desligados.
+
+Execute `php bin/certificados.php --simular` para conferir contagens. Agende `php bin/certificados.php --enviar` com as variáveis de banco da aplicação, por exemplo às 8h, 12h e 16h no horário local. Uma execução percorre as empresas e filiais ativas. Os avisos internos de 30 dias continuam independentes. A fila usa o prazo mais recente e repete após o vencimento no intervalo configurado até a renovação ou cancelamento. Zero no intervalo desliga a repetição. Falhas têm até três tentativas por etapa, separadas por pelo menos uma hora. Em caso de interrupção durante o envio, confira o provedor antes de tratar registros em processamento. O histórico indica aceitação pelo provedor, sem comprovar leitura.

@@ -203,3 +203,13 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 .ficha-curso .aviso{background:#ffedbd;color:#683500}
 .ficha-curso .vencido{background:#ffe4e6;color:#991b1b}
 .ficha-curso .valido{background:#ccfbeb;color:#115e59}
+
+.avisos-dp{margin:1rem 0;padding:1rem;border:1px solid #94a3b877;border-radius:12px;overflow-wrap:anywhere}
+.avisos-dp summary{cursor:pointer;font-weight:700}
+.avisos-dp fieldset{min-width:0;border:0;padding:.8rem 0;display:grid;gap:.65rem}
+.avisos-dp legend{font-weight:700}
+.avisos-dp label{display:block;margin:.45rem 0}
+.avisos-dp input:not([type=checkbox]){display:block;width:100%;max-width:26rem;padding:.65rem;border:1px solid #94a3b8;border-radius:9px}
+.avisos-dp input[type=checkbox]{width:18px;height:18px;vertical-align:middle;accent-color:#007363}
+.avisos-equipe{max-height:21rem;overflow:auto}
+.avisos-equipe>div{padding:.65rem;border-top:1px solid #94a3b855}

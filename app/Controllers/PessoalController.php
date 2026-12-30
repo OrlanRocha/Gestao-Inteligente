@@ -4,6 +4,7 @@ namespace App\Controllers;
 
 use App\Core\{Controller,Auth,Session};
 use App\Models\{PessoalModel,UserModel,FolhaModel};
+use App\Services\AvisosCursos;
 use DomainException;
 
 final class PessoalController extends Controller
@@ -53,10 +54,18 @@ final class PessoalController extends Controller
         $id=(int)($d['pessoa'] ?? ($post?0:array_key_first($equipe)));
         if (!isset($equipe[$id])) throw new DomainException('Escolha um funcionário ativo desta unidade em Usuários.');
         $p=new PessoalModel();
+        $avisos=$aba==='cursos' && Auth::isDono() && Auth::can('avisos_cursos') && Auth::can('integracoes')
+            ? new AvisosCursos(\App\Core\Database::connection()) : null;
         if ($post) {
             if (!Session::verifyCsrf($d['csrf'] ?? null) || !Auth::can('dp_'.$aba,isset($d['cancelar'])?'excluir':'editar') || (int)($d['_uo'] ?? -1)!==Auth::unidade()) throw new DomainException('Confira o acesso e a filial.');
             $url="/pessoal?aba=$aba&pessoa=$id";
             try {
+                if (isset($d['config_avisos'])) {
+                    if (!$avisos) throw new DomainException('Apenas o dono com acesso às integrações pode configurar os avisos.');
+                    $avisos->salvar($d,Auth::id());
+                    $this->redirect($url.'&avisos=1','success','Lembretes da filial atualizados.');
+                    return;
+                }
                 $pdf=null;
                 if (isset($_FILES['arquivo']) && $_FILES['arquivo']['error']!==UPLOAD_ERR_NO_FILE) {
                     $f=$_FILES['arquivo'];
@@ -79,6 +88,6 @@ final class PessoalController extends Controller
         $cursos=$aba==='cursos'?$p->cursos($id):[];
         $renovar=$cursos[(int)($d['renovar'] ?? 0)] ?? null;
         $registros=array_filter($p->lista($id),fn($r)=>$r['tipo']===$aba);
-        $this->render('ponto/pessoal',compact('cursos','alertas','renovar','id','abas','aba','equipe','registros')+['title'=>'Departamento pessoal']);
+        $this->render('ponto/pessoal',compact('avisos','cursos','alertas','renovar','id','abas','aba','equipe','registros')+['title'=>'Departamento pessoal']);
     }
 }

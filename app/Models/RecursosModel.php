@@ -20,6 +20,8 @@ final class RecursosModel extends Model
         'dp_afastamentos'=>'Afastamentos',
         'dp_beneficios'=>'Benefícios',
         'dp_documentos'=>'Documentos',
+        'dp_cursos'=>'Cursos e certificados',
+        'meus_cursos'=>'Meus certificados',
         'portal'=>'Meu portal e ponto',
         'meu_holerite'=>'Meu holerite',
         'folha'=>'Folha de pagamento',

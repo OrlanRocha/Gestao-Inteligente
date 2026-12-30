@@ -211,3 +211,14 @@ A impressão usa [NFePHP sped-da](https://github.com/nfephp-org/sped-da). A tran
 4. O sistema reserva a venda e a chave antes da transmissão síncrona. Se faltar confirmação, consulte a chave no autorizador. O XML assinado e a resposta, quando recebida, ficam em fiscal_envios. Importe o XML processado autorizado para reconciliar. Rejeições exigem análise técnica antes de liberar nova tentativa. Não há contingência, cancelamento fiscal ou inutilização automática.
 
 Execute **php tests/fiscal.php** para controles sem transmissão. Um caminho opcional para XML processado de teste também exercita assinatura e DANFE.
+
+## Cursos e certificados
+
+Após a migração 038, aplique [039_cursos.sql](database/migrations/039_cursos.sql) em cada base. No plano, libere **Departamento pessoal → Cursos e certificados** para a gestão e **Meu portal → Meus certificados** para a equipe. Confira também as permissões do perfil e da unidade.
+
+1. Na filial correta, abra **Departamento pessoal**, escolha um funcionário com admissão registrada e abra **Cursos e certificados**.
+2. Informe nome, instituição, conclusão e duração. Por exemplo, para uma formação de 1h07, preencha 1 hora e 7 minutos. Competências, código, vencimento e PDF de até 2 MB são opcionais. Cursos anteriores à admissão são aceitos. Confira os dados antes de salvar.
+3. Na abertura da página, o sistema indica certificados vencidos e a vencer nos próximos 30 dias, incluindo hoje. A gestão vê os avisos da filial e o funcionário vê os próprios em **Meu portal**. Os avisos são internos, sem envio por e-mail ou WhatsApp.
+4. Use **Registrar renovação** para preservar o histórico e substituir o aviso da versão antiga. Cancelar a renovação restaura o status anterior. O PDF fica no banco da empresa e entra no limite de armazenamento. O download respeita a unidade, a pessoa e o tipo de documento.
+
+Para testar com um PDF privado sem incluí-lo no repositório, defina GEIN_QA_CERTIFICADO com o caminho local e execute **php tests/empresas.php** em ambiente de teste. O teste usa bases temporárias.

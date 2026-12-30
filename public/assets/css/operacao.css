@@ -194,3 +194,12 @@ html[data-theme=dark] .gein-operacao .op-nav a[aria-current]{color:white!importa
 #dp-guia label{display:grid;gap:.5rem}
 #dp-guia input{width:100%;min-width:0;padding:.75rem;border:1px solid #94a3b8;border-radius:.65rem}
 #dp-guia p{overflow-wrap:anywhere}
+
+.curso-alertas{margin:1rem 0;padding:1rem;background:#fff5dc;color:#6b3900;border-radius:12px;overflow-wrap:anywhere}
+.curso-alertas summary{cursor:pointer;font-weight:700}
+.curso-alertas a{display:block;color:inherit;margin-top:.65rem;text-decoration:underline}
+.ficha-curso{min-width:0;overflow-wrap:anywhere;display:grid;gap:.55rem;padding:1rem 0;border-bottom:1px solid #94a3b855;justify-items:start}
+.ficha-curso .selo{font-weight:700;padding:.3rem .7rem;border-radius:20px;background:#e5edf4;color:#284661}
+.ficha-curso .aviso{background:#ffedbd;color:#683500}
+.ficha-curso .vencido{background:#ffe4e6;color:#991b1b}
+.ficha-curso .valido{background:#ccfbeb;color:#115e59}

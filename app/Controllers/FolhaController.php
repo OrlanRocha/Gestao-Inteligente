@@ -54,7 +54,7 @@ final class FolhaController extends Controller
         $ficha=[];
         if (!isset($resumo['fechado']) && Auth::can('pessoal')) {
             foreach ((new \App\Models\PessoalModel())->lista($pessoa) as $evento) {
-                if (!$evento['cancelado'] && Auth::can('dp_'.$evento['tipo']) && $evento['tipo']!=='documentos'
+                if (!$evento['cancelado'] && Auth::can('dp_'.$evento['tipo']) && !in_array($evento['tipo'],['documentos','cursos'],true)
                     && $evento['inicio']<=date('Y-m-t',strtotime($mes.'-01')) && (!$evento['fim'] || $evento['fim']>=$mes.'-01')) $ficha[]=$evento;
             }
         }

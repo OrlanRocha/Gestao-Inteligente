@@ -26,7 +26,7 @@ function testarRecursos(PDO $db): void
         recusar(fn()=>$m->configurar($id,['usuarios'=>-1]+$limites));
         $m->configurar($id,$limites);
         $m->exigirModulo('pos');
-        foreach (['pessoal','dp_documentos','portal','folha','mapas','rastreamento','mesa','comanda','fiscal','emitir_fiscal'] as $modulo) {
+        foreach (['pessoal','dp_documentos','dp_cursos','meus_cursos','portal','folha','mapas','rastreamento','mesa','comanda','fiscal','emitir_fiscal'] as $modulo) {
             $bloqueia(fn()=>$m->exigirModulo($modulo),'plano restrito · '.$modulo);
         }
         $db->exec("UPDATE produtos SET ativo=0 WHERE id=1");

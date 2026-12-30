@@ -20,6 +20,8 @@ class PerfilModel extends Model
         'dp_ferias' => ['label'=>'Férias','grupo'=>'Operação'],
         'dp_afastamentos' => ['label'=>'Afastamentos','grupo'=>'Operação'],
         'dp_beneficios' => ['label'=>'Benefícios','grupo'=>'Operação'],
+        'dp_cursos' => ['label'=>'Cursos e certificados','grupo'=>'Operação'],
+        'meus_cursos' => ['label'=>'Meus certificados','grupo'=>'Operação'],
         'dp_documentos' => ['label'=>'Documentos','grupo'=>'Operação'],
         'portal' => ['label'=>'Meu portal e ponto','grupo'=>'Operação'],
         'meu_holerite' => ['label'=>'Meu holerite','grupo'=>'Operação'],
@@ -86,7 +88,7 @@ class PerfilModel extends Model
         }
 
         // Preserva o acesso anterior até que o administrador defina a permissão específica.
-        foreach (['portal'=>'ponto','meu_holerite'=>'ponto','mapas'=>'minhas_entregas','rastreamento'=>'minhas_entregas',
+        foreach (['portal'=>'ponto','meu_holerite'=>'ponto','meus_cursos'=>'portal','mapas'=>'minhas_entregas','rastreamento'=>'minhas_entregas',
             'mesa'=>'pos','comanda'=>'pos'] as $novo=>$pai) {
             if (array_is_list($decoded)) {
                 if (in_array($pai,$decoded,true) && !in_array($novo,$decoded,true)) $decoded[]=$novo;

@@ -11,3 +11,5 @@ storage/backups/*.sql
 /storage/empresas/
 /app/Config/empresas.local.json.lock
 /app/Config/novo-*
+
+/.codex-attachments/

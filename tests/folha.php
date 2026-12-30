@@ -46,11 +46,28 @@ function testarFolha(PDO $db): void
     $dp->salvar(2,'documentos',$base,2,'%PDF-1.4');
     validarEmpresa(count($dp->lista(2))===4 && array_keys($dp->recibo(2,$mes)['itens'])===[2] && !$dp->recibo(99999,$mes),'ficha e holerite pessoal');
 
+    $curso=['descricao'=>'Formação digital','instituicao'=>'LinkedIn Learning','horas'=>1,'minutos'=>7,
+        'inicio'=>'2024-01-01','fim'=>date('Y-m-d',strtotime('+30 days')),'codigo'=>'ABC'];
+    $pdf=getenv('GEIN_QA_CERTIFICADO')?file_get_contents(getenv('GEIN_QA_CERTIFICADO')):'%PDF-1.4';
+    $dp->salvar(2,'cursos',$curso,2,$pdf);
+    $cid=array_key_first($dp->cursos(2));
+    validarEmpresa($dp->arquivo(2,$cid,'cursos')===$pdf && (int)$dp->cursos(2)[$cid]['minutos']===67 && count($dp->alertasCursos())===1,'certificado preservado e alerta de 30 dias');
+    $recusar(fn()=>$dp->arquivo(2,$cid));
+    $recusar(fn()=>$dp->arquivo(99999,$cid,'cursos'));
+    $recusar(fn()=>$dp->salvar(2,'cursos',$curso,2));
+    $recusar(fn()=>$dp->salvar(2,'cursos',['fim'=>'2023-01-01']+$curso,2));
+    $dp->salvar(2,'cursos',['codigo'=>'DEF','inicio'=>date('Y-m-d'),'fim'=>'','renovar'=>$cid]+$curso,2);
+    validarEmpresa(!$dp->alertasCursos() && $dp->cursos(2)[$cid]['situacao'][1]==='Renovado','renovação preserva histórico sem alertas antigos');
+    $dp->salvar(2,'cursos',['cancelar'=>array_key_first($dp->cursos(2))],2);
+    validarEmpresa(count($dp->alertasCursos())===1 && $dp::validade('2025-01-01','2025-01-02')[0]==='vencido'
+        && $dp::validade('2025-01-02','2025-01-02')[1]==='Vence hoje' && $dp::validade(null)[0]==='neutro','cancelamento restaura aviso e limites de validade');
     validarEmpresa(isset($final['fechado']) && $final['totais']===$antes['totais'],'fechamento preserva a folha');
     $recusar(fn()=>$j->configurar($regra,2));
     $recusar(fn()=>$p->abrir(['colaborador_id'=>2,'inicio'=>'2025-04-29 12:00:00']));
     $recusar(fn()=>$f->gravar($cfg,2));
     $db->exec('SET @gein_uo=0');
+    $recusar(fn()=>$dp->arquivo(2,$cid,'cursos'));
+    validarEmpresa(!$dp->alertasCursos(),'alertas isolados por filial');
     validarEmpresa(!$dp->lista(2) && !$dp->recibo(2,$mes),'portal isolado por unidade');
     validarEmpresa(empty($f->resumo($mes)['fechado']) && !$f->resumo($mes)['totais']['liquido'],'salário e fechamento isolados por filial');
     $db->exec('SET @gein_uo=1');

@@ -2,14 +2,14 @@
 use App\Models\RecursosModel;
 $esc=static fn($s)=>htmlspecialchars((string)$s,ENT_QUOTES,'UTF-8');
 $grupos=[
-    'Departamento pessoal'=>['pessoal','dp_admissao','dp_contratos','dp_ferias','dp_afastamentos','dp_beneficios','dp_documentos'],
-    'Ponto e folha'=>['ponto','portal','meu_holerite','folha'],
+    'Departamento pessoal'=>['pessoal','dp_admissao','dp_contratos','dp_ferias','dp_afastamentos','dp_beneficios','dp_documentos','dp_cursos'],
+    'Ponto e folha'=>['ponto','portal','meu_holerite','meus_cursos','folha'],
     'Vendas e cozinha'=>['pos','mesa','comanda','kds','caixa','loja'],
     'Entregas e trajetos'=>['delivery','motoboys','minhas_entregas','mapas','rastreamento'],
     'Notas e cupons fiscais'=>['fiscal','emitir_fiscal'],
 ];
 $grupos['Outras ferramentas']=array_diff(array_keys(RecursosModel::MODULOS),...array_values($grupos));
-$dependencias=['meu_holerite'=>'portal','mesa'=>'pos','comanda'=>'pos','emitir_fiscal'=>'fiscal','mapas'=>'minhas_entregas','rastreamento'=>'minhas_entregas'];
+$dependencias=['meu_holerite'=>'portal','meus_cursos'=>'portal','mesa'=>'pos','comanda'=>'pos','emitir_fiscal'=>'fiscal','mapas'=>'minhas_entregas','rastreamento'=>'minhas_entregas'];
 foreach ($grupos['Departamento pessoal'] as $k) if ($k!=='pessoal') $dependencias[$k]='pessoal';
 ?>
 <style>

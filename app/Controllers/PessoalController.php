@@ -8,11 +8,26 @@ use DomainException;
 
 final class PessoalController extends Controller
 {
+    private function baixar(string $pdf,string $nome): void
+    {
+        header('Content-Type: application/pdf');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Disposition: attachment; filename="'.$nome.'.pdf"');
+        echo $pdf;
+    }
+
     public function portal(): void
     {
         header('Cache-Control: private, no-store');
         $p=new PessoalModel();
         $id=Auth::id();
+        $cursos=Auth::can('meus_cursos')?$p->cursos($id):[];
+        if (isset($_GET['certificado'])) {
+            $evento=(int)$_GET['certificado'];
+            if (empty($cursos[$evento]['pdf'])) throw new DomainException('Certificado indisponível.');
+            $this->baixar($p->arquivo($id,$evento,'cursos'),'certificado-'.$evento);
+            return;
+        }
         $mes=FolhaModel::mes($_GET['mes'] ?? date('Y-m'));
         $resumo=Auth::can('meu_holerite')?$p->recibo($id,$mes):[];
         if (isset($_GET['imprimir'])) {
@@ -23,7 +38,7 @@ final class PessoalController extends Controller
             return;
         }
         $ponto=$p->ponto($id,$mes);
-        $this->render('ponto/portal',compact('mes','resumo','ponto')+['title'=>'Meu portal']);
+        $this->render('ponto/portal',compact('mes','resumo','ponto','cursos')+['title'=>'Meu portal']);
     }
 
     public function index(): void
@@ -45,7 +60,7 @@ final class PessoalController extends Controller
                 $pdf=null;
                 if (isset($_FILES['arquivo']) && $_FILES['arquivo']['error']!==UPLOAD_ERR_NO_FILE) {
                     $f=$_FILES['arquivo'];
-                    if ($aba!=='documentos' || $f['error'] || $f['size']>2000000 || !is_uploaded_file($f['tmp_name'])) throw new DomainException('Confira o PDF de até 2 MB.');
+                    if (!in_array($aba,['documentos','cursos'],true) || $f['error'] || $f['size']>2000000 || !is_uploaded_file($f['tmp_name'])) throw new DomainException('Confira o PDF de até 2 MB.');
                     $pdf=file_get_contents($f['tmp_name']);
                 }
                 $p->salvar($id,$aba,$d,Auth::id(),$pdf);
@@ -56,15 +71,14 @@ final class PessoalController extends Controller
             $this->redirect($url,'success','Registro atualizado.');
             return;
         }
-        if (isset($d['arquivo']) && $aba==='documentos') {
-            $pdf=$p->arquivo($id,(int)$d['arquivo']);
-            header('Content-Type: application/octet-stream');
-            header('X-Content-Type-Options: nosniff');
-            header('Content-Disposition: attachment; filename="documento.pdf"');
-            echo $pdf;
+        if (isset($d['arquivo']) && in_array($aba,['documentos','cursos'],true)) {
+            $this->baixar($p->arquivo($id,(int)$d['arquivo'],$aba),$aba==='cursos'?'certificado':'documento');
             return;
         }
+        $alertas=isset($abas['cursos'])?$p->alertasCursos():[];
+        $cursos=$aba==='cursos'?$p->cursos($id):[];
+        $renovar=$cursos[(int)($d['renovar'] ?? 0)] ?? null;
         $registros=array_filter($p->lista($id),fn($r)=>$r['tipo']===$aba);
-        $this->render('ponto/pessoal',compact('id','abas','aba','equipe','registros')+['title'=>'Departamento pessoal']);
+        $this->render('ponto/pessoal',compact('cursos','alertas','renovar','id','abas','aba','equipe','registros')+['title'=>'Departamento pessoal']);
     }
 }

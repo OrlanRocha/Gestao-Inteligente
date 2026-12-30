@@ -314,7 +314,20 @@ async function run(){
             await b.click('#dp-guia [data-next]');
             await b.click('#dp-guia button:has-text("Salvar para")');
             await b.waitForSelector('.folha-linha:has-text("Atendente")');
+            await b.click('a[href*="aba=cursos"]');
+            for (const [campo,valor] of Object.entries({descricao:'Formação digital',instituicao:'LinkedIn Learning',horas:'1',minutos:'7',inicio:'2024-01-01',fim:'2025-02-01',codigo:'ABC'})) {
+                await b.fill('#dp-guia [name='+campo+']',valor);
+            }
+            const pdfCurso=Buffer.from('%PDF-1.4');
+            await b.setInputFiles('#dp-guia [name=arquivo]',{name:'exemplo.pdf',mimeType:'application/pdf',buffer:pdfCurso});
+            await b.click('#dp-guia [data-next]');
+            await b.click('#dp-guia button:has-text("Salvar para")');
+            await b.waitForSelector('.curso-alertas a:has-text("Formação digital")');
             await b.goto('/portal?mes=2025-04');
+            await b.waitForSelector('#certificados .ficha-curso:has-text("1h 7min")');
+            const downloadCurso=await b.locator('#certificados a').getAttribute('href');
+            assert.deepEqual(await (await b.request.get(new URL(downloadCurso,b.url()).href)).body(),pdfCurso);
+            console.log('OK cadastro, aviso e download do certificado pelo portal');
             await b.waitForSelector('h3:has-text("Meu ponto")');
             await b.goto('/fiscal');
             await b.waitForSelector('input[name=nota]');

@@ -42,33 +42,7 @@ $csrf='<input type="hidden" name="_uo" value="'.(int)$uo.'"><input type="hidden"
     </table></div>
 </section>
 <?php endif ?>
-<section class="gein-card">
-    <h3>Equipe por unidade</h3>
-    <p><a href="/usuarios">Cadastrar funcionário na unidade atual</a>. Os módulos selecionados também precisam estar disponíveis no plano e no perfil. Trocar a unidade principal remove o vínculo anterior.</p>
-    <?php foreach ($equipe as $p): ?>
-    <details>
-        <summary><?= $e($p['nome']) ?> · <?= $e($p['perfil']) ?> · <?= $e($historico[$p['unidade_id']] ?? 'Sem unidade') ?><?= $p['ativo']?'':' (inativo)' ?></summary>
-        <?php foreach ($unidades as $id=>$nome):
-            $principal=$id===(int)$p['unidade_id'];
-            $selecionados=$acessos[$p['id']][$id] ?? null;
-        ?>
-        <form action="/rede" method="post">
-            <?= $csrf ?><input type="hidden" name="usuario" value="<?= $p['id'] ?>"><input type="hidden" name="uo" value="<?= $id ?>">
-            <strong><?= $e($nome) ?> · <?= $principal?'Principal':($selecionados===null?'Sem acesso':'Adicional') ?></strong>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.4rem;margin:.6rem 0">
-                <?php foreach (RecursosModel::MODULOS as $k=>$rotulo): ?>
-                    <label><input type="checkbox" name="modulos[]" value="<?= $k ?>" <?= ($selecionados===null?$principal:in_array($k,$selecionados,true))?'checked':'' ?>> <?= $rotulo ?></label>
-                <?php endforeach ?>
-            </div>
-            <input type="hidden" name="acao" value="acesso">
-            <button class="gein-btn" name="tipo" value="principal"><?= $principal?'Salvar permissões':'Tornar principal' ?></button>
-            <?php if (!$principal): ?><button class="gein-btn secondary" name="tipo" value="adicional">Salvar acesso adicional</button>
-            <?php if ($selecionados!==null): ?><button class="gein-btn danger" name="tipo" value="revogar">Revogar</button><?php endif; endif ?>
-        </form>
-        <?php endforeach ?>
-    </details>
-    <?php endforeach ?>
-</section>
+<?php require __DIR__.'/permissoes.php' ?>
 <?php if (Auth::canEdit('estoque')): ?>
 <section class="gein-card">
     <h3>Transferir estoque de <?= $e($unidades[$uo]) ?></h3>

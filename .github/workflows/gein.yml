@@ -20,6 +20,7 @@ jobs:
       - run: php tests/fiscal.php
       - name: Instalar cliente de teste do Chrome
         run: npm install --no-save --ignore-scripts --no-package-lock playwright-core@1.66.1
+      - run: node tests/permissoes-uo.cjs
       - name: Testar com MariaDB temporário
         run: |
           export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"

@@ -35,7 +35,9 @@ function testarRede(PDO $db): void
     $uid=$users->create(['nome'=>'Gerente Norte','email'=>'norte@example.org','senha'=>'teste','perfil'=>'gerente']);
     $gerente=$users->contaDaInstalacao($uid);
     verificar(array_keys($rede->permitidas($gerente))===[$norte],'novo gerente pertence apenas à UO selecionada');
-    $rede->acesso($uid,0,'adicional',['estoque']);
+    $rede->acesso($uid,0,'adicional',['estoque'],4);
+    $linha=$rede->alteracoes()[0];
+    verificar((int)$linha['autor']===4 && json_decode($linha['depois'],true)['regras'][0]===['estoque'],'histórico identifica dono e alteração por UO');
     verificar($rede->ativar($gerente,0)===['estoque'],'permissões adicionais por unidade');
     verificar($rede::selecionar([0=>'Matriz',$norte=>'Norte'],999,$norte)===$norte,'perda de acesso retorna à unidade principal');
     verificar(!$rede->permitidas(['perfil'=>'admin']+$dono) && !$rede->permitidas(['perfil'=>'suporte_gein']+$dono),'plataforma sem UO comercial');
@@ -43,7 +45,9 @@ function testarRede(PDO $db): void
     $turno=$pontoRede->abrir(['colaborador_id'=>$uid,'inicio'=>'2026-01-05 08:00:00']);
     recusar(fn()=>$rede->acesso($uid,0,'revogar',[]));
     $pontoRede->encerrar($turno,'2026-01-05 12:00:00');
-    $rede->acesso($uid,0,'revogar',[]);
+    verificar(count($rede->alteracoes())===1,'recusa não grava alteração');
+    $rede->acesso($uid,0,'revogar',[],4);
+    verificar($rede->alteracoes()[0]['acao']==='revogar','revogação auditada');
     recusar(fn()=>$rede->ativar($gerente,0));
     $rede->ativar($dono,$norte);
     $guia=new \App\Models\DashboardModel($db);

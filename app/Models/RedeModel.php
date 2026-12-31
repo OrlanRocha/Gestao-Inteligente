@@ -64,7 +64,7 @@ final class RedeModel extends Model
             AND perfil NOT IN ('admin','dono','suporte_gein') ORDER BY nome",[$this->loja()])->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function acesso(int $usuario,int $uo,string $tipo,array $modulos): void
+    public function acesso(int $usuario,int $uo,string $tipo,array $modulos,int $autor=0): void
     {
         $p=array_column($this->equipe(),null,'id')[$usuario] ?? null;
         if (!$p || !isset($this->unidades()[$uo])) throw new DomainException('Funcionário ou unidade inválida.');
@@ -74,6 +74,7 @@ final class RedeModel extends Model
             if ($atual===false || $this->sql("SELECT id FROM caixa_sessoes WHERE usuario_abertura_id=? AND status='aberto' FOR UPDATE",[$usuario])->fetchColumn()) {
                 throw new DomainException('Confira a equipe e feche o caixa antes de alterar acessos.');
             }
+            $antes=$this->estado($usuario,(int)$atual);
             $retirada=$tipo==='principal' && (int)$atual!==$uo ? (int)$atual : $uo;
             if ($this->sql("SELECT id FROM registros_ponto WHERE colaborador_id=? AND unidade_id=? AND status='aberto' FOR UPDATE",[$usuario,$retirada])->fetchColumn()
                 && ($tipo==='revogar' || $retirada!==$uo || !in_array('ponto',$modulos,true))) {
@@ -92,11 +93,32 @@ final class RedeModel extends Model
                 $this->sql('INSERT INTO rede_acessos(usuario,unidade,modulos) VALUES (?,?,?)
                     ON DUPLICATE KEY UPDATE modulos=VALUES(modulos)',[$usuario,$uo,json_encode($lista)]);
             }
+            $depois=$this->estado($usuario,$tipo==='principal'?$uo:(int)$atual);
+            if ($antes!==$depois) {
+                $this->sql('INSERT INTO rede_historico(loja,unidade,usuario,autor,acao,antes,depois) VALUES(?,?,?,?,?,?,?)',
+                    [$this->loja(),$uo,$usuario,$autor,$tipo,$antes,$depois]);
+            }
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollBack();
             throw $e;
         }
+    }
+
+    private function estado(int $usuario,int $principal): string
+    {
+        $regras=[];
+        foreach ($this->sql('SELECT unidade,modulos FROM rede_acessos WHERE usuario=? ORDER BY unidade',[$usuario]) as $r) {
+            $regras[$r['unidade']]=json_decode($r['modulos'],true);
+        }
+        return json_encode(compact('principal','regras'),JSON_THROW_ON_ERROR);
+    }
+
+    public function alteracoes(): array
+    {
+        return $this->sql('SELECT h.*,a.nome AS responsavel,u.nome AS pessoa FROM rede_historico h
+            LEFT JOIN usuarios a ON a.id=h.autor LEFT JOIN usuarios u ON u.id=h.usuario
+            WHERE h.loja=? ORDER BY h.id DESC LIMIT 100',[$this->loja()])->fetchAll(PDO::FETCH_ASSOC);
     }
 
     public function acessos(): array

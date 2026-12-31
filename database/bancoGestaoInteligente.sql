@@ -1691,3 +1691,13 @@ CREATE TABLE IF NOT EXISTS cursos_disparos (
  PRIMARY KEY (unidade_id,curso,usuario,canal,etapa),
  INDEX recentes(unidade_id,atualizado)
 ) ENGINE=InnoDB;
+
+-- 041_acessos.sql
+CREATE TABLE IF NOT EXISTS rede_historico (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ loja BIGINT UNSIGNED NOT NULL, unidade BIGINT UNSIGNED NOT NULL,
+ usuario BIGINT UNSIGNED NOT NULL, autor BIGINT UNSIGNED NOT NULL,
+ acao VARCHAR(16) NOT NULL, antes TEXT NOT NULL, depois TEXT NOT NULL,
+ criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX historico_loja(loja,id)
+) ENGINE=InnoDB;

@@ -443,6 +443,7 @@ class InstallerService
         // As tabelas contêm todas as unidades. Recriar as visões e gatilhos após a carga.
         if (in_array('rede_acessos',$tables,true)) {
             $out[] = (string)file_get_contents($this->rootDir.'/database/migrations/031_rede.sql');
+            if (in_array('rede_temporarios',$tables,true)) $out[]=(string)file_get_contents($this->rootDir.'/database/migrations/042_cargos.sql');
         }
         $out[] = 'SET FOREIGN_KEY_CHECKS = 1;';
         $out[] = '';

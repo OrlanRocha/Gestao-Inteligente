@@ -36,16 +36,43 @@
     el('resumo').textContent=(sim?'Simulação de outro perfil · ':'')+total+' ferramentas disponíveis · '+diferencas+' diferenças em relação a '+(par?par.nome:'hoje');
     form.querySelectorAll('[name=tipo]').forEach(b=>b.disabled=sim);
  }
+ el('copiar').onclick=()=>{
+    if(!el('origem').value)return;
+    const [id,uo]=el('origem').value.split(',');
+    const lista=acessos[id]?.[uo];
+    checks.forEach(c=>c.checked=lista?lista.includes(c.value):true);
+    atualizar();
+ };
  el('aplicar').onclick=()=>{
     if(!el('modelo').value)return;
     const itens=el('modelo').value.split(' ');
-    checks.forEach(c=>{if(!['portal','ponto','meu_holerite','meus_cursos'].includes(c.value))c.checked=itens.includes(c.value)});
+    checks.forEach(c=>{if(el('modelo').selectedOptions[0].dataset.local||!['portal','ponto','meu_holerite','meus_cursos'].includes(c.value))c.checked=itens.includes(c.value)});
     atualizar();
  };
  form.oninput=atualizar;form.onchange=atualizar;form.onreset=()=>setTimeout(atualizar);
  form.onsubmit=e=>{
     const acao=e.submitter?.value;
-    if(!acao||perfil.value!==pessoa.perfil||!confirm(e.submitter.textContent.trim()+' para '+pessoa.nome+'?'+(acao==='principal'&&Number(pessoa.unidade_id)!==alvo?' A unidade principal anterior será desvinculada.':'')))e.preventDefault();
+    const nomes=n=>Array.from(form.querySelectorAll('[name="'+n+'[]"]:checked'),c=>c.parentElement.textContent.trim());
+    const ate=form.elements.ate.value;
+    if(!acao||perfil.value!==pessoa.perfil)return e.preventDefault();
+    let aviso=e.submitter.textContent.trim()+' · '+pessoa.nome;
+    if(acao==='lote'){
+        const pessoas=nomes('pessoas'), unidades=nomes('unidades');
+        if(!pessoas.length||!unidades.length||!nomes('modulos').length){
+            e.preventDefault();alert('Marque ferramentas, pessoas e unidades.');return;
+        }
+        aviso='Substituir '+pessoas.length*unidades.length+' vínculos?\n'+pessoas.join(', ')+'\n'+unidades.join(', ')+'\n'+nomes('modulos').join(', ');
+    }
+    if(acao==='temporario'&&!ate){e.preventDefault();alert('Informe o último dia.');return}
+    if(acao==='lote'||acao==='temporario')aviso+=ate?'\nAté '+ate.split('-').reverse().join('/'):'\nAlteração permanente';
+    if(['principal','adicional'].includes(acao)){
+        if(ate){e.preventDefault();alert('Use Aplicar prazo ou limpe a data.');return}
+        aviso+=' · Permanente';
+        if(acao==='principal'&&Number(pessoa.unidade_id)!==alvo)aviso+=' · Remove a unidade principal anterior.';
+    }
+    if(acao==='cargo')aviso='Salvar modelo '+form.elements.nome_cargo.value+'? Um modelo com este nome será substituído.';
+    if(acao==='excluir_cargo')aviso='Excluir o modelo '+form.elements.cargo_id.selectedOptions[0].textContent+'?';
+    if(!confirm(aviso))e.preventDefault();
  };
  atualizar();
 })();

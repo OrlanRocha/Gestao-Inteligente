@@ -232,3 +232,9 @@ Execute `php bin/certificados.php --simular` para conferir contagens. Agende `ph
 ### Central de permissões por unidade
 
 Aplique a migração 041_acessos.sql em cada base após a 040. Em **Unidades da rede → Permissões por unidade**, o dono pode escolher uma pessoa pela matriz sem trocar a unidade de trabalho. A prévia mostra permissões de módulo, sujeitas às validações de cada operação. Escolha um modelo, compare com outra pessoa ou simule outro perfil. Volte ao perfil real antes de salvar. Tornar uma unidade principal remove o vínculo com a anterior. O histórico exibe as últimas 100 alterações de vínculos e ferramentas feitas pela central desde a migração. Não inclui alterações globais de plano ou perfil.
+
+### Modelos e permissões com prazo
+
+Aplique 042_cargos.sql após a migração 041 em todas as bases. Em **Rede → Permissões por unidade**, selecione uma ficha e marque as ferramentas. Salve um modelo local com nome próprio ou copie as marcações de outra ficha. A cópia não transfere cargo cadastral, perfil ou prazo. Alterar o modelo não modifica permissões já salvas.
+
+Para aplicar em lote, confira os funcionários e as unidades selecionadas. A prévia substitui as marcações de cada combinação, até 100 vínculos por operação. Uma recusa desfaz o lote inteiro. Sem prazo, a alteração é permanente. Com prazo, substitui temporariamente as ferramentas até o fim do dia indicado. A consulta ao banco restaura automaticamente o vínculo permanente anterior no dia seguinte ou remove o acesso se ele só existia por prazo. Encerre caixa e ponto antes do vencimento. Apenas o dono gerencia esses acessos.

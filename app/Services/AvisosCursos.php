@@ -21,7 +21,7 @@ final class AvisosCursos
     {
         $rows=$this->sql("SELECT u.id,u.nome,u.email,u.perfil,p.permissoes,r.modulos
             FROM uo_usuarios u JOIN perfis_permissoes p ON p.codigo=u.perfil
-            LEFT JOIN rede_acessos r ON r.usuario=u.id AND r.unidade=gein_unidade()
+            LEFT JOIN rede_efetivos r ON r.usuario=u.id AND r.unidade=gein_unidade()
             WHERE u.ativo=1 ORDER BY u.nome")->fetchAll(PDO::FETCH_ASSOC);
         $lista=[];
         foreach ($rows as $r) {

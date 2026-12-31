@@ -49,6 +49,16 @@ function testarRede(PDO $db): void
     $rede->acesso($uid,0,'revogar',[],4);
     verificar($rede->alteracoes()[0]['acao']==='revogar','revogação auditada');
     recusar(fn()=>$rede->ativar($gerente,0));
+    $rede->cargo($norte,'Turno',['estoque']);
+    verificar(count($rede->cargos())===1,'modelo por UO');
+    $rede->cargo($norte,'',[],(int)$rede->cargos()[0]['id']);
+    recusar(fn()=>$rede->lote([$uid],[0,999999],['ponto'],4));
+    verificar(!isset($rede->permitidas($gerente)[0]),'lote inválido não aplica alterações parciais');
+    $rede->lote([$uid],[0,$norte],['estoque'],4,date('Y-m-d',strtotime('+1 day')));
+    verificar($rede->ativar($gerente,0)===['estoque'] && $rede->ativar($gerente,$norte)===['estoque'],'lote temporário em duas unidades');
+    $db->exec("UPDATE rede_temporarios SET ate=CURDATE()-INTERVAL 1 DAY WHERE usuario=$uid");
+    recusar(fn()=>$rede->ativar($gerente,0));
+    verificar($rede->ativar($gerente,$norte)===null,'expiração restaura perfil da unidade principal');
     $rede->ativar($dono,$norte);
     $guia=new \App\Models\DashboardModel($db);
     $progresso=new \App\Models\GuiaModel($db);

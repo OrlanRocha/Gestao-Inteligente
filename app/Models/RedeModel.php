@@ -37,7 +37,7 @@ final class RedeModel extends Model
         if ((int)$usuario['lojista_id']!==$this->loja()) return [];
         $lista=$this->unidades();
         if ($usuario['perfil']==='dono') return $lista;
-        $ids=$this->sql('SELECT unidade FROM rede_acessos WHERE usuario=?',[$usuario['id']])->fetchAll(PDO::FETCH_COLUMN);
+        $ids=$this->sql('SELECT unidade FROM rede_efetivos WHERE usuario=?',[$usuario['id']])->fetchAll(PDO::FETCH_COLUMN);
         $ids[]=(int)$usuario['unidade_id'];
         return array_intersect_key($lista,array_flip($ids));
     }
@@ -54,7 +54,8 @@ final class RedeModel extends Model
         if (!isset($this->permitidas($usuario)[$uo])) throw new LimitePlano('Você não tem acesso a esta unidade.');
         $this->sql('SET @gein_uo=?',[$uo]);
         if ($usuario['perfil']==='dono') return null;
-        $lista=$this->sql('SELECT modulos FROM rede_acessos WHERE usuario=? AND unidade=?',[$usuario['id'],$uo])->fetchColumn();
+        $lista=$this->sql('SELECT modulos FROM rede_efetivos WHERE usuario=? AND unidade=?',[$usuario['id'],$uo])->fetchColumn();
+        if ($lista===false && (int)$usuario['unidade_id']!==$uo) throw new LimitePlano('O acesso à unidade expirou.');
         return $lista===false ? null : json_decode($lista,true,512,JSON_THROW_ON_ERROR);
     }
 
@@ -64,11 +65,12 @@ final class RedeModel extends Model
             AND perfil NOT IN ('admin','dono','suporte_gein') ORDER BY nome",[$this->loja()])->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function acesso(int $usuario,int $uo,string $tipo,array $modulos,int $autor=0): void
+    public function acesso(int $usuario,int $uo,string $tipo,array $modulos,int $autor=0,string $ate=''): void
     {
         $p=array_column($this->equipe(),null,'id')[$usuario] ?? null;
         if (!$p || !isset($this->unidades()[$uo])) throw new DomainException('Funcionário ou unidade inválida.');
-        $this->db->beginTransaction();
+        $propria=!$this->db->inTransaction();
+        if ($propria) $this->db->beginTransaction();
         try {
             $atual=$this->sql('SELECT unidade_id FROM usuarios WHERE id=? AND lojista_id=? FOR UPDATE',[$usuario,$this->loja()])->fetchColumn();
             if ($atual===false || $this->sql("SELECT id FROM caixa_sessoes WHERE usuario_abertura_id=? AND status='aberto' FOR UPDATE",[$usuario])->fetchColumn()) {
@@ -80,13 +82,23 @@ final class RedeModel extends Model
                 && ($tipo==='revogar' || $retirada!==$uo || !in_array('ponto',$modulos,true))) {
                 throw new DomainException('Encerre o ponto antes de retirar o acesso a esta unidade ou ao ponto.');
             }
+            $lista=array_values(array_intersect(array_keys(RecursosModel::MODULOS),$modulos));
+            if ($tipo==='temporario') {
+                if (!preg_match('/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/D',$ate) || date('Y-m-d',strtotime($ate) ?: 0)!==$ate || $ate<date('Y-m-d') || !$lista)
+                    throw new DomainException('Selecione ferramentas e uma data válida a partir de hoje.');
+                $this->sql('INSERT INTO rede_temporarios(usuario,unidade,modulos,ate) VALUES(?,?,?,?)
+                    ON DUPLICATE KEY UPDATE modulos=VALUES(modulos),ate=VALUES(ate)',[$usuario,$uo,json_encode($lista),$ate]);
+            } else {
+                $this->sql('DELETE FROM rede_temporarios WHERE usuario=? AND unidade=?',[$usuario,$uo]);
+            }
             if ($tipo==='revogar') {
                 if ((int)$atual===$uo) throw new DomainException('Defina outra unidade principal primeiro.');
                 $this->sql('DELETE FROM rede_acessos WHERE usuario=? AND unidade=?',[$usuario,$uo]);
-            } else {
+            } elseif (!in_array($tipo,['temporario','restaurar'],true)) {
                 if (!in_array($tipo,['principal','adicional'],true)) throw new DomainException('Ação inválida.');
                 if ($tipo==='principal') {
                     $this->sql('UPDATE usuarios SET unidade_id=? WHERE id=?',[$uo,$usuario]);
+                    if ((int)$atual!==$uo) $this->sql('DELETE FROM rede_temporarios WHERE usuario=? AND unidade=?',[$usuario,$atual]);
                     if ((int)$atual!==$uo) $this->sql('DELETE FROM rede_acessos WHERE usuario=? AND unidade=?',[$usuario,$atual]);
                 }
                 $lista=array_values(array_intersect(array_keys(RecursosModel::MODULOS),$modulos));
@@ -98,9 +110,9 @@ final class RedeModel extends Model
                 $this->sql('INSERT INTO rede_historico(loja,unidade,usuario,autor,acao,antes,depois) VALUES(?,?,?,?,?,?,?)',
                     [$this->loja(),$uo,$usuario,$autor,$tipo,$antes,$depois]);
             }
-            $this->db->commit();
+            if ($propria) $this->db->commit();
         } catch (\Throwable $e) {
-            $this->db->rollBack();
+            if ($propria) $this->db->rollBack();
             throw $e;
         }
     }
@@ -108,10 +120,59 @@ final class RedeModel extends Model
     private function estado(int $usuario,int $principal): string
     {
         $regras=[];
-        foreach ($this->sql('SELECT unidade,modulos FROM rede_acessos WHERE usuario=? ORDER BY unidade',[$usuario]) as $r) {
+        $prazos=[];
+        foreach ($this->sql('SELECT unidade,modulos,ate FROM rede_efetivos WHERE usuario=? ORDER BY unidade',[$usuario]) as $r) {
+            if ($r['ate']) $prazos[$r['unidade']]=$r['ate'];
             $regras[$r['unidade']]=json_decode($r['modulos'],true);
         }
-        return json_encode(compact('principal','regras'),JSON_THROW_ON_ERROR);
+        return json_encode(compact('principal','regras','prazos'),JSON_THROW_ON_ERROR);
+    }
+
+    public function cargos(): array
+    {
+        return $this->sql('SELECT * FROM rede_cargos WHERE loja=? ORDER BY nome',[$this->loja()])->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function prazos(): array
+    {
+        $lista=[];
+        foreach ($this->sql('SELECT t.* FROM rede_temporarios t JOIN usuarios u ON u.id=t.usuario WHERE u.lojista_id=? AND t.ate>=CURDATE()',[$this->loja()]) as $r)
+            $lista[$r['usuario']][$r['unidade']]=$r['ate'];
+        return $lista;
+    }
+
+    public function cargo(int $uo,string $nome,array $modulos,int $excluir=0): void
+    {
+        if (!isset($this->unidades()[$uo])) throw new DomainException('Unidade inválida.');
+        if ($excluir) {
+            $this->sql('DELETE FROM rede_cargos WHERE loja=? AND unidade=? AND id=?',[$this->loja(),$uo,$excluir]);
+            return;
+        }
+        $nome=trim($nome);
+        $lista=array_values(array_intersect(array_keys(RecursosModel::MODULOS),$modulos));
+        if (!$lista || !$nome || mb_strlen($nome)>80) throw new DomainException('Informe um nome e marque as ferramentas do cargo.');
+        $this->sql('INSERT INTO rede_cargos(loja,unidade,nome,modulos) VALUES(?,?,?,?) ON DUPLICATE KEY UPDATE modulos=VALUES(modulos)',
+            [$this->loja(),$uo,$nome,json_encode($lista)]);
+    }
+
+    public function lote(array $pessoas,array $unidades,array $modulos,int $autor,string $ate=''): void
+    {
+        $pessoas=array_unique($pessoas);
+        $unidades=array_unique($unidades);
+        if (!$pessoas || !$unidades || !$modulos || count($pessoas)*count($unidades)>100)
+            throw new DomainException('Escolha pessoas, unidades e ferramentas. Limite de 100 vínculos por vez.');
+        sort($pessoas,SORT_NUMERIC);
+        $this->db->beginTransaction();
+        try {
+            foreach ($pessoas as $id) foreach ($unidades as $uo) {
+                if (!ctype_digit((string)$id) || !ctype_digit((string)$uo)) throw new DomainException('Seleção inválida.');
+                $this->acesso((int)$id,(int)$uo,$ate?'temporario':'adicional',$modulos,$autor,$ate);
+            }
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
     }
 
     public function alteracoes(): array
@@ -124,7 +185,7 @@ final class RedeModel extends Model
     public function acessos(): array
     {
         $lista=[];
-        foreach ($this->sql('SELECT r.* FROM rede_acessos r JOIN usuarios u ON u.id=r.usuario WHERE u.lojista_id=?',[$this->loja()]) as $r) {
+        foreach ($this->sql('SELECT r.* FROM rede_efetivos r JOIN usuarios u ON u.id=r.usuario WHERE u.lojista_id=?',[$this->loja()]) as $r) {
             $lista[$r['usuario']][$r['unidade']]=json_decode($r['modulos'],true);
         }
         return $lista;

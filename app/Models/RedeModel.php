@@ -33,12 +33,20 @@ final class RedeModel extends Model
 
     public function permitidas(array $usuario): array
     {
+        if (in_array($usuario['perfil'],['admin','suporte_gein'],true)) return [];
         if ((int)$usuario['lojista_id']!==$this->loja()) return [];
         $lista=$this->unidades();
         if ($usuario['perfil']==='dono') return $lista;
         $ids=$this->sql('SELECT unidade FROM rede_acessos WHERE usuario=?',[$usuario['id']])->fetchAll(PDO::FETCH_COLUMN);
         $ids[]=(int)$usuario['unidade_id'];
         return array_intersect_key($lista,array_flip($ids));
+    }
+
+    public static function selecionar(array $unidades,int $atual,int $principal): int
+    {
+        if (isset($unidades[$atual])) return $atual;
+        if (isset($unidades[$principal])) return $principal;
+        return array_key_first($unidades) ?? throw new LimitePlano('Nenhuma unidade disponível.');
     }
 
     public function ativar(array $usuario,int $uo): ?array
@@ -65,6 +73,11 @@ final class RedeModel extends Model
             $atual=$this->sql('SELECT unidade_id FROM usuarios WHERE id=? AND lojista_id=? FOR UPDATE',[$usuario,$this->loja()])->fetchColumn();
             if ($atual===false || $this->sql("SELECT id FROM caixa_sessoes WHERE usuario_abertura_id=? AND status='aberto' FOR UPDATE",[$usuario])->fetchColumn()) {
                 throw new DomainException('Confira a equipe e feche o caixa antes de alterar acessos.');
+            }
+            $retirada=$tipo==='principal' && (int)$atual!==$uo ? (int)$atual : $uo;
+            if ($this->sql("SELECT id FROM registros_ponto WHERE colaborador_id=? AND unidade_id=? AND status='aberto' FOR UPDATE",[$usuario,$retirada])->fetchColumn()
+                && ($tipo==='revogar' || $retirada!==$uo || !in_array('ponto',$modulos,true))) {
+                throw new DomainException('Encerre o ponto antes de retirar o acesso a esta unidade ou ao ponto.');
             }
             if ($tipo==='revogar') {
                 if ((int)$atual===$uo) throw new DomainException('Defina outra unidade principal primeiro.');

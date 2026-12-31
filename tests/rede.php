@@ -37,6 +37,12 @@ function testarRede(PDO $db): void
     verificar(array_keys($rede->permitidas($gerente))===[$norte],'novo gerente pertence apenas à UO selecionada');
     $rede->acesso($uid,0,'adicional',['estoque']);
     verificar($rede->ativar($gerente,0)===['estoque'],'permissões adicionais por unidade');
+    verificar($rede::selecionar([0=>'Matriz',$norte=>'Norte'],999,$norte)===$norte,'perda de acesso retorna à unidade principal');
+    verificar(!$rede->permitidas(['perfil'=>'admin']+$dono) && !$rede->permitidas(['perfil'=>'suporte_gein']+$dono),'plataforma sem UO comercial');
+    $pontoRede=new \App\Models\PontoModel($db);
+    $turno=$pontoRede->abrir(['colaborador_id'=>$uid,'inicio'=>'2026-01-05 08:00:00']);
+    recusar(fn()=>$rede->acesso($uid,0,'revogar',[]));
+    $pontoRede->encerrar($turno,'2026-01-05 12:00:00');
     $rede->acesso($uid,0,'revogar',[]);
     recusar(fn()=>$rede->ativar($gerente,0));
     $rede->ativar($dono,$norte);

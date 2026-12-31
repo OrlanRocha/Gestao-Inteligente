@@ -3,7 +3,7 @@ use App\Core\Auth;
 use App\Models\RecursosModel;
 $e=static fn($v)=>htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');
 $brl=static fn($v)=>'R$ '.number_format((float)$v,2,',','.');
-$csrf='<input type="hidden" name="csrf" value="'.$e($csrfToken).'">';
+$csrf='<input type="hidden" name="_uo" value="'.(int)$uo.'"><input type="hidden" name="csrf" value="'.$e($csrfToken).'">';
 ?>
 <style>
 .rede input:not([type=checkbox]),.rede select,.rede textarea{padding:.65rem;border:1px solid #9eafae;border-radius:9px;max-width:100%;box-sizing:border-box;font:inherit}
@@ -13,7 +13,8 @@ $csrf='<input type="hidden" name="csrf" value="'.$e($csrfToken).'">';
 </style>
 <div class="rede">
 <section class="gein-card">
-    <h2><?= $e($unidades[$uo]) ?></h2>
+    <h2>Unidade atual · <?= $e($unidades[$uo]) ?></h2>
+    <p><?= Auth::isDono()?'Você administra todas as unidades ativas.':'Você vê apenas as unidades autorizadas. As ferramentas podem mudar ao trocar de unidade.' ?></p>
     <p>Os pedidos, o caixa e o estoque seguem a unidade selecionada. Conclua as operações abertas antes de trocar.</p>
     <form action="/rede" method="post" class="gein-inline">
         <?= $csrf ?>

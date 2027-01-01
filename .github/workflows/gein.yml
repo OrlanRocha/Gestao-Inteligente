@@ -11,13 +11,16 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: pdo_mysql, mbstring, curl
+          extensions: pdo_mysql, mbstring, curl, soap, gd, zip, bcmath
           coverage: none
+      - run: composer install --no-interaction --prefer-dist
       - run: composer validate --no-check-publish
       - run: git ls-files -z '*.php' | xargs -0 -n1 php -l
       - run: php database/consolidar.php --check
+      - run: php tests/fiscal.php
       - name: Instalar cliente de teste do Chrome
         run: npm install --no-save --ignore-scripts --no-package-lock playwright-core@1.66.1
+      - run: node tests/permissoes-uo.cjs
       - name: Testar com MariaDB temporário
         run: |
           export MARIADB_ROOT_PASSWORD="$(openssl rand -hex 24)"
@@ -28,3 +31,4 @@ jobs:
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/pedidos.php
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" php tests/empresas.php
           TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" node tests/fluxo-guia.cjs
+          TEST_PASSWORD="$MARIADB_ROOT_PASSWORD" node tests/fluxo-guia.cjs --rapido

@@ -134,7 +134,7 @@ window.addEventListener('load', () => {
     let indice = 0;
     document.getElementById('mais-item')?.addEventListener('click', () => {
         const linha = itens.firstElementChild.cloneNode(true);
-        indice++;
+        indice = Math.max(indice, Number(itens.dataset.indice || 0)) + 1;
         linha.querySelectorAll('[name]').forEach(campo => {
             campo.name = campo.name.replace('[0]', '[' + indice + ']');
             if (campo.tagName === 'INPUT') campo.value = '';
@@ -143,9 +143,10 @@ window.addEventListener('load', () => {
         excluir.type = 'button';
         excluir.className = 'gein-btn sm';
         excluir.textContent = 'Remover';
-        excluir.onclick = () => linha.remove();
+        excluir.onclick = () => { linha.remove(); itens.dispatchEvent(new Event('input',{bubbles:true})); };
         linha.append(excluir);
         itens.append(linha);
+        itens.dispatchEvent(new Event('input',{bubbles:true}));
     });
     const form = document.getElementById('mov-estoque');
     if (!form) return;

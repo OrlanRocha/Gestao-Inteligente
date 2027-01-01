@@ -63,9 +63,22 @@ abstract class Controller
         echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
+    protected function concluirRascunho(): void
+    {
+        if (Auth::check() && !empty($_POST['_rascunho'])) {
+            try {
+                $q = Database::connection()->prepare('DELETE FROM cadastro_rascunhos WHERE usuario_id=? AND unidade_id=? AND cadastro=? AND versao=?');
+                $q->execute([Auth::id(), Auth::unidade(), parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), $_POST['_rascunho']]);
+            } catch (\Throwable) {
+                error_log('Não foi possível limpar o rascunho concluído.');
+            }
+        }
+    }
+
     protected function redirect(string $path, ?string $flashType = null, ?string $flashMessage = null): void
     {
         if ($flashType !== null && $flashMessage !== null) {
+            if ($flashType === 'success') $this->concluirRascunho();
             Session::flash($flashType, $flashMessage);
         }
         header('Location: ' . $path, true, 302);

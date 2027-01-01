@@ -113,7 +113,7 @@ class DeliveryModel extends Model
 
         if ($motoboyId !== null) {
             $conta = (new UserModel($this->db))->contaDaInstalacao($motoboyId);
-            if (!$conta || $conta['perfil'] !== 'entregador') {
+            if (!$conta || !in_array($motoboyId,array_map('intval',array_column($this->motoboysDisponiveis(),'id')),true)) {
                 throw new DomainException('Selecione um entregador ativo desta loja.');
             }
         }
@@ -140,7 +140,7 @@ class DeliveryModel extends Model
     {
         $sql = "SELECT id, nome, email, perfil
                 FROM uo_usuarios
-                WHERE ativo = 1 AND perfil = 'entregador'
+                WHERE ativo = 1 AND (perfil = 'entregador' OR EXISTS (SELECT 1 FROM uo_motoboys m WHERE m.usuario_id=uo_usuarios.id AND m.ativo=1))
                   AND lojista_id = (SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
                   AND NOT EXISTS (SELECT 1 FROM uo_motoboys m WHERE m.usuario_id = uo_usuarios.id AND m.ativo = 0)
                 ORDER BY nome ASC";

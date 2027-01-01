@@ -14,6 +14,24 @@ class PerfilModel extends Model
 {
     /** @var array<string, array{label: string, grupo: string}> */
     public const array CATALOGO_PERMISSOES = [
+        'pessoal' => ['label'=>'Departamento pessoal','grupo'=>'Operação'],
+        'dp_admissao' => ['label'=>'Admissão','grupo'=>'Operação'],
+        'dp_contratos' => ['label'=>'Contratos','grupo'=>'Operação'],
+        'dp_ferias' => ['label'=>'Férias','grupo'=>'Operação'],
+        'dp_afastamentos' => ['label'=>'Afastamentos','grupo'=>'Operação'],
+        'dp_beneficios' => ['label'=>'Benefícios','grupo'=>'Operação'],
+        'dp_cursos' => ['label'=>'Cursos e certificados','grupo'=>'Operação'],
+        'meus_cursos' => ['label'=>'Meus certificados','grupo'=>'Operação'],
+        'dp_documentos' => ['label'=>'Documentos','grupo'=>'Operação'],
+        'portal' => ['label'=>'Meu portal e ponto','grupo'=>'Operação'],
+        'meu_holerite' => ['label'=>'Meu holerite','grupo'=>'Operação'],
+        'folha' => ['label'=>'Folha de pagamento','grupo'=>'Operação'],
+        'mapas' => ['label'=>'Mapas de entrega','grupo'=>'Operação'],
+        'rastreamento' => ['label'=>'GPS de entrega','grupo'=>'Operação'],
+        'mesa' => ['label'=>'Pedidos por mesa','grupo'=>'Operação'],
+        'comanda' => ['label'=>'Pedidos por comanda','grupo'=>'Operação'],
+        'emitir_fiscal' => ['label'=>'Transmissão à SEFAZ (dono)','grupo'=>'Operação'],
+        'fiscal' => ['label'=>'NF-e e NFC-e','grupo'=>'Operação'],
         'dashboard'     => ['label' => 'Dashboard Operacional', 'grupo' => 'Operação'],
         'pos'           => ['label' => 'POS (Ponto de Venda / Comandas)', 'grupo' => 'Operação'],
         'caixa'         => ['label' => 'Abertura e Fechamento de Caixa', 'grupo' => 'Operação'],
@@ -67,6 +85,14 @@ class PerfilModel extends Model
         $decoded = is_string($raw) ? json_decode($raw, true) : $raw;
         if (!is_array($decoded)) {
             $decoded = [];
+        }
+
+        // Preserva o acesso anterior até que o administrador defina a permissão específica.
+        foreach (['portal'=>'ponto','meu_holerite'=>'ponto','meus_cursos'=>'portal','mapas'=>'minhas_entregas','rastreamento'=>'minhas_entregas',
+            'mesa'=>'pos','comanda'=>'pos'] as $novo=>$pai) {
+            if (array_is_list($decoded)) {
+                if (in_array($pai,$decoded,true) && !in_array($novo,$decoded,true)) $decoded[]=$novo;
+            } elseif (!array_key_exists($novo,$decoded) && isset($decoded[$pai])) $decoded[$novo]=$decoded[$pai];
         }
 
         // Formato legado: ["dashboard", "pos", ...]

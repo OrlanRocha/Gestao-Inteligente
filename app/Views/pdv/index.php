@@ -238,7 +238,7 @@ $categoriasLista = array_keys($categorias);
                         </label>
 
                         <label id="pos-finalizar-wrap" class="pos-switch-row">
-                            <span>Já recebi o valor integral. Concluir venda.</span>
+                            <span>Já recebi o valor total</span>
                             <span class="gein-switch sm">
                                 <input type="checkbox" name="finalizar_imediato" id="pos-finalizar" value="1">
                                 <span class="gein-switch-slider"></span>
@@ -414,6 +414,9 @@ $categoriasLista = array_keys($categorias);
                         <td><strong>R$ <?= number_format((float) $h['total'], 2, ',', '.'); ?></strong></td>
                         <td><span class="gein-badge <?= $h['status'] === 'concluido' ? 'success' : 'danger'; ?>"><?= htmlspecialchars((string) $h['status'], ENT_QUOTES, 'UTF-8'); ?></span></td>
                         <td>
+                            <?php if (\App\Core\Auth::can('fiscal') && $h['pagamento_status']==='pago' && $h['status']!=='cancelado'): ?>
+                                <a class="gein-btn sm secondary" href="/fiscal?pedido=<?= (int)$h['id'] ?>">Nota ou cupom</a>
+                            <?php endif ?>
                             <?php if ($h['status'] !== 'cancelado' && (float) $h['total'] > (float) $h['valor_pago']): ?>
                                 <a class="gein-btn sm" href="/pos?receber=<?= (int) $h['id'] ?>">Receber</a>
                             <?php endif; ?>
@@ -521,7 +524,7 @@ $categoriasLista = array_keys($categorias);
         });
     });
 
-    const comandasData = <?= json_encode($comandasAbertas ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
+    const comandasData = <?= json_encode($comandasAbertas ?? [], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?>;
     const cart = new Map();
     let seqKey = 1;
     const formatBRL = (val) => 'R$ ' + Number(val || 0).toFixed(2).replace('.', ',');
@@ -564,8 +567,8 @@ $categoriasLista = array_keys($categorias);
     const holdLabel = document.getElementById('pos-hold-label');
     const HOLD_KEY = 'gein_pos_held_cart.<?= \App\Core\Auth::id() ?>.<?= \App\Core\Auth::unidade() ?>';
 
-    const MODES = ['balcao', 'comanda', 'delivery'];
-    const MODE_LABELS = { balcao: 'Balcão', comanda: 'Mesa / Comanda', delivery: 'Delivery' };
+    const MODES = <?= json_encode(array_values(array_filter(['balcao','mesa','comanda','delivery'],fn($k)=>!in_array($k,['mesa','comanda']) || \App\Core\Auth::canEdit($k)))) ?>;
+    const MODE_LABELS = { balcao: 'Balcão', mesa:'Mesa', comanda:'Comanda', delivery: 'Delivery' };
     let activeCategory = 'todos';
 
     function applyMode(mode) {
@@ -581,6 +584,7 @@ $categoriasLista = array_keys($categorias);
         enderecoInput.required = isDelivery;
 
         mesaBox.style.display = (isComanda && !pedidoExistenteInput.value) ? 'block' : 'none';
+        mesaInput.placeholder=mode==='mesa'?'Número da mesa':'Número da comanda';
         mesaInput.required = isComanda && !pedidoExistenteInput.value;
 
         finalizarWrap.style.display = (mode === 'balcao' && !pedidoExistenteInput.value) ? 'inline-flex' : 'none';
@@ -734,11 +738,11 @@ $categoriasLista = array_keys($categorias);
         document.getElementById('pos-btn-total').textContent = formatBRL(total);
 
         if (pedidoExistenteInput.value) {
-            submitLabel.textContent = 'Lançar na Comanda e enviar à cozinha (F9)';
-        } else if (tipoInput.value === 'comanda') {
-            submitLabel.textContent = 'Abrir Comanda e enviar à cozinha (F9)';
+            submitLabel.textContent = 'Lançar na '+MODE_LABELS[tipoInput.value]+' e enviar à cozinha (F9)';
+        } else if (['mesa','comanda'].includes(tipoInput.value)) {
+            submitLabel.textContent = 'Abrir '+MODE_LABELS[tipoInput.value]+' e enviar à cozinha (F9)';
         } else {
-            submitLabel.textContent = finalizarCheck.checked ? 'Confirmar venda paga (F9)' : 'Registrar pedido (F9)';
+            submitLabel.textContent = finalizarCheck.checked ? 'Concluir venda paga (F9)' : 'Salvar para receber depois (F9)';
         }
 
         submitBtn.disabled = !caixaAberto || cart.size === 0;
@@ -823,17 +827,17 @@ $categoriasLista = array_keys($categorias);
             return;
         }
 
-        const cardsHtml = comandasData.map((c) => `
+        const cardsHtml = comandasData.filter(c=>MODES.includes(c.tipo)).map((c) => `
             <div class="pos-comanda-card">
                 <div>
-                    <strong>${c.mesa_comanda || c.cliente_nome}</strong>
+                    <strong>${c.tipo==="mesa"?"Mesa":"Comanda"} · ${escPos(c.mesa_comanda || c.cliente_nome)}</strong>
                     <span class="gein-badge info">#${c.numero_pedido}</span>
                     <div class="gein-muted" style="font-size:0.82rem; margin-top:0.2rem;">
                         ${(c.itens || []).length} item(ns) &middot; Total acumulado: <strong>${formatBRL(c.total)}</strong>
                     </div>
                 </div>
                 <div class="gein-inline">
-                    <button type="button" class="gein-btn sm" data-pick-comanda="${c.id}" data-pick-label="${(c.mesa_comanda || c.numero_pedido).replace(/"/g, '&quot;')}">
+                    <button type="button" class="gein-btn sm" data-channel="${escPos(c.tipo)}" data-pick-comanda="${c.id}" data-pick-label="${escPos(c.mesa_comanda || c.numero_pedido)}">
                         + Lançar Acréscimos
                     </button>
                     <form method="post" action="/pos/${c.id}/status" style="margin:0;">
@@ -854,7 +858,7 @@ $categoriasLista = array_keys($categorias);
                         pedidoExistenteInput.value = btn.dataset.pickComanda;
                         activeComandaLabel.textContent = `Comanda: ${btn.dataset.pickLabel}`;
                         activeComandaBanner.style.display = 'flex';
-                        applyMode('comanda');
+                        applyMode(btn.dataset.channel);
                         close();
                         window.GeinToast?.show(`Comanda "${btn.dataset.pickLabel}" puxada! Adicione os itens.`);
                     });

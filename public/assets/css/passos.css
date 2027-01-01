@@ -1,0 +1,47 @@
+form.passos [hidden]{display:none!important}
+.passos :is(.passos-topo,.passos-resumo,.passos-nav,[data-final]){grid-column:1/-1}
+.passos-topo,.passos-nav{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}
+.passos-topo{padding:16px;background:rgba(61,191,167,.09);border-radius:14px;line-height:1.5}
+.passos-topo strong{scroll-margin-top:120px}
+.passos-topo progress{flex:1 0 100%;width:100%;height:9px;accent-color:#10806e}
+.passos-topo span{flex-basis:100%;font-size:.94rem}
+.passos h3{margin:6px 0}
+.passos-nav [data-avancar]{margin-left:auto}
+.passos-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:14px}
+.passos-resumo div{overflow-wrap:anywhere;border-bottom:1px solid #97aaa960;padding-bottom:10px;font-weight:600}
+.passos-resumo small{display:block;font-weight:400;margin-bottom:4px}
+@media(max-width:560px){form.passos .gein-form-grid{grid-template-columns:1fr}.passos-nav .gein-btn{flex:auto}}
+
+.passos-extra{padding:12px;border:1px solid #97aaa980;border-radius:12px}
+.passos-extra summary{cursor:pointer;font-weight:600;line-height:1.5}
+.passos-extra label{display:block;margin-top:12px}
+.passos-alterar{display:block;background:none;border:0;color:inherit;font:inherit;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:10px 0;min-height:44px}
+.passos-aviso{grid-column:1/-1;border-left:4px solid #e38727;padding:12px;background:#e387271a;margin:0}
+
+.passos-rascunho{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;line-height:1.5}
+.passos-rascunho button{font:inherit;font-size:.85rem;text-decoration:underline;background:none;color:inherit;border:0;padding:8px;cursor:pointer}
+form.passos.gein-form-stack{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-width:0}
+form.passos.gein-form-stack :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;min-width:0}
+form.passos .passos-resumo{width:100%}
+
+.central-link,.central-intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0 20px;padding:16px 20px;border-radius:14px;background:var(--adm-tint);color:var(--adm-teal);font-weight:600}
+.central-link span{margin-left:auto}
+.central{line-height:1.5;color:var(--adm-ink);overflow-wrap:anywhere}
+.central-intro details{max-width:32rem;font-weight:400}
+.central-intro ol{padding-left:22px}
+.central summary{cursor:pointer;font-weight:600;color:var(--adm-teal);padding:10px 0}
+.central-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px}
+.central h2{font-size:1.2rem;margin:0 0 14px}
+.central h3{font-size:1.1rem;margin:4px 0 10px}
+.central :is(h2,h3) span{background:var(--adm-tint);color:var(--adm-teal);padding:2px 9px;border-radius:20px;font-size:.9rem}
+.central p,.central small{color:var(--adm-dim);font-weight:400;margin:6px 0 14px}
+.central small{font-size:.9rem}
+.central .central-intro p{margin:3px 0}
+.central .central-item{border-left:4px solid var(--adm-action)}
+.central progress{display:block;accent-color:var(--adm-action);width:100%;height:9px;margin-bottom:8px}
+.central-aviso{display:block;width:fit-content;padding:4px 10px;background:#fff1ce;color:#744200;border-radius:6px;margin-bottom:8px}
+.central-acoes,.central-acoes form{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.central-acoes details[open],.central-acoes small{flex-basis:100%}
+.central-acoes small{margin:0}
+form.passos,#op-quick,#titulo-tarefas,#chamados{scroll-margin-top:110px}
+@media(max-width:840px){.central-grid{grid-template-columns:1fr}.central .gein-btn{width:100%}.central-acoes{gap:4px}}

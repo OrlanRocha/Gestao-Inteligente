@@ -79,7 +79,12 @@ class Router
                         $this->handleForbidden();
                         return;
                     }
-                    if (!isset($unidades[Auth::unidade()])) Session::set('uo',array_key_first($unidades));
+                    $anterior=Auth::unidade();
+                    $selecionada=$rede::selecionar($unidades,$anterior,(int)$user['unidade_id']);
+                    Session::set('uo',$selecionada);
+                    if ($anterior!==$selecionada && $method!=='GET') {
+                        throw new \DomainException('O acesso à unidade mudou. Atualize a página antes de continuar.');
+                    }
                     Auth::$ferramentas=$rede->ativar($user,Auth::unidade());
                     Session::set('uo_nome',$unidades[Auth::unidade()]);
                     $origem=$_SERVER['HTTP_X_GEIN_UO'] ?? $_POST['_uo'] ?? null;

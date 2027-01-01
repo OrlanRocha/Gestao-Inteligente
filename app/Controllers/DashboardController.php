@@ -52,6 +52,11 @@ class DashboardController extends Controller
             'chartCanais' => $this->dashboard->vendasPorCanal(),
         ];
 
+        header('Cache-Control: private, no-store');
+        foreach (['usuarios'=>'usuarios','clientes'=>'clientes','produtos'=>'estoque','estoqueBaixo'=>'estoque',
+            'mensagensNaoLidas'=>'mensagens','pedidosAbertos'=>'pos','assinaturasAtivas'=>'meu_plano'] as $campo=>$modulo) {
+            if (!Auth::can($modulo)) $data['metrics'][$campo]=0;
+        }
         if (!\App\Core\Auth::can('financeiro') && !\App\Core\Auth::can('relatorios') && !\App\Core\Auth::isDono()) {
             $data['metrics']['faturamentoDia']=0;
             $data['chart7Days']=$data['chartCanais']=[];

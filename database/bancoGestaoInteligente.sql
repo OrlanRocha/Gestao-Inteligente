@@ -1551,3 +1551,174 @@ CREATE TABLE IF NOT EXISTS guia_progresso (
     atualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (usuario_id,unidade_id,etapa)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 034_rascunhos.sql
+CREATE TABLE IF NOT EXISTS cadastro_rascunhos (
+    usuario_id BIGINT UNSIGNED NOT NULL,
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    cadastro VARCHAR(80) NOT NULL,
+    versao CHAR(32) NOT NULL,
+    dados MEDIUMTEXT NOT NULL,
+    atualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (usuario_id, unidade_id, cadastro),
+    INDEX (atualizado)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 035_lembretes.sql
+ALTER TABLE cadastro_rascunhos ADD COLUMN IF NOT EXISTS lembrar_em DATETIME NULL;
+
+-- 036_jornada.sql
+CREATE TABLE IF NOT EXISTS ponto_pausas (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    turno BIGINT UNSIGNED NOT NULL,
+    tipo ENUM('intervalo','pausa') NOT NULL,
+    inicio DATETIME NOT NULL,
+    fim DATETIME NULL,
+    aberto_por BIGINT UNSIGNED NOT NULL,
+    fechado_por BIGINT UNSIGNED NULL,
+    INDEX (turno,fim),
+    FOREIGN KEY (turno) REFERENCES registros_ponto(id) ON DELETE CASCADE,
+    CHECK (fim IS NULL OR fim>=inicio)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ponto_jornadas (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    colaborador_id BIGINT UNSIGNED NOT NULL,
+    desde DATE NOT NULL,
+    semana TEXT NOT NULL,
+    destino ENUM('banco','separado') NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (unidade_id,colaborador_id,desde,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS ponto_ajustes (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    colaborador_id BIGINT UNSIGNED NOT NULL,
+    dia DATE NOT NULL,
+    minutos INT NOT NULL,
+    motivo VARCHAR(255) NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    operacao CHAR(32) NOT NULL UNIQUE,
+    criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (unidade_id,colaborador_id,dia)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 037_folha.sql
+CREATE TABLE IF NOT EXISTS folha_parametros (
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    mes CHAR(7) NOT NULL,
+    pessoa BIGINT UNSIGNED NOT NULL,
+    dados MEDIUMTEXT NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    PRIMARY KEY (unidade_id,mes,pessoa)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS folha_fechamentos (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    unidade_id BIGINT UNSIGNED NOT NULL,
+    mes CHAR(7) NOT NULL,
+    resumo LONGTEXT NOT NULL,
+    autor BIGINT UNSIGNED NOT NULL,
+    fechado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reaberto_em DATETIME NULL,
+    reaberto_por BIGINT UNSIGNED NULL,
+    motivo VARCHAR(255) NULL,
+    INDEX (unidade_id,mes,reaberto_em)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 038_pessoal.sql
+CREATE TABLE IF NOT EXISTS pessoal_eventos (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ unidade_id INT UNSIGNED NOT NULL, pessoa INT UNSIGNED NOT NULL,
+ tipo VARCHAR(30) NOT NULL, descricao VARCHAR(180) NOT NULL,
+ inicio DATE NOT NULL, fim DATE NULL, valor DECIMAL(12,2) NULL,
+ arquivo MEDIUMBLOB NULL, autor INT UNSIGNED NOT NULL,
+ criado DATETIME DEFAULT CURRENT_TIMESTAMP, cancelado DATETIME NULL, cancelador INT UNSIGNED NULL,
+ INDEX pessoa_eventos(unidade_id,pessoa,tipo,cancelado)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS fiscal_notas (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ unidade_id INT UNSIGNED NOT NULL, pedido INT UNSIGNED NOT NULL,
+ chave CHAR(44) NOT NULL UNIQUE, ambiente TINYINT NOT NULL,
+ xml MEDIUMBLOB NOT NULL, autor INT UNSIGNED NOT NULL, criado DATETIME DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY venda(unidade_id,pedido,ambiente)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS fiscal_envios (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ unidade_id INT UNSIGNED NOT NULL, pedido INT UNSIGNED NOT NULL,
+ chave CHAR(44) NOT NULL UNIQUE, ambiente TINYINT NOT NULL,
+ assinado MEDIUMBLOB NOT NULL, resposta MEDIUMBLOB NULL,
+ autor INT UNSIGNED NOT NULL, criado DATETIME DEFAULT CURRENT_TIMESTAMP,
+ UNIQUE KEY envio(unidade_id,pedido,ambiente)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS entrega_posicao (
+ pedido INT UNSIGNED PRIMARY KEY, unidade_id INT UNSIGNED NOT NULL,
+ usuario INT UNSIGNED NOT NULL, lat DECIMAL(9,6) NOT NULL, lng DECIMAL(9,6) NOT NULL,
+ atualizado DATETIME NOT NULL, INDEX unidade_posicao(unidade_id,atualizado)
+) ENGINE=InnoDB;
+
+-- 039_cursos.sql
+ALTER TABLE pessoal_eventos
+    ADD COLUMN IF NOT EXISTS instituicao VARCHAR(150) NULL,
+    ADD COLUMN IF NOT EXISTS minutos INT UNSIGNED NULL,
+    ADD COLUMN IF NOT EXISTS competencias VARCHAR(500) NULL,
+    ADD COLUMN IF NOT EXISTS codigo_certificado VARCHAR(180) NULL,
+    ADD COLUMN IF NOT EXISTS renovado_de BIGINT UNSIGNED NULL,
+    ADD INDEX IF NOT EXISTS cursos_validade (unidade_id,tipo,cancelado,fim),
+    ADD INDEX IF NOT EXISTS cursos_renovacao (renovado_de);
+
+-- 040_avisos_cursos.sql
+CREATE TABLE IF NOT EXISTS cursos_avisos (
+ unidade_id BIGINT UNSIGNED PRIMARY KEY,
+ dados TEXT NOT NULL,
+ autor INT UNSIGNED NOT NULL,
+ atualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS cursos_disparos (
+ unidade_id BIGINT UNSIGNED NOT NULL,
+ curso BIGINT UNSIGNED NOT NULL,
+ usuario INT UNSIGNED NOT NULL,
+ canal VARCHAR(10) NOT NULL,
+ etapa INT NOT NULL,
+ estado VARCHAR(20) NOT NULL,
+ tentativas INT NOT NULL DEFAULT 1,
+ atualizado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY (unidade_id,curso,usuario,canal,etapa),
+ INDEX recentes(unidade_id,atualizado)
+) ENGINE=InnoDB;
+
+-- 041_acessos.sql
+CREATE TABLE IF NOT EXISTS rede_historico (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ loja BIGINT UNSIGNED NOT NULL, unidade BIGINT UNSIGNED NOT NULL,
+ usuario BIGINT UNSIGNED NOT NULL, autor BIGINT UNSIGNED NOT NULL,
+ acao VARCHAR(16) NOT NULL, antes TEXT NOT NULL, depois TEXT NOT NULL,
+ criado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ INDEX historico_loja(loja,id)
+) ENGINE=InnoDB;
+
+-- 042_cargos.sql
+CREATE TABLE IF NOT EXISTS rede_cargos (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, loja BIGINT UNSIGNED NOT NULL,
+ unidade BIGINT UNSIGNED NOT NULL, nome VARCHAR(80) NOT NULL, modulos TEXT NOT NULL,
+ UNIQUE KEY cargo_local(loja,unidade,nome)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS rede_temporarios (
+ usuario BIGINT UNSIGNED NOT NULL, unidade BIGINT UNSIGNED NOT NULL,
+ modulos TEXT NOT NULL, ate DATE NOT NULL, PRIMARY KEY(usuario,unidade),
+ FOREIGN KEY(usuario) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW rede_efetivos AS
+ SELECT usuario,unidade,CONVERT(modulos USING utf8mb4) COLLATE utf8mb4_unicode_ci AS modulos,ate FROM rede_temporarios WHERE ate>=CURDATE()
+ UNION ALL
+ SELECT a.usuario,a.unidade,CONVERT(a.modulos USING utf8mb4) COLLATE utf8mb4_unicode_ci,NULL FROM rede_acessos a WHERE NOT EXISTS
+ (SELECT 1 FROM rede_temporarios t WHERE t.usuario=a.usuario AND t.unidade=a.unidade AND t.ate>=CURDATE());
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW uo_usuarios AS SELECT * FROM usuarios u
+WHERE u.perfil NOT IN ('admin','suporte_gein') AND u.lojista_id=(SELECT lojista_id FROM empresa ORDER BY id LIMIT 1)
+AND (u.perfil='dono' OR u.unidade_id=gein_unidade() OR EXISTS
+(SELECT 1 FROM rede_efetivos r WHERE r.usuario=u.id AND r.unidade=gein_unidade()));

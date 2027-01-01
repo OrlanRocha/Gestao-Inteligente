@@ -86,8 +86,8 @@ class MotoboyModel extends Model
         }
         if ($usuarioId) {
             $conta = $usuarios->contaDaInstalacao($usuarioId);
-            if (!$conta || $conta['perfil'] !== 'entregador' || !in_array($usuarioId,array_map('intval',array_column($usuarios->ativos(),'id')),true)) {
-                throw new DomainException('Selecione um entregador ativo desta loja.');
+            if (!$conta || $this->findByUsuarioId($usuarioId) || !in_array($usuarioId,array_map('intval',array_column($usuarios->ativos(),'id')),true)) {
+                throw new DomainException('Escolha um funcionário ativo sem vínculo de motoboy nesta filial.');
             }
         }
 
@@ -244,6 +244,22 @@ class MotoboyModel extends Model
      * - disponíveis na fila sem motoboy para ele aceitar
      * - concluídos hoje por ele
      */
+    public function posicao(int $pedido,int $usuario,?float $lat,?float $lng): void
+    {
+        if ($lat===null || $lng===null) {
+            $this->db->prepare('DELETE FROM entrega_posicao WHERE unidade_id=gein_unidade() AND pedido=? AND usuario=?')
+                ->execute([$pedido,$usuario]);
+            return;
+        }
+        if (abs($lat)>90 || abs($lng)>180) throw new DomainException('Localização inválida.');
+        $q=$this->db->prepare("INSERT INTO entrega_posicao(pedido,unidade_id,usuario,lat,lng,atualizado)
+            SELECT id,gein_unidade(),motoboy_id,?,?,NOW() FROM uo_pedidoloja
+            WHERE id=? AND tipo='delivery' AND status='saiu_entrega' AND motoboy_id=?
+            ON DUPLICATE KEY UPDATE usuario=VALUES(usuario),lat=VALUES(lat),lng=VALUES(lng),atualizado=NOW()");
+        $q->execute([$lat,$lng,$pedido,$usuario]);
+        if (!$q->rowCount()) throw new DomainException('Entrega indisponível para rastrear.');
+    }
+
     public function entregasDoDiaParaUsuario(int $usuarioId, bool $verTodos = false): array
     {
         try {
@@ -251,10 +267,13 @@ class MotoboyModel extends Model
                            p.subtotal, p.taxa_entrega, p.desconto, p.total, p.observacao,
                            p.status, p.motoboy_id, p.status_motoboy, p.created_at, p.updated_at,
                            p.inicio_rota_lat, p.inicio_rota_lng, p.inicio_rota_em,
+                           gps.lat AS atual_lat,gps.lng AS atual_lng,gps.atualizado AS posicao_em,
                            p.entrega_lat, p.entrega_lng, p.entrega_em,
                            c.telefone AS cliente_telefone, c.email AS cliente_email,
                            u.nome AS motoboy_nome
                     FROM uo_pedidoloja p
+                    LEFT JOIN entrega_posicao gps ON gps.pedido=p.id AND gps.unidade_id=gein_unidade()
+                        AND gps.usuario=p.motoboy_id AND p.status='saiu_entrega' AND gps.atualizado>=NOW()-INTERVAL 2 MINUTE
                     LEFT JOIN uo_clientes c ON c.id = p.cliente_id
                     LEFT JOIN uo_usuarios u ON u.id = p.motoboy_id
                     WHERE p.aguarda_gateway=0 AND p.tipo = 'delivery'

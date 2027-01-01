@@ -214,14 +214,14 @@ $indicadores=[
             <div class="gein-table-wrap">
                 <table class="gein-table">
                     <thead>
-                        <tr><th>Colaborador</th><th>Início</th><th>Decorrido</th></tr>
+                        <tr><th>Colaborador</th><th>Início</th><th>Tempo trabalhado</th></tr>
                     </thead>
                     <tbody>
                     <?php foreach ($openShifts as $shift): ?>
                         <tr>
                             <td><?= htmlspecialchars($shift['colaborador_nome'] ?? ('#' . $shift['colaborador_id']), ENT_QUOTES, 'UTF-8'); ?></td>
                             <td><?= htmlspecialchars($shift['inicio'], ENT_QUOTES, 'UTF-8'); ?></td>
-                            <td><span class="gein-badge warning"><?= (int) ($shift['minutos_decorridos'] ?? 0); ?> min</span></td>
+                            <td><span class="gein-badge warning"><?= (int) ($shift['minutos_decorridos'] ?? 0); ?> min<?= !empty($shift['em_pausa'])?' · Em pausa':'' ?></span></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

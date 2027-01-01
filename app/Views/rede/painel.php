@@ -14,23 +14,29 @@ $rota='/plataforma/saas';
 </style>
 <?php if (Auth::isSuperAdmin()): ?>
 <section class="gein-card saas-head">
-    <div class="saas-intro"><div><h1>Empresas e suporte</h1><p>Gerencie o acesso das lojas, os contratos e a equipe de atendimento.</p></div>
-    <a href="#chamados">Ver chamados</a></div>
+    <div class="saas-intro"><div><h1>Empresas e suporte</h1><p>Para incluir uma loja, escolha “Cadastrar empresa”. Para mudar o plano ou o acesso, procure a loja na lista.</p></div>
+    </div>
+    <nav class="gein-inline" aria-label="Tarefas da administração" style="flex-wrap:wrap;margin-bottom:1rem">
+        <?php if (!empty($empresas)): ?><a class="gein-btn secondary" href="#buscar-empresa">Encontrar empresa</a><?php endif ?>
+        <a class="gein-btn secondary" href="/pagamentos/central?escopo=plataforma">Ver cobranças</a>
+        <a class="gein-btn secondary" href="#chamados">Atender chamados</a>
+    </nav>
     <details class="saas-empresa" id="novo-cadastro">
         <summary>＋ Cadastrar empresa</summary>
-        <p>Informe os dados da loja e crie os dois acessos. O sistema prepara a empresa e o contrato em segundo plano.</p>
+        <p>Tenha em mãos o documento da loja, o endereço do site e dois e-mails diferentes. Depois de confirmar, acompanhe a criação em “Andamento dos cadastros”.</p>
         <form class="saas-form" action="<?= $rota ?>" method="post" autocomplete="off">
             <?= $csrf ?>
-            <h3>Dados da empresa</h3>
-            <label>Código permanente<input name="empresa_id" required pattern="[a-z][a-z0-9_]{0,31}" placeholder="loja_sul" title="Use letras minúsculas, números e sublinhado. Comece com uma letra."><small>Use letras minúsculas, números e sublinhado.</small></label>
-            <label>URL da empresa<input name="url" type="url" required placeholder="http://sul.localhost:8300"><small>Use um domínio liberado no servidor.</small></label>
-            <label>Nome empresarial<input name="empresa" required maxlength="140"></label>
+            <h3 data-ajuda="Informe o nome registrado e quem responde pela loja.">Qual é a empresa?</h3>
+            <label>Nome da empresa<input name="empresa" required maxlength="140"></label>
             <label>CPF ou CNPJ<input name="documento" required maxlength="20"></label>
             <label>Responsável<input name="responsavel" required maxlength="120"></label>
-            <h3>Acesso do proprietário</h3>
+            <h3 data-ajuda="Confira o código sugerido antes de continuar. Ele será permanente.">Onde a loja vai funcionar?</h3>
+            <label>Código da loja<input name="empresa_id" required pattern="[a-z][a-z0-9_]{0,31}" placeholder="loja_sul" title="Use letras minúsculas, números e sublinhado. Comece com uma letra."><small>Use letras minúsculas, números e sublinhado.</small></label>
+            <label>Endereço do site<input name="url" type="url" required placeholder="http://sul.localhost:8300"><small>Em testes locais, sugerimos um endereço. Para uma loja online, informe o endereço HTTPS já autorizado.</small></label>
+            <h3 data-ajuda="Este acesso é para o dono da loja gerenciar as vendas.">Quem é o proprietário?</h3>
             <label>E-mail do proprietário<input type="email" name="email" required maxlength="140"></label>
             <label>Senha do proprietário<input type="password" name="senha" required minlength="12" placeholder="Mínimo de 12 caracteres" autocomplete="new-password"></label>
-            <h3>Conta administrativa e contrato</h3>
+            <h3 data-ajuda="Use outro e-mail e outra senha para a administração do sistema. Escolha o plano contratado pela loja.">Quem administra o sistema?</h3>
             <label>E-mail do administrador GEIN<input type="email" name="admin" required></label>
             <label>Senha do administrador GEIN<input type="password" name="senha_admin" required minlength="12" placeholder="Mínimo de 12 caracteres" autocomplete="new-password"></label>
             <label>Plano inicial<select name="plano"><option value="1">Essencial</option><option value="2">Profissional</option><option value="3">Enterprise</option></select></label>
@@ -38,7 +44,7 @@ $rota='/plataforma/saas';
         </form>
     </details>
     <?php if ($fila): ?>
-    <details open class="saas-empresa"><summary>Andamento dos cadastros</summary>
+    <details open id="andamento" class="saas-empresa"><summary>Andamento dos cadastros</summary>
         <div class="gein-table-wrap"><table class="gein-table"><thead><tr><th>Empresa</th><th>URL</th><th>Estado</th><th>Atualização</th></tr></thead>
         <tbody><?php foreach ($fila as $f): ?><tr><td><?= $e($f['empresa']) ?></td><td><?= $e($f['url']) ?></td><td><?= $e(['concluido'=>'Concluído','pendente'=>'Aguardando','processando'=>'Em andamento','falhou'=>'Falhou. Confira o domínio e contate o administrador.'][$f['estado']]) ?></td><td><?= date('d/m/Y H:i',strtotime($f['atualizado'])) ?></td></tr><?php endforeach ?></tbody></table></div>
         <a href="/plataforma">Atualizar andamento</a>

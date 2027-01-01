@@ -176,6 +176,13 @@ class PdvModel extends Model
         }
     }
 
+    private function exigirCanal(string $tipo): void
+    {
+        if (!in_array($tipo,['mesa','comanda'],true)) return;
+        (new RecursosModel($this->db))->exigirModulo($tipo);
+        if (\App\Core\Auth::check() && !\App\Core\Auth::canEdit($tipo)) throw new DomainException('Seu perfil não permite lançar neste canal.');
+    }
+
     public function criarVenda(array $dados, array $itens, ?int $usuarioId = null): int
     {
         if (empty($itens)) {
@@ -185,6 +192,7 @@ class PdvModel extends Model
         $tipoRaw = (string) ($dados['tipo'] ?? 'balcao');
         $tipo = in_array($tipoRaw, ['balcao', 'delivery', 'mesa', 'comanda'], true) ? $tipoRaw : 'balcao';
 
+        $this->exigirCanal($tipo);
         $mesaComanda = in_array($tipo, ['mesa', 'comanda'], true)
             ? trim((string) ($dados['mesa_comanda'] ?? ''))
             : null;
@@ -342,6 +350,7 @@ class PdvModel extends Model
                 (new RecebimentoModel($this->db))->reservarOperacao($operacao);
             }
             $pedido = $this->bloquearPedido($pedidoId);
+            if ($pedido) $this->exigirCanal($pedido['tipo']);
             (new PixModel($this->db))->verificarLivre($pedidoId);
             if ($usuarioId) {
                 (new CaixaModel($this->db))->bloquearAberta($usuarioId);

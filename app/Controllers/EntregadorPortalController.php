@@ -29,6 +29,13 @@ class EntregadorPortalController extends Controller
         $dados = $this->motoboys->entregasDoDiaParaUsuario($uid, $isGestor);
         $perfilMotoboy = $this->motoboys->findByUsuarioId($uid);
         $emp = $this->empresa->empresa();
+        if (!Auth::can('rastreamento')) {
+            foreach ($dados as &$grupo) foreach ($grupo as &$linha) {
+                foreach (array_keys($linha) as $k) if (preg_match('/_(lat|lng)$/',$k)) unset($linha[$k]);
+            }
+            unset($grupo,$linha);
+            foreach (array_keys($perfilMotoboy ?? []) as $k) if (preg_match('/_(lat|lng)$/',$k)) unset($perfilMotoboy[$k]);
+        }
 
         $totalTaxasHoje = 0.0;
         $totalEntregueHoje = 0.0;
@@ -64,6 +71,20 @@ class EntregadorPortalController extends Controller
         ]);
     }
 
+    public function posicao(array $params): void
+    {
+        if (!Auth::canEdit('rastreamento') || !\App\Core\Session::verifyCsrf($_POST['csrf'] ?? null)
+            || (string)($_POST['_uo'] ?? '')!==(string)Auth::unidade()) throw new InvalidArgumentException('Confira o acesso e a filial.');
+        $lat=$lng=null;
+        if (empty($_POST['parar'])) {
+            $lat=filter_var($_POST['lat'] ?? '',FILTER_VALIDATE_FLOAT);
+            $lng=filter_var($_POST['lng'] ?? '',FILTER_VALIDATE_FLOAT);
+            if ($lat===false || $lng===false) throw new InvalidArgumentException('Confira o GPS.');
+        }
+        $this->motoboys->posicao((int)$params['id'],Auth::id(),$lat,$lng);
+        $this->json(['ok'=>true]);
+    }
+
     public function aceitar(array $params = []): void
     {
         $pedidoId = (int) ($params['id'] ?? 0);
@@ -90,6 +111,8 @@ class EntregadorPortalController extends Controller
         $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
         $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
 
+        if (!Auth::canEdit('rastreamento')) $lat=$lng=null;
+        if (abs($lat ?? 0)>90 || abs($lng ?? 0)>180) throw new InvalidArgumentException('Localização inválida.');
         $this->delivery->avancarEntrega($pedidoId, $uid, 'iniciar');
         $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'inicio', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
@@ -122,7 +145,10 @@ class EntregadorPortalController extends Controller
         $lat = isset($input['lat']) && $input['lat'] !== '' ? (float) $input['lat'] : null;
         $lng = isset($input['lng']) && $input['lng'] !== '' ? (float) $input['lng'] : null;
 
+        if (!Auth::canEdit('rastreamento')) $lat=$lng=null;
+        if (abs($lat ?? 0)>90 || abs($lng ?? 0)>180) throw new InvalidArgumentException('Localização inválida.');
         $this->delivery->avancarEntrega($pedidoId, $uid, 'concluir');
+        $this->motoboys->posicao($pedidoId,$uid,null,null);
         $this->motoboys->registrarLocalizacaoPedido($pedidoId, 'entrega', $lat, $lng, $uid ?: null);
         if ($uid > 0) {
             $this->motoboys->atualizarDisponibilidadePorUsuario($uid, 'disponivel');

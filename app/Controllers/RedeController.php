@@ -27,6 +27,17 @@ final class RedeController extends Controller
         if (Auth::isDono()) {
             $dados['equipe']=$rede->equipe();
             $dados['acessos']=$rede->acessos();
+            $dados['cargos']=$rede->cargos();
+            $dados['prazos']=$rede->prazos();
+            $dados['alteracoes']=$rede->alteracoes();
+            $dados['perfisUo']=[];
+            foreach ((new \App\Models\PerfilModel())->all() as $perfil) {
+                if (!in_array($perfil['codigo'],['admin','suporte_gein','dono'],true))
+                    $dados['perfisUo'][$perfil['codigo']]=['nome'=>$perfil['nome'],'regras'=>$perfil['permissoes_matriz']];
+            }
+            $plano=(new \App\Models\RecursosModel())->plano();
+            $dados['liberados']=array_values(array_filter(array_keys(\App\Models\RecursosModel::MODULOS),
+                fn($k)=>\App\Models\RecursosModel::permite($plano,$k)));
             $dados['historico']=$rede->unidades(true);
             $dados['resumo']=Auth::can('relatorios') ? $rede->relatorio($inicio,$fim) : [];
             $dados['itens']=Auth::canEdit('estoque') ? (new EstoqueModel())->all() : [];
@@ -62,8 +73,16 @@ final class RedeController extends Controller
                     (string)($d['operacao'] ?? ''),Auth::id());
                 break;
             case 'acesso':
-                $rede->acesso((int)($d['usuario'] ?? 0),(int)($d['uo'] ?? -1),(string)($d['tipo'] ?? ''),$d['modulos'] ?? []);
-                break;
+                $tipo=$d['tipo'] ?? '';
+                $destino=filter_var($d['uo'] ?? null,FILTER_VALIDATE_INT);
+                if ($destino===false) throw new DomainException('Confira a unidade.');
+                if (in_array($tipo,['cargo','excluir_cargo'],true)) {
+                    $rede->cargo($destino,(string)($d['nome_cargo'] ?? ''),$d['modulos'] ?? [],$tipo==='excluir_cargo'?(int)($d['cargo_id'] ?? 0):0);
+                } elseif ($tipo==='lote') {
+                    $rede->lote($d['pessoas'] ?? [],$d['unidades'] ?? [],$d['modulos'] ?? [],Auth::id(),(string)($d['ate'] ?? ''));
+                } else $rede->acesso((int)($d['usuario'] ?? 0),(int)($d['uo'] ?? -1),(string)($d['tipo'] ?? ''),$d['modulos'] ?? [],Auth::id(),(string)($d['ate'] ?? ''));
+                $this->redirect('/rede?unidade='.(int)$d['uo'].'&pessoa='.(int)$d['usuario'].'#permissoes','success','Permissões atualizadas.');
+                return;
             case 'chamado':
                 $rede->chamado((string)($d['texto'] ?? ''));
                 break;

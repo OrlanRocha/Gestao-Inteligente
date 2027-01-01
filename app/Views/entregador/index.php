@@ -1,3 +1,4 @@
+<?php $mapas=\App\Core\Auth::can('mapas'); $gps=\App\Core\Auth::canEdit('rastreamento'); ?>
 <?php
 use App\Core\Icon;
 
@@ -58,10 +59,12 @@ $statusLabel = static fn(string $st): string => match ($st) {
         <?= Icon::svg('truck'); ?> Minhas Entregas
         <span class="gein-tab-count"><?= count($ativasLista); ?></span>
     </button>
+<?php if ($mapas): ?>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="ent-tab-rotas">
         <?= Icon::svg('pin'); ?> Sistema de Rotas
         <span class="gein-tab-count"><?= count($ativasLista); ?></span>
     </button>
+<?php endif ?>
     <button type="button" class="gein-tab-btn" role="tab" data-tab-target="ent-tab-fila">
         <?= Icon::svg('clock'); ?> Disponíveis na Fila
         <span class="gein-tab-count"><?= count($dispLista); ?></span>
@@ -123,8 +126,10 @@ $statusLabel = static fn(string $st): string => match ($st) {
                     <div style="display:flex; flex-direction:column; gap:0.45rem;">
                         <div class="gein-inline" style="flex-wrap:wrap;">
                             <?php if ($end !== ''): ?>
+<?php if ($mapas): ?>
                                 <a href="<?= htmlspecialchars($gmapsUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener" class="gein-btn sm secondary" style="flex:1; justify-content:center;"><?= Icon::svg('pin'); ?> Maps</a>
                                 <a href="<?= htmlspecialchars($wazeUrl, ENT_QUOTES, 'UTF-8'); ?>" target="_blank" rel="noopener" class="gein-btn sm secondary" style="flex:1; justify-content:center;">Waze</a>
+<?php endif ?>
                             <?php endif; ?>
                             <?php if ($telDigits !== ''): ?>
                                 <a href="https://wa.me/<?= htmlspecialchars($telDigits, ENT_QUOTES, 'UTF-8'); ?>?text=<?= urlencode('Olá ' . (string) $p['cliente_nome'] . ', sou o entregador do seu pedido ' . (string) $p['numero_pedido'] . '!'); ?>" target="_blank" rel="noopener" class="gein-btn sm success" style="flex:1; justify-content:center;"><?= Icon::svg('chat'); ?> WhatsApp</a>
@@ -135,21 +140,26 @@ $statusLabel = static fn(string $st): string => match ($st) {
                             <?php if ((int) $p['motoboy_id'] !== $usuarioAtual): ?>
                                 <span>Em atendimento por outro entregador</span>
                             <?php elseif ($st !== 'saiu_entrega'): ?>
-                                <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/iniciar-rota" class="form-gps-action" style="flex:1;">
+                                <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/iniciar-rota" class="<?= $gps?'form-gps-action':'' ?>" style="flex:1;">
                                     <input type="hidden" name="lat" value="">
                                     <input type="hidden" name="lng" value="">
-                                    <button type="submit" class="gein-btn sm" style="width:100%; justify-content:center;"><?= Icon::svg('truck'); ?> Iniciar Rota (GPS)</button>
+                                    <button type="submit" class="gein-btn sm" style="width:100%; justify-content:center;"><?= Icon::svg('truck'); ?> Iniciar rota <?= $gps?'(GPS)':'' ?></button>
                                 </form>
-                            <?php elseif (!empty($p['inicio_rota_lat']) && !empty($p['inicio_rota_lng'])): ?>
+                            <?php elseif ($mapas && !empty($p['inicio_rota_lat']) && !empty($p['inicio_rota_lng'])): ?>
                                 <a href="https://www.google.com/maps?q=<?= urlencode((string) $p['inicio_rota_lat'] . ',' . (string) $p['inicio_rota_lng']); ?>" target="_blank" rel="noopener" class="gein-badge info" style="text-decoration:none;">
                                     📍 Saída GPS registrada
                                 </a>
                             <?php endif; ?>
+                            <?php if ($mapas && isset($p['atual_lat'],$p['atual_lng'])): ?>
+                            <a class="gein-btn secondary" target="_blank" rel="noopener" href="https://www.google.com/maps?q=<?= (float)$p['atual_lat'] ?>,<?= (float)$p['atual_lng'] ?>">Localização às <?= date('H:i:s',strtotime($p['posicao_em'])) ?></a>
+                            <?php endif ?>
                             <?php if ($st === 'saiu_entrega' && (int) $p['motoboy_id'] === $usuarioAtual): ?>
-                            <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/concluir" class="form-gps-action" data-confirm-gps="Confirmar entrega e registrar sua localização GPS atual?" style="flex:1;">
+                            <?php if ($gps): ?><button type="button" class="gein-btn secondary" data-rastrear="<?= (int)$p['id'] ?>">Compartilhar GPS nesta entrega</button>
+                            <small aria-live="polite">Só com a tela aberta. Atualize a página para consultar posições recentes.</small><?php endif ?>
+                            <form method="post" action="/minhas-entregas/<?= (int) $p['id']; ?>/concluir" class="<?= $gps?'form-gps-action':'' ?>" data-confirm-gps="Confirmar entrega e registrar sua localização GPS atual?" style="flex:1;">
                                 <input type="hidden" name="lat" value="">
                                 <input type="hidden" name="lng" value="">
-                                <button type="submit" class="gein-btn sm success" style="width:100%; justify-content:center;"><?= Icon::svg('check-square'); ?> Entregue (GPS)</button>
+                                <button type="submit" class="gein-btn sm success" style="width:100%; justify-content:center;"><?= Icon::svg('check-square'); ?> Entregue <?= $gps?'(GPS)':'' ?></button>
                             </form>
                             <?php endif; ?>
                         </div>
@@ -160,6 +170,7 @@ $statusLabel = static fn(string $st): string => match ($st) {
     <?php endif; ?>
 </section>
 
+<?php if ($mapas): ?>
 <!-- Aba 2: Sistema de Rotas (Roteiro Sequencial + Google Maps Multi-Paradas + Mapa SVG) -->
 <section class="gein-card gein-tab-panel" id="ent-tab-rotas">
     <div class="gein-inline" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem; margin-bottom:1rem;">
@@ -184,6 +195,7 @@ $statusLabel = static fn(string $st): string => match ($st) {
         <div id="rota-stops-list" style="display:flex; flex-direction:column; gap:0.6rem;"></div>
     <?php endif; ?>
 </section>
+<?php endif ?>
 
 <!-- Aba 3: Pedidos Disponíveis na Fila -->
 <section class="gein-card gein-tab-panel" id="ent-tab-fila">
@@ -253,10 +265,10 @@ $statusLabel = static fn(string $st): string => match ($st) {
                         <td><?= htmlspecialchars((string) $c['forma_pagamento'], ENT_QUOTES, 'UTF-8'); ?></td>
                         <td>
                             <div class="gein-inline" style="gap:0.3rem; flex-wrap:wrap;">
-                                <?php if (!empty($c['inicio_rota_lat']) && !empty($c['inicio_rota_lng'])): ?>
+                                <?php if ($mapas && !empty($c['inicio_rota_lat']) && !empty($c['inicio_rota_lng'])): ?>
                                     <a href="https://www.google.com/maps?q=<?= urlencode((string) $c['inicio_rota_lat'] . ',' . (string) $c['inicio_rota_lng']); ?>" target="_blank" rel="noopener" class="gein-badge info" style="text-decoration:none;">Início</a>
                                 <?php endif; ?>
-                                <?php if (!empty($c['entrega_lat']) && !empty($c['entrega_lng'])): ?>
+                                <?php if ($mapas && !empty($c['entrega_lat']) && !empty($c['entrega_lng'])): ?>
                                     <a href="https://www.google.com/maps?q=<?= urlencode((string) $c['entrega_lat'] . ',' . (string) $c['entrega_lng']); ?>" target="_blank" rel="noopener" class="gein-badge success" style="text-decoration:none;">Entrega</a>
                                 <?php endif; ?>
                                 <?php if (empty($c['inicio_rota_lat']) && empty($c['entrega_lat'])): ?>
@@ -401,3 +413,38 @@ $statusLabel = static fn(string $st): string => match ($st) {
     });
 })();
 </script>
+
+<?php if ($gps): ?><script>
+document.querySelectorAll('[data-rastrear]').forEach(btn=>{
+    const aviso=btn.nextElementSibling, inicial=btn.textContent;
+    let timer,versao=0;
+    async function enviar(dados){
+        const body=new URLSearchParams({...dados,csrf:<?= json_encode($csrfToken) ?>,_uo:'<?= \App\Core\Auth::unidade() ?>'});
+        const resp=await fetch('/minhas-entregas/'+btn.dataset.rastrear+'/posicao',{method:'POST',body,headers:{Accept:'application/json'},keepalive:true});
+        if(!resp.ok || !(await resp.json()).ok) throw Error();
+    }
+    function parar(msg){
+        versao++;
+        clearInterval(timer);timer=null;
+        btn.textContent=inicial;aviso.textContent=msg;
+        enviar({parar:'1'}).catch(()=>aviso.textContent='GPS parado. A última posição expira na tela em até dois minutos.');
+    }
+    btn.onclick=()=>{
+        if(timer)return parar('Compartilhamento encerrado.');
+        if(!navigator.geolocation || !isSecureContext){aviso.textContent='Abra em HTTPS ou localhost e permita o GPS.';return}
+        const atual=++versao;
+        function publicar(){
+            navigator.geolocation.getCurrentPosition(async ({coords})=>{
+                if(atual!==versao)return;
+                try{
+                    await enviar({lat:coords.latitude,lng:coords.longitude});
+                    if(atual===versao)aviso.textContent='GPS ativo · enviado às '+new Date().toLocaleTimeString();
+                }catch{if(atual===versao)parar('Verifique sua conexão e a entrega.')}
+            },()=>{if(atual===versao)parar('GPS indisponível. Confira a permissão.')},{timeout:12000});
+        }
+        btn.textContent='Parar GPS';aviso.textContent='Enviando sua posição à gestão a cada 30 segundos.';
+        timer=setInterval(publicar,30000);publicar();
+    };
+    window.addEventListener('pagehide',()=>{if(timer)parar('Compartilhamento encerrado.')});
+});
+</script><?php endif ?>

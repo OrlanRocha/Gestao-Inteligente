@@ -263,6 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const sideCloseBtn = document.getElementById('gein-side-close');
 
     function closeSideModalGlobal() {
+        sideBody?.querySelectorAll('form.passos').forEach(f=>f.dispatchEvent(new Event('salvar-rascunho')));
         if (!sideModal) return;
         sideModal.classList.remove('open');
         sideBackdrop?.classList.remove('open');
@@ -285,6 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
             sideSubtitle.textContent = subtitle;
             sideSubtitle.style.display = subtitle ? 'block' : 'none';
             sideBody.innerHTML = html;
+            window.iniciarPassos(sideBody);
             sideModal.classList.add('open');
             sideBackdrop?.classList.add('open');
             sideModal.setAttribute('aria-hidden', 'false');

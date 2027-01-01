@@ -2,6 +2,22 @@
 
 Sistema de **PDV, Delivery e Gestão Empresarial** em **PHP 8.4**, estruturado no padrão **MVC + POO + Rotas Amigáveis**, com `public/` isolado como document root, banco de dados MySQL/MariaDB via PDO e suporte completo a interface web (HTML) e API JSON.
 
+## [Abrir a demonstração interativa](https://orlanrocha.github.io/Gestao-Inteligente/)
+
+Explore 15 telas sem login. Use **Mostrar atalhos** para navegar pelas capturas ou **Simular venda** para alterar quantidades, escolher a forma de pagamento e conferir os efeitos no estoque e no caixa. Os dados são fictícios. As capturas representam uma operação de exemplo e não mudam durante a simulação.
+
+[![Visão geral da unidade com indicadores de venda](docs/demo/telas/dashboard.png)](https://orlanrocha.github.io/Gestao-Inteligente/#dashboard)
+
+| Venda no PDV | Fechamento do caixa |
+| --- | --- |
+| [![Carrinho do PDV](docs/demo/telas/pos.png)](https://orlanrocha.github.io/Gestao-Inteligente/#pos) | [![Resumo do turno](docs/demo/telas/caixa.png)](https://orlanrocha.github.io/Gestao-Inteligente/#caixa) |
+| **Fila da cozinha** | **Relatórios da loja** |
+| ![Monitor de preparo](docs/demo/telas/kds.png) | ![Receitas e pagamentos](docs/demo/telas/relatorios.png) |
+| **Portal do funcionário** | **Administração SaaS** |
+| ![Holerite e ponto](docs/demo/telas/portal.png) | ![Contratos e suporte](docs/demo/telas/plataforma.png) |
+
+Para navegar offline, abra [docs/demo/index.html](docs/demo/index.html) no navegador após baixar o projeto.
+
 ## Módulos incluídos
 - **Autenticação e Segurança**: login, logout, cadastro (PF e PJ), recuperação/redefinição de senha, proteção de rotas por sessão e migração automática de hashes legados SHA-1 para `password_hash()`.
 - **Dashboard Operacional**: faturamento do dia, pedidos em aberto, alertas de estoque baixo, turnos abertos e movimentações recentes.
